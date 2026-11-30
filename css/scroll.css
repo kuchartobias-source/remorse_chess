@@ -171,7 +171,7 @@ dialog.book .btn.ghost { color: var(--ink); border-color: rgba(110, 70, 25, .55)
 .bk-x { position: absolute; top: 6px; right: 8px; z-index: 2; border: 0; background: none; color: #7a4a1e; font-size: 17px; cursor: pointer; padding: 2px 6px; }
 .bk-x:hover { color: var(--rubric); }
 .bk-mtitle { display: none; margin: 0 0 6px; font-family: var(--font-title); font-size: 20px; letter-spacing: .05em; color: var(--rubric); }
-.bk-view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.bk-view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; overflow: clip; }
 .bk-list { height: 100%; column-width: calc(var(--pw) - 60px); column-gap: 40px; column-fill: auto; }
 .bk-list .hrow { break-inside: avoid; }
 .bk-nav-old { display: flex; align-items: center; justify-content: center; gap: 14px; padding-top: 8px; border-top: 1px solid rgba(110, 70, 25, .3); font-style: italic; color: var(--muted); font-size: 14px; }

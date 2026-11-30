@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=37';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=37';
-import { FX } from './fx.js?v=37';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=37';
-import { RULES_HTML } from './rules.js?v=37';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=37';
-import { MusicPlayer } from './music.js?v=37';
+import * as E from './engine.js?v=38';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=38';
+import { FX } from './fx.js?v=38';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=38';
+import { RULES_HTML } from './rules.js?v=38';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=38';
+import { MusicPlayer } from './music.js?v=38';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=37';
+import { LEVELS } from './ai.js?v=38';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -228,10 +228,11 @@ function setupHistory() {
   const list = $('history-body'), list2 = $('history-body2');
   let spread = 0, cols = 1, turning = false;
   const single = () => matchMedia('(max-width: 720px)').matches;
-  const colW = () => list.clientWidth + 40;
+  const colW = () => parseFloat(getComputedStyle(list).width) + 40;
   const at = (el, c) => { el.style.transform = `translateX(${-Math.max(0, c) * colW()}px)`; el.style.visibility = c >= 0 && c < cols ? '' : 'hidden'; };
   const maxSpread = () => (single() ? cols - 1 : Math.floor(cols / 2));
   const show = () => {
+    list.parentNode.scrollLeft = 0; list2.parentNode.scrollLeft = 0;
     cols = Math.max(1, Math.round((list.scrollWidth + 40) / colW()));
     spread = Math.min(spread, maxSpread());
     const s1 = single();
@@ -1693,7 +1694,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=37', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=38', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1720,7 +1721,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=37').then(async (A) => {
+    return import('./ai.js?v=38').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
@@ -2025,11 +2026,11 @@ class Game {
 }
 
 // ---------------- Start ----------------
-const SOUND_ON = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>';
-const SOUND_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const SOUND_ON = '<svg viewBox="0 0 24 24"><g><rect x="11" y="1.6" width="2" height="2.6" rx=".8" fill="currentColor"/><path d="M12 3.6c-3.5 0-5.4 2.7-5.4 6.4v4L4.4 17.4h15.2L17.4 14v-4c0-3.7-1.9-6.4-5.4-6.4z" fill="currentColor"/><circle cx="12" cy="19.6" r="1.9" fill="currentColor"/></g><path d="M2.6 8.5c-.8 1.9-.8 4 0 5.9M21.4 8.5c.8 1.9.8 4 0 5.9" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>';
+const SOUND_OFF = '<svg viewBox="0 0 24 24"><g opacity=".45"><rect x="11" y="1.6" width="2" height="2.6" rx=".8" fill="currentColor"/><path d="M12 3.6c-3.5 0-5.4 2.7-5.4 6.4v4L4.4 17.4h15.2L17.4 14v-4c0-3.7-1.9-6.4-5.4-6.4z" fill="currentColor"/><circle cx="12" cy="19.6" r="1.9" fill="currentColor"/></g><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
-const MUSIC_ON = '<svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2.5v11.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor"/><circle cx="16.5" cy="15" r="2.6" fill="currentColor"/></svg>';
-const MUSIC_OFF = '<svg viewBox="0 0 24 24"><path d="M9 17.5V6l10-2.5v11.5" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round" opacity=".45"/><circle cx="6.5" cy="17.5" r="2.6" fill="currentColor" opacity=".45"/><circle cx="16.5" cy="15" r="2.6" fill="currentColor" opacity=".45"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const MUSIC_ON = '<svg viewBox="0 0 24 24"><g transform="rotate(-38 12 12)"><path d="M12 9.2c3.4 0 5.8 2.9 5.8 6.4S15.2 22 12 22s-5.8-2.9-5.8-6.4S8.6 9.2 12 9.2z" fill="currentColor"/><circle cx="12" cy="15" r="1.7" fill="#1b1013"/><path d="M11.55 9.5v10.2M12.45 9.5v10.2" stroke="#1b1013" stroke-width=".35"/><rect x="11" y="3.4" width="2" height="6.4" fill="currentColor"/><path d="M11 3.6L8.2 1.6l.9-1.1L13 3.2z" fill="currentColor"/><path d="M10.4 19.6h3.2" stroke="#1b1013" stroke-width=".9"/></g></svg>';
+const MUSIC_OFF = '<svg viewBox="0 0 24 24"><g transform="rotate(-38 12 12)" opacity=".45"><path d="M12 9.2c3.4 0 5.8 2.9 5.8 6.4S15.2 22 12 22s-5.8-2.9-5.8-6.4S8.6 9.2 12 9.2z" fill="currentColor"/><circle cx="12" cy="15" r="1.7" fill="#1b1013"/><path d="M11.55 9.5v10.2M12.45 9.5v10.2" stroke="#1b1013" stroke-width=".35"/><rect x="11" y="3.4" width="2" height="6.4" fill="currentColor"/><path d="M11 3.6L8.2 1.6l.9-1.1L13 3.2z" fill="currentColor"/><path d="M10.4 19.6h3.2" stroke="#1b1013" stroke-width=".9"/></g><path d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
 function setupSound() {
   const btn = $('btn-sound');
