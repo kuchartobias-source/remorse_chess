@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=40';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=40';
-import { FX } from './fx.js?v=40';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=40';
-import { RULES_HTML } from './rules.js?v=40';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=40';
-import { MusicPlayer } from './music.js?v=40';
+import * as E from './engine.js?v=41';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=41';
+import { FX } from './fx.js?v=41';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=41';
+import { RULES_HTML } from './rules.js?v=41';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=41';
+import { MusicPlayer } from './music.js?v=41';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=40';
+import { LEVELS } from './ai.js?v=41';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -105,7 +105,7 @@ function showLobby() {
     ? `<span class="hp ${i % 2 ? 'b' : 'w'} hp-rook" data-heat="1"><span class="rflame"><i></i><i></i><i></i><i></i><i></i></span>${pieceSVG(t)}<span class="rfront"><i></i><i></i><i></i></span><span class="rembers"><u></u><b></b><b></b><b></b><b></b></span></span>`
     : `<span class="hp ${i % 2 ? 'b' : 'w'}">${pieceSVG(t)}</span>`)).join('');
   // prapory na pozadí jdou strhnout
-  document.querySelectorAll('.banner').forEach((b) => {
+  document.querySelectorAll('.flag').forEach((b) => {
     b.addEventListener('click', () => {
       if (b.classList.contains('torn')) return;
       unlock(); b.classList.add('torn'); sfx.tear();
@@ -155,7 +155,12 @@ function showLobby() {
   lvl.addEventListener('input', setLvl); setLvl();
   // postup: Hrát / Kodex / Kronika → mód → nastavení módu
   const lobby = $('lobby');
-  const step = (st) => { lobby.dataset.step = st; };
+  const step = (st) => { lobby.dataset.step = st; setTimeout(coneTop, 0); };
+  const cardsEl = lobby.querySelector('.cards');
+  const coneTop = () => { if (!lobby.hidden) lobby.style.setProperty('--ct', Math.round(cardsEl.getBoundingClientRect().top + scrollY) + 'px'); };
+  new ResizeObserver(coneTop).observe(cardsEl);
+  new ResizeObserver(coneTop).observe(lobby);
+  addEventListener('resize', coneTop); setTimeout(coneTop, 0);
   $('btn-play').onclick = () => step('mode');
   lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => step(b.dataset.go); });
   $('lobby-back').onclick = () => step(lobby.dataset.step === 'mode' ? 'home' : 'mode');
@@ -1701,7 +1706,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=40', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=41', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1728,7 +1733,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=40').then(async (A) => {
+    return import('./ai.js?v=41').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
