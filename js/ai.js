@@ -1,6 +1,6 @@
 // Umělá inteligence Schizmatu: hodnotová síť (MLP natrénovaná samohrou v ai/train.py)
 // + prohledávání o 1–2 půltahy. Kódování pozice odpovídá přesně ai/nn.py.
-import * as E from './engine.js?v=32';
+import * as E from './engine.js?v=33';
 
 const CLASSES = ['P', 'P*', 'N', 'N*', 'C', 'B', 'B*', 'R1', 'R2', 'R3', 'Q', 'Q*', 'K'];
 const NCLS = CLASSES.length;
@@ -164,10 +164,10 @@ function searchValue(model, st, depth, beams) {
 // Úrovně: 1 Misionář (náhodnější, 1 půltah), 2 Kardinál (2 půltahy), 3 Inkvizitor (3 půltahy),
 // 4 Papež (4 půltahy). `beams` = kolik nejlepších tahů se rozvíjí v každé hloubce.
 export const LEVELS = {
-  1: { name: 'Misionář', tau: 0.22, eps: 0.08, depth: 1, beams: [] },
-  2: { name: 'Kardinál', tau: 0.02, eps: 0, depth: 2, beams: [12] },
-  3: { name: 'Inkvizitor', tau: 0, eps: 0, depth: 3, beams: [12, 8] },
-  4: { name: 'Papež', tau: 0, eps: 0, depth: 4, beams: [12, 8, 5] },
+  1: { name: 'Anděl', tau: 0.22, eps: 0.08, depth: 1, beams: [] },
+  2: { name: 'Archanděl', tau: 0.02, eps: 0, depth: 2, beams: [12] },
+  3: { name: 'Cherubín', tau: 0, eps: 0, depth: 3, beams: [12, 8] },
+  4: { name: 'Serafín', tau: 0, eps: 0, depth: 4, beams: [12, 8, 5] },
 };
 
 export function chooseAction(model, st, level = 2, rnd = Math.random) {

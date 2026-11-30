@@ -6,6 +6,24 @@
 .overlay.final h2 { font-size: clamp(22px, calc(var(--bs) * .078), 52px); }
 .overlay .box { box-sizing: border-box; max-width: calc(100% - 24px); }
 
+/* síla stroje: osa s kosočtvercovým jezdcem */
+.level { margin-bottom: 10px; }
+.level-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; color: var(--muted); }
+.level-head b { font-family: var(--font-title); font-size: 15px; letter-spacing: .05em; color: var(--gold2); }
+.level input { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 2px 0 0; background: none; cursor: pointer; --p: 33.3%; }
+.level input:focus-visible { outline: 1px solid rgba(214, 171, 76, .6); outline-offset: 2px; }
+.level input::-webkit-slider-runnable-track { height: 6px; border-radius: 1px; border: 1px solid rgba(214, 171, 76, .4);
+  background: linear-gradient(90deg, #7a4f16, #e0b85a var(--p), rgba(0, 0, 0, .5) var(--p)); }
+.level input::-moz-range-track { height: 6px; border-radius: 1px; border: 1px solid rgba(214, 171, 76, .4);
+  background: linear-gradient(90deg, #7a4f16, #e0b85a var(--p), rgba(0, 0, 0, .5) var(--p)); }
+.level input::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 20px; margin-top: -8px; border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 20'%3E%3Cpath d='M9 1l7.5 9L9 19 1.5 10z' fill='%23a3201a' stroke='%23f0d27a' stroke-width='1.4'/%3E%3Cpath d='M9 4l3.5 6H5.5z' fill='%23ff9a7a' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
+.level input::-moz-range-thumb { width: 18px; height: 20px; border: 0; border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 20'%3E%3Cpath d='M9 1l7.5 9L9 19 1.5 10z' fill='%23a3201a' stroke='%23f0d27a' stroke-width='1.4'/%3E%3Cpath d='M9 4l3.5 6H5.5z' fill='%23ff9a7a' opacity='.5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.level-ticks { display: flex; justify-content: space-between; padding: 0 8px; margin-top: 1px; }
+.level-ticks i { width: 2px; height: 6px; background: rgba(214, 171, 76, .55); }
+
 /* Kodex a Kronika: dvě klikací dlaždice bez vzhledu tlačítka */
 .card.library { display: flex; align-items: stretch; gap: 4px; padding: 6px; }
 .tome {
@@ -81,7 +99,6 @@
   .card p { font-size: 15px; margin-bottom: 10px; line-height: 1.35; }
   .seg { margin-bottom: 10px; gap: 5px; }
   .seg button { min-width: auto; padding: 7px 4px; }
-  #ai-level-seg button { flex: 1 1 calc(50% - 5px); }
   .card .btn { padding: 9px 12px; }
   .cards > .card > .btn:last-child { padding-inline: 6px; letter-spacing: .02em; font-size: clamp(12.5px, 1.1vw, 15px); }
   .card.continue, .card.library { grid-column: 1 / -1; }
@@ -94,7 +111,6 @@
   /* karty ve stejné řadě: popisek má jen online hra a hra na jednom zařízení (vyrovná dva řádky voleb proti stroji), tlačítko dole */
   .cards > .card:not(.continue):not(.library) { display: flex; flex-direction: column; }
   .cards > .card > .btn:last-child, .cards > .card > div.seg:first-of-type { margin-top: auto; }
-  .card.vs-ai > p { display: none; }
 
   /* užší okna: nadpis nahoru, kompaktně */
   @media (max-width: 1180px) {

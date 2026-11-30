@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=32';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=32';
-import { FX } from './fx.js?v=32';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=32';
-import { RULES_HTML } from './rules.js?v=32';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=32';
-import { MusicPlayer } from './music.js?v=32';
+import * as E from './engine.js?v=33';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=33';
+import { FX } from './fx.js?v=33';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=33';
+import { RULES_HTML } from './rules.js?v=33';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=33';
+import { MusicPlayer } from './music.js?v=33';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=32';
+import { LEVELS } from './ai.js?v=33';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -132,7 +132,15 @@ function showLobby() {
   };
   let aiColor = 'w', aiLevel = '2';
   seg('ai-color-seg', 'c', (v) => { aiColor = v; });
-  seg('ai-level-seg', 'l', (v) => { aiLevel = v; });
+  // síla stroje na ose: Anděl → Archanděl → Cherubín → Serafín (andělské kůry od nejnižšího)
+  const lvl = $('ai-level-range'), lvlName = $('ai-level-name');
+  const setLvl = () => {
+    aiLevel = lvl.value;
+    const n = LEVELS[lvl.value].name;
+    lvlName.textContent = n; lvl.setAttribute('aria-valuetext', n);
+    lvl.style.setProperty('--p', ((lvl.value - 1) / 3 * 100) + '%');
+  };
+  lvl.addEventListener('input', setLvl); setLvl();
   $('btn-ai').onclick = () => {
     const c = aiColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : aiColor;
     store.del(KEY + 'ai');
@@ -1621,7 +1629,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=32', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=33', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1648,7 +1656,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=32').then(async (A) => {
+    return import('./ai.js?v=33').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;

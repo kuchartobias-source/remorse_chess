@@ -10,11 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=32">
-  <link rel="stylesheet" href="css/fx.css?v=32">
-  <link rel="stylesheet" href="css/medieval.css?v=32">
-  <link rel="stylesheet" href="css/layout.css?v=32">
-  <link rel="stylesheet" href="css/scroll.css?v=32">
+  <link rel="stylesheet" href="css/style.css?v=33">
+  <link rel="stylesheet" href="css/fx.css?v=33">
+  <link rel="stylesheet" href="css/medieval.css?v=33">
+  <link rel="stylesheet" href="css/layout.css?v=33">
+  <link rel="stylesheet" href="css/scroll.css?v=33">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -69,12 +69,7 @@
           <button type="button" data-c="b" aria-pressed="false">Černé</button>
           <button type="button" data-c="r" aria-pressed="false">Náhodně</button>
         </div>
-        <div class="seg" role="group" aria-label="Síla stroje" id="ai-level-seg">
-          <button type="button" data-l="1" aria-pressed="false">Misionář</button>
-          <button type="button" data-l="2" aria-pressed="true">Kardinál</button>
-          <button type="button" data-l="3" aria-pressed="false">Inkvizitor</button>
-          <button type="button" data-l="4" aria-pressed="false">Papež</button>
-        </div>
+        <div class="level"><div class="level-head"><span>Síla stroje</span><b id="ai-level-name">Archanděl</b></div><input type="range" id="ai-level-range" min="1" max="4" step="1" value="2" aria-label="Síla stroje" aria-valuetext="Archanděl"><div class="level-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
         <button class="btn primary" id="btn-ai" type="button">Hrát proti stroji</button>
       </div>
       <div class="card">
@@ -178,6 +173,6 @@
     <span class="rroll top" aria-hidden="true"></span><span class="rroll bot" aria-hidden="true"></span>
   </dialog>
 
-  <script type="module" src="js/app.js?v=32"></script>
+  <script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>
