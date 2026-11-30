@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=33';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=33';
-import { FX } from './fx.js?v=33';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=33';
-import { RULES_HTML } from './rules.js?v=33';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=33';
-import { MusicPlayer } from './music.js?v=33';
+import * as E from './engine.js?v=34';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=34';
+import { FX } from './fx.js?v=34';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=34';
+import { RULES_HTML } from './rules.js?v=34';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=34';
+import { MusicPlayer } from './music.js?v=34';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=33';
+import { LEVELS } from './ai.js?v=34';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -74,7 +74,7 @@ function closeScroll(dlg) {
   };
   if (calmMotion()) { dlg.classList.add('closing'); finish(); return; }
   dlg.classList.add('closing');
-  const sheet = dlg.querySelector('.rsheet');
+  const sheet = dlg.querySelector('.rsheet, .bk');
   sheet.addEventListener('animationend', function done(e) {
     if (e.target !== sheet) return;
     sheet.removeEventListener('animationend', done);
@@ -211,7 +211,46 @@ function setupHistory() {
     });
   };
   render();
-  $('btn-history').onclick = () => { render(); openScroll(dlg); };
+  // listování: seznam je ve sloupcích (CSS columns), každý sloupec = jeden list
+  const list = $('history-body');
+  let page = 0, pages = 1;
+  const pageW = () => list.clientWidth + 40;
+  const paginate = () => {
+    pages = Math.max(1, Math.round((list.scrollWidth + 40) / pageW()));
+    page = Math.min(page, pages - 1);
+    list.style.transform = `translateX(${-page * pageW()}px)`;
+    $('bk-pg').textContent = `list ${page + 1} z ${pages}`;
+    $('bk-prev').disabled = page === 0; $('bk-next').disabled = page >= pages - 1;
+    dlg.querySelector('.bk-nav').classList.toggle('single', pages === 1);
+  };
+  const turn = (d) => {
+    const np = Math.max(0, Math.min(pages - 1, page + d));
+    if (np === page) return;
+    page = np; list.classList.remove('turn-l', 'turn-r'); void list.offsetWidth;
+    list.classList.add(d > 0 ? 'turn-r' : 'turn-l'); paginate();
+  };
+  $('bk-prev').onclick = () => turn(-1);
+  $('bk-next').onclick = () => turn(1);
+  dlg.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { turn(1); e.preventDefault(); e.stopPropagation(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { turn(-1); e.preventDefault(); e.stopPropagation(); }
+  });
+  new MutationObserver(() => requestAnimationFrame(paginate)).observe(list, { childList: true });
+  addEventListener('resize', () => { if (dlg.open) paginate(); });
+  // pečeť na předsádce: kdo na ni klepne třikrát, dozví se tajemství
+  let seals = 0;
+  $('bk-seal').onclick = () => {
+    seals++;
+    $('bk-seal').classList.remove('tap'); void $('bk-seal').offsetWidth; $('bk-seal').classList.add('tap');
+    if (seals === 3) {
+      const n = (store.get(KEY + 'archive') || []).length;
+      $('bk-secret').textContent = n
+        ? `Habemus papam – a hned dva. Tato kronika pamatuje ${n} ${n === 1 ? 'spor' : n < 5 ? 'spory' : 'sporů'} o Svatý stolec.`
+        : 'Habemus papam – a hned dva. Kronika je zatím prázdná; první spor teprve čeká na zápis.';
+      $('bk-secret').hidden = false;
+    }
+  };
+  $('btn-history').onclick = () => { page = 0; render(); openScroll(dlg); requestAnimationFrame(paginate); };
   setupScroll(dlg, $('history-close'));
 }
 
@@ -1629,7 +1668,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=33', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=34', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1656,7 +1695,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=33').then(async (A) => {
+    return import('./ai.js?v=34').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;

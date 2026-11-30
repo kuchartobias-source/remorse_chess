@@ -1,0 +1,54 @@
+/* Schizma – rámy ve stylu středověkých strategií: ostré hrany, zdvojené zlaté linky a kované rohy s nýty.
+   Generováno skriptem gen_frames.py (vlastní SVG). */
+:root {
+  --fc1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Cg transform='rotate(0 19.0 19.0)'%3E%3Cpath d='M1 1H33L28 6H6V28L1 33Z' fill='%239c7128' stroke='%231c0f04' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M2.6 2.6H29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M2.6 2.6V29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M33 1l4 0-3.5 2.5z M1 33l0 4 2.5-3.5z' fill='%239c7128' stroke='%231c0f04' stroke-width='.8'/%3E%3Cpath d='M6 6H17L6 17Z' fill='%23c9993e' stroke='%231c0f04' stroke-width='.9'/%3E%3Ccircle cx='9.6' cy='9.6' r='2.1' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.9'/%3E%3Ccircle cx='22' cy='3.6' r='1.1' fill='%233a2208'/%3E%3Ccircle cx='3.6' cy='22' r='1.1' fill='%233a2208'/%3E%3C/g%3E%3C/svg%3E"); --fc2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Cg transform='rotate(90 19.0 19.0)'%3E%3Cpath d='M1 1H33L28 6H6V28L1 33Z' fill='%239c7128' stroke='%231c0f04' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M2.6 2.6H29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M2.6 2.6V29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M33 1l4 0-3.5 2.5z M1 33l0 4 2.5-3.5z' fill='%239c7128' stroke='%231c0f04' stroke-width='.8'/%3E%3Cpath d='M6 6H17L6 17Z' fill='%23c9993e' stroke='%231c0f04' stroke-width='.9'/%3E%3Ccircle cx='9.6' cy='9.6' r='2.1' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.9'/%3E%3Ccircle cx='22' cy='3.6' r='1.1' fill='%233a2208'/%3E%3Ccircle cx='3.6' cy='22' r='1.1' fill='%233a2208'/%3E%3C/g%3E%3C/svg%3E"); --fc3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Cg transform='rotate(270 19.0 19.0)'%3E%3Cpath d='M1 1H33L28 6H6V28L1 33Z' fill='%239c7128' stroke='%231c0f04' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M2.6 2.6H29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M2.6 2.6V29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M33 1l4 0-3.5 2.5z M1 33l0 4 2.5-3.5z' fill='%239c7128' stroke='%231c0f04' stroke-width='.8'/%3E%3Cpath d='M6 6H17L6 17Z' fill='%23c9993e' stroke='%231c0f04' stroke-width='.9'/%3E%3Ccircle cx='9.6' cy='9.6' r='2.1' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.9'/%3E%3Ccircle cx='22' cy='3.6' r='1.1' fill='%233a2208'/%3E%3Ccircle cx='3.6' cy='22' r='1.1' fill='%233a2208'/%3E%3C/g%3E%3C/svg%3E"); --fc4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 38'%3E%3Cg transform='rotate(180 19.0 19.0)'%3E%3Cpath d='M1 1H33L28 6H6V28L1 33Z' fill='%239c7128' stroke='%231c0f04' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M2.6 2.6H29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M2.6 2.6V29.5' stroke='%23f1d37e' stroke-width='.9' opacity='.8'/%3E%3Cpath d='M33 1l4 0-3.5 2.5z M1 33l0 4 2.5-3.5z' fill='%239c7128' stroke='%231c0f04' stroke-width='.8'/%3E%3Cpath d='M6 6H17L6 17Z' fill='%23c9993e' stroke='%231c0f04' stroke-width='.9'/%3E%3Ccircle cx='9.6' cy='9.6' r='2.1' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.9'/%3E%3Ccircle cx='22' cy='3.6' r='1.1' fill='%233a2208'/%3E%3Ccircle cx='3.6' cy='22' r='1.1' fill='%233a2208'/%3E%3C/g%3E%3C/svg%3E");
+  --fs1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='rotate(0 10.0 10.0)'%3E%3Cpath d='M1 1H19L15.5 4.5H4.5V15.5L1 19Z' fill='%23a87a2c' stroke='%231c0f04' stroke-width='.9' stroke-linejoin='round'/%3E%3Cpath d='M2.2 2.2H16M2.2 2.2V16' stroke='%23f1d37e' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='6.6' cy='6.6' r='1.6' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"); --fs2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='rotate(90 10.0 10.0)'%3E%3Cpath d='M1 1H19L15.5 4.5H4.5V15.5L1 19Z' fill='%23a87a2c' stroke='%231c0f04' stroke-width='.9' stroke-linejoin='round'/%3E%3Cpath d='M2.2 2.2H16M2.2 2.2V16' stroke='%23f1d37e' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='6.6' cy='6.6' r='1.6' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"); --fs3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='rotate(270 10.0 10.0)'%3E%3Cpath d='M1 1H19L15.5 4.5H4.5V15.5L1 19Z' fill='%23a87a2c' stroke='%231c0f04' stroke-width='.9' stroke-linejoin='round'/%3E%3Cpath d='M2.2 2.2H16M2.2 2.2V16' stroke='%23f1d37e' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='6.6' cy='6.6' r='1.6' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E"); --fs4: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='rotate(180 10.0 10.0)'%3E%3Cpath d='M1 1H19L15.5 4.5H4.5V15.5L1 19Z' fill='%23a87a2c' stroke='%231c0f04' stroke-width='.9' stroke-linejoin='round'/%3E%3Cpath d='M2.2 2.2H16M2.2 2.2V16' stroke='%23f1d37e' stroke-width='.7' opacity='.8'/%3E%3Ccircle cx='6.6' cy='6.6' r='1.6' fill='%23fff0c0' stroke='%234a2c0c' stroke-width='.7'/%3E%3C/g%3E%3C/svg%3E");
+  --frame-edge: inset 0 0 0 1px rgba(214, 171, 76, .6), inset 0 0 0 4px rgba(20, 10, 6, .85), inset 0 0 0 5px rgba(214, 171, 76, .28), inset 0 2px 18px rgba(0, 0, 0, .55);
+}
+
+/* ---------- Karty a panely: tmavé dubové desky s kováním ---------- */
+.card, .panel:not(.scroll), .player, .mode-replay {
+  border-radius: 1px; border-color: #0b0604;
+  background-color: #1d1215;
+  background-image: repeating-linear-gradient(90deg, rgba(255, 220, 160, .018) 0 2px, transparent 2px 7px, rgba(0, 0, 0, .05) 7px 9px, transparent 9px 15px),
+    linear-gradient(180deg, rgba(48, 30, 33, .96), rgba(24, 15, 17, .96));
+}
+.card, .panel:not(.scroll) { box-shadow: var(--frame-edge), 0 12px 28px rgba(0, 0, 0, .5); }
+.player { box-shadow: inset 0 0 0 1px rgba(214, 171, 76, .35), inset 0 0 0 3px rgba(20, 10, 6, .8), 0 4px 12px rgba(0, 0, 0, .4); }
+.card::before, .panel:not(.scroll)::after {
+  content: ''; position: absolute; inset: -5px; pointer-events: none; border-radius: 0; opacity: 1; z-index: 2;
+  background: var(--fc1) left top / 30px 30px no-repeat, var(--fc2) right top / 30px 30px no-repeat,
+    var(--fc3) left bottom / 30px 30px no-repeat, var(--fc4) right bottom / 30px 30px no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .7));
+}
+.panel:not(.scroll) { position: relative; }
+.card.continue { border-color: #0b0604; box-shadow: var(--frame-edge), 0 0 22px rgba(214, 171, 76, .14), 0 12px 28px rgba(0, 0, 0, .5); }
+
+/* ---------- Tlačítka: ostré kované štítky se zkosenou hranou ---------- */
+.btn, .seg button, .chat-form input, .icon-btn { border-radius: 1px; }
+.btn {
+  border-color: #c79a3c;
+  box-shadow: inset 0 0 0 1px #1a0d06, inset 0 1px 0 2px rgba(255, 225, 160, .1), inset 0 -3px 0 rgba(0, 0, 0, .35), 0 2px 0 #0e0704, 0 3px 7px rgba(0, 0, 0, .45);
+  background-image: linear-gradient(180deg, rgba(255, 230, 180, .07), transparent 45%, rgba(0, 0, 0, .18));
+}
+.btn.primary { background-image: linear-gradient(180deg, rgba(255, 200, 160, .16), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(180deg, #8d1b2a, #5d0f1a); }
+.btn.ghost { background-image: none; box-shadow: inset 0 0 0 1px rgba(26, 13, 6, .5); }
+.btn:active { transform: translateY(1px); box-shadow: inset 0 0 0 1px #1a0d06, inset 0 2px 4px rgba(0, 0, 0, .5); }
+.btn:not(.ghost):not(.small) {
+  background-position: 0 0, 0 0;
+}
+.card .btn:not(.small), .overlay .box .btn { position: relative; }
+.card .btn:not(.small)::after, .overlay .box .btn:not(.small)::after {
+  content: ''; position: absolute; inset: -3px; pointer-events: none;
+  background: var(--fs1) left top / 13px 13px no-repeat, var(--fs2) right top / 13px 13px no-repeat,
+    var(--fs3) left bottom / 13px 13px no-repeat, var(--fs4) right bottom / 13px 13px no-repeat;
+}
+.seg button { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 -2px 0 rgba(0, 0, 0, .3); }
+.seg button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .5), inset 0 0 10px rgba(214, 171, 76, .25), 0 0 0 1px rgba(214, 171, 76, .35); }
+
+/* ---------- Horní lišta: kamenný vlys se zlatou linkou ---------- */
+.top { border-bottom: 1px solid #0b0604; box-shadow: 0 1px 0 rgba(214, 171, 76, .35), 0 3px 0 #0b0604, 0 4px 0 rgba(214, 171, 76, .15), 0 8px 18px rgba(0, 0, 0, .45); }
+
+/* ---------- Listiny a dialogy: ostré rohy ---------- */
+.overlay .box, .panel.scroll { border-radius: 1px; }
+.overlay .box::after { border-radius: 0; }

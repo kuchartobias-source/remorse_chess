@@ -10,11 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=33">
-  <link rel="stylesheet" href="css/fx.css?v=33">
-  <link rel="stylesheet" href="css/medieval.css?v=33">
-  <link rel="stylesheet" href="css/layout.css?v=33">
-  <link rel="stylesheet" href="css/scroll.css?v=33">
+  <link rel="stylesheet" href="css/style.css?v=34">
+  <link rel="stylesheet" href="css/fx.css?v=34">
+  <link rel="stylesheet" href="css/medieval.css?v=34">
+  <link rel="stylesheet" href="css/layout.css?v=34">
+  <link rel="stylesheet" href="css/scroll.css?v=34">
+  <link rel="stylesheet" href="css/frames.css?v=34">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -157,12 +158,18 @@
 
   <footer class="foot">Schizma · varianta šachu · původní nápad: <a href="https://www.instagram.com/bardelo_bardalini/" target="_blank" rel="noopener">@bardelo_bardalini</a> · grafika, aplikace a hudba vlastní tvorby · nahrávky nástrojů: <a href="music/CREDITS.md">VCSL (CC0)</a></footer>
 
-  <dialog class="rules history" id="history">
-    <div class="rsheet">
-      <div class="rhead"><h2>Kronika partií</h2><button class="btn small" id="history-close" type="button">Zavřít</button></div>
-      <div class="rbody" id="history-body"></div>
+  <dialog class="book history" id="history" aria-label="Kronika partií">
+    <div class="bk">
+      <div class="bk-page bk-right">
+        <div class="bk-head"><h2>Kronika partií</h2><button class="bk-x" id="history-close" type="button" aria-label="Zavřít">✕</button></div>
+        <div class="bk-view"><div class="bk-list" id="history-body"></div></div>
+        <div class="bk-nav"><button type="button" id="bk-prev" aria-label="Předchozí list">❮</button><span id="bk-pg"></span><button type="button" id="bk-next" aria-label="Další list">❯</button></div>
+      </div>
+      <div class="bk-cover">
+        <div class="bk-front"><span class="bk-title">Kronika</span><span class="bk-cross" aria-hidden="true">✠</span></div>
+        <div class="bk-back"><div class="bk-page bk-left"><div class="exlibris"><span>Ex libris</span><b>Schizmatis</b><button class="bk-seal" id="bk-seal" type="button" aria-label="Pečeť"></button><p class="bk-secret" id="bk-secret" hidden></p></div></div></div>
+      </div>
     </div>
-    <span class="rroll top" aria-hidden="true"></span><span class="rroll bot" aria-hidden="true"></span>
   </dialog>
 
   <dialog class="rules" id="rules">
@@ -173,6 +180,6 @@
     <span class="rroll top" aria-hidden="true"></span><span class="rroll bot" aria-hidden="true"></span>
   </dialog>
 
-  <script type="module" src="js/app.js?v=33"></script>
+  <script type="module" src="js/app.js?v=34"></script>
 </body>
 </html>
