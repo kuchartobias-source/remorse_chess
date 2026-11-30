@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=34';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=34';
-import { FX } from './fx.js?v=34';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=34';
-import { RULES_HTML } from './rules.js?v=34';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=34';
-import { MusicPlayer } from './music.js?v=34';
+import * as E from './engine.js?v=35';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=35';
+import { FX } from './fx.js?v=35';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=35';
+import { RULES_HTML } from './rules.js?v=35';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=35';
+import { MusicPlayer } from './music.js?v=35';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=34';
+import { LEVELS } from './ai.js?v=35';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -223,11 +223,27 @@ function setupHistory() {
     $('bk-prev').disabled = page === 0; $('bk-next').disabled = page >= pages - 1;
     dlg.querySelector('.bk-nav').classList.toggle('single', pages === 1);
   };
+  let turning = false;
   const turn = (d) => {
     const np = Math.max(0, Math.min(pages - 1, page + d));
-    if (np === page) return;
-    page = np; list.classList.remove('turn-l', 'turn-r'); void list.offsetWidth;
-    list.classList.add(d > 0 ? 'turn-r' : 'turn-l'); paginate();
+    if (np === page || turning) return;
+    const bk = dlg.querySelector('.bk');
+    if (calmMotion() || matchMedia('(max-width: 720px)').matches) { page = np; paginate(); return; }
+    // list: líc nese obsah strany, rub je prázdná strana; vpřed se otočí doleva, zpět se vrátí zleva
+    const leaf = document.createElement('div');
+    leaf.className = 'bk-leaf ' + (d > 0 ? 'fwd' : 'back');
+    const face = dlg.querySelector('.bk-right').cloneNode(true);
+    face.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    face.classList.add('lf-front');
+    const back = document.createElement('div'); back.className = 'bk-page lf-back';
+    leaf.append(face, back);
+    if (d > 0) { page = np; paginate(); } else {
+      face.querySelector('.bk-list').style.transform = `translateX(${-np * pageW()}px)`;
+    }
+    turning = true; bk.append(leaf);
+    const done = () => { if (!leaf.isConnected) return; if (d < 0) { page = np; paginate(); } leaf.remove(); turning = false; };
+    leaf.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 1200);
   };
   $('bk-prev').onclick = () => turn(-1);
   $('bk-next').onclick = () => turn(1);
@@ -235,22 +251,9 @@ function setupHistory() {
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { turn(1); e.preventDefault(); e.stopPropagation(); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { turn(-1); e.preventDefault(); e.stopPropagation(); }
   });
-  new MutationObserver(() => requestAnimationFrame(paginate)).observe(list, { childList: true });
+  new MutationObserver(() => setTimeout(paginate, 0)).observe(list, { childList: true });
   addEventListener('resize', () => { if (dlg.open) paginate(); });
-  // pečeť na předsádce: kdo na ni klepne třikrát, dozví se tajemství
-  let seals = 0;
-  $('bk-seal').onclick = () => {
-    seals++;
-    $('bk-seal').classList.remove('tap'); void $('bk-seal').offsetWidth; $('bk-seal').classList.add('tap');
-    if (seals === 3) {
-      const n = (store.get(KEY + 'archive') || []).length;
-      $('bk-secret').textContent = n
-        ? `Habemus papam – a hned dva. Tato kronika pamatuje ${n} ${n === 1 ? 'spor' : n < 5 ? 'spory' : 'sporů'} o Svatý stolec.`
-        : 'Habemus papam – a hned dva. Kronika je zatím prázdná; první spor teprve čeká na zápis.';
-      $('bk-secret').hidden = false;
-    }
-  };
-  $('btn-history').onclick = () => { page = 0; render(); openScroll(dlg); requestAnimationFrame(paginate); };
+  $('btn-history').onclick = () => { page = 0; render(); openScroll(dlg); setTimeout(paginate, 0); };
   setupScroll(dlg, $('history-close'));
 }
 
@@ -1668,7 +1671,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=34', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=35', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1695,7 +1698,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=34').then(async (A) => {
+    return import('./ai.js?v=35').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;

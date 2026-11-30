@@ -29,7 +29,7 @@
 .btn {
   border-color: #c79a3c;
   box-shadow: inset 0 0 0 1px #1a0d06, inset 0 1px 0 2px rgba(255, 225, 160, .1), inset 0 -3px 0 rgba(0, 0, 0, .35), 0 2px 0 #0e0704, 0 3px 7px rgba(0, 0, 0, .45);
-  background-image: linear-gradient(180deg, rgba(255, 230, 180, .07), transparent 45%, rgba(0, 0, 0, .18));
+  background-image: linear-gradient(180deg, rgba(255, 230, 180, .07), transparent 45%, rgba(0, 0, 0, .18)), linear-gradient(180deg, #3a2428, #261719);
 }
 .btn.primary { background-image: linear-gradient(180deg, rgba(255, 200, 160, .16), transparent 45%, rgba(0, 0, 0, .25)), linear-gradient(180deg, #8d1b2a, #5d0f1a); }
 .btn.ghost { background-image: none; box-shadow: inset 0 0 0 1px rgba(26, 13, 6, .5); }
@@ -52,3 +52,8 @@
 /* ---------- Listiny a dialogy: ostré rohy ---------- */
 .overlay .box, .panel.scroll { border-radius: 1px; }
 .overlay .box::after { border-radius: 0; }
+
+/* ---------- Text nesvítí: místo zářivých stínů jen tenký ražený stín ---------- */
+.card h2::first-letter, .tome-t::first-letter { text-shadow: 0 1px 0 #3a0608; }
+.procl.habemus .procl-title, .procl.anathema .procl-title { text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
+.procl.crusade .procl-title { text-shadow: 0 3px 0 #5a0610; }
