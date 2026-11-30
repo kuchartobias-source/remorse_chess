@@ -193,7 +193,7 @@ dialog.book .btn.ghost { color: var(--ink); border-color: rgba(110, 70, 25, .55)
 /* spona na přední hraně */
 .bk-front::before { content: ''; position: absolute; right: -10px; top: 50%; width: 30px; height: 26px; margin-top: -13px; border-radius: 2px;
   background: radial-gradient(circle at 9px 50%, #2a1606 0 2px, transparent 2.6px), linear-gradient(180deg, #f0d27a, #c79a3c 50%, #8a6420); box-shadow: 0 0 0 1px #2a1606, 0 2px 3px rgba(0, 0, 0, .5); }
-.bk-back { inset: -12px -2px -12px -14px; transform: rotateY(180deg); box-shadow: inset 0 0 0 2px rgba(20, 4, 2, .8), inset -7px 0 12px rgba(0, 0, 0, .5); }
+.bk-back { inset: -12px -14px -12px -2px; transform: rotateY(180deg); box-shadow: inset 0 0 0 2px rgba(20, 4, 2, .8), inset -7px 0 12px rgba(0, 0, 0, .5); }
 .bk-left { top: 12px; bottom: 12px; left: 14px; right: 2px; width: auto; padding: 26px 34px 20px 26px; align-items: center; justify-content: center;
   background: linear-gradient(270deg, rgba(50, 25, 6, .5), rgba(60, 30, 8, .14) 6%, transparent 13%), var(--parch-fine), var(--parch-base);
   box-shadow: inset 0 0 22px rgba(120, 70, 20, .3), -1px 0 0 #e2cfa4, -2px 0 0 #b89c6c, -3px 0 0 #dcc797, -4px 0 0 #a88a58; }

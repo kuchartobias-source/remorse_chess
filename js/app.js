@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=38';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=38';
-import { FX } from './fx.js?v=38';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=38';
-import { RULES_HTML } from './rules.js?v=38';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=38';
-import { MusicPlayer } from './music.js?v=38';
+import * as E from './engine.js?v=39';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=39';
+import { FX } from './fx.js?v=39';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=39';
+import { RULES_HTML } from './rules.js?v=39';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=39';
+import { MusicPlayer } from './music.js?v=39';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=38';
+import { LEVELS } from './ai.js?v=39';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -104,6 +104,15 @@ function showLobby() {
   $('hero-pieces').innerHTML = ['P', 'N', 'B', 'K', 'Q', 'R', 'C'].map((t, i) => (t === 'R'
     ? `<span class="hp ${i % 2 ? 'b' : 'w'} hp-rook" data-heat="1"><span class="rflame"><i></i><i></i><i></i><i></i><i></i></span>${pieceSVG(t)}<span class="rfront"><i></i><i></i><i></i></span><span class="rembers"><u></u><b></b><b></b><b></b><b></b></span></span>`
     : `<span class="hp ${i % 2 ? 'b' : 'w'}">${pieceSVG(t)}</span>`)).join('');
+  // prapory na pozadí jdou strhnout
+  document.querySelectorAll('.banner').forEach((b) => {
+    b.addEventListener('click', () => {
+      if (b.classList.contains('torn')) return;
+      unlock(); b.classList.add('torn'); sfx.select();
+      setTimeout(() => sfx.clank(0), 1500);
+      b.addEventListener('animationend', () => { b.style.visibility = 'hidden'; }, { once: true });
+    });
+  });
   // hranice v úvodu hoří vždy; kliknutím se rozhoří na 2. úroveň Žáru
   const heroRook = document.querySelector('#hero-pieces .hp-rook');
   if (heroRook) heroRook.onclick = () => {
@@ -1694,7 +1703,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=38', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=39', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1721,7 +1730,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=38').then(async (A) => {
+    return import('./ai.js?v=39').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
