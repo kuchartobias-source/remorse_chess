@@ -10,12 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=35">
-  <link rel="stylesheet" href="css/fx.css?v=35">
-  <link rel="stylesheet" href="css/medieval.css?v=35">
-  <link rel="stylesheet" href="css/layout.css?v=35">
-  <link rel="stylesheet" href="css/scroll.css?v=35">
-  <link rel="stylesheet" href="css/frames.css?v=35">
+  <link rel="stylesheet" href="css/style.css?v=36">
+  <link rel="stylesheet" href="css/fx.css?v=36">
+  <link rel="stylesheet" href="css/medieval.css?v=36">
+  <link rel="stylesheet" href="css/layout.css?v=36">
+  <link rel="stylesheet" href="css/scroll.css?v=36">
+  <link rel="stylesheet" href="css/frames.css?v=36">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -39,7 +39,7 @@
   </header>
 
   <!-- ÚVOD -->
-  <main class="lobby" id="lobby" hidden>
+  <main class="lobby" id="lobby" data-step="home" hidden>
     <section class="hero">
       <div class="hero-pieces" id="hero-pieces"></div>
       <h1>Schizma</h1>
@@ -47,12 +47,20 @@
       <p class="lead">Prolitá krev žádá zpověď, žár hranic živí inkvizice a ztráta hodnostářů vyvolá nemilosrdnou křížovou výpravu. Kacířského vzdoropapeže může potkat jen jediný ze dvou konců: plameny hranice, nebo bezpodmínečné podrobení.</p>
     </section>
     <section class="cards">
+      <button class="lobby-back" id="lobby-back" type="button">❮ Zpět</button>
+      <div class="card modes" id="lobby-modes">
+        <button class="tome mode" data-go="online" type="button"><span class="tome-t">Online</span><span class="tome-s">s přítelem přes odkaz</span></button>
+        <span class="tome-div" aria-hidden="true"></span>
+        <button class="tome mode" data-go="ai" type="button"><span class="tome-t">Proti stroji</span><span class="tome-s">neuronová síť</span></button>
+        <span class="tome-div" aria-hidden="true"></span>
+        <button class="tome mode" data-go="local" type="button"><span class="tome-t">Na jednom zařízení</span><span class="tome-s">střídání u obrazovky</span></button>
+      </div>
       <div class="card continue" id="continue-card" hidden>
         <h2>Pokračovat ve hře</h2>
         <p>Rozehrané partie v tomto prohlížeči.</p>
         <div class="continue-list" id="continue-list"></div>
       </div>
-      <div class="card">
+      <div class="card" data-mode="online">
         <h2>Online hra s přítelem</h2>
         <p>Založ hru, pošli soupeři odkaz a hrajte každý na svém zařízení.</p>
         <div class="seg" role="group" aria-label="Barva" id="color-seg">
@@ -62,7 +70,7 @@
         </div>
         <button class="btn primary" id="btn-create" type="button">Založit online hru</button>
       </div>
-      <div class="card vs-ai">
+      <div class="card vs-ai" data-mode="ai">
         <h2>Proti stroji</h2>
         <p>Zahraj si proti neuronové síti, která se hru naučila sama hraním proti sobě.</p>
         <div class="seg" role="group" aria-label="Barva proti stroji" id="ai-color-seg">
@@ -73,7 +81,7 @@
         <div class="level"><div class="level-head"><span>Síla stroje</span><b id="ai-level-name">Archanděl</b></div><input type="range" id="ai-level-range" min="1" max="4" step="1" value="2" aria-label="Síla stroje" aria-valuetext="Archanděl"><div class="level-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
         <button class="btn primary" id="btn-ai" type="button">Hrát proti stroji</button>
       </div>
-      <div class="card">
+      <div class="card" data-mode="local">
         <h2>Na jednom zařízení</h2>
         <p>Oba hráči se střídají u jedné obrazovky – ideální na zkoušení pravidel.</p>
         <div class="seg" role="group" aria-label="Otáčení desky" id="flip-seg">
@@ -83,6 +91,8 @@
         <button class="btn" id="btn-local" type="button">Hrát na jednom zařízení</button>
       </div>
       <div class="card library">
+        <button class="tome" id="btn-play" type="button"><svg class="tome-ico" viewBox="0 0 40 44" aria-hidden="true"><g stroke="#1c0f04" stroke-width=".8"><path d="M7 5l3-1 21 25-3 3z" fill="#d9dde4"/><path d="M33 5l-3-1-21 25 3 3z" fill="#c9ced8"/><path d="M6 28l8 8M34 28l-8 8" stroke="#c79a3c" stroke-width="3.2" stroke-linecap="round"/><circle cx="7.5" cy="37.5" r="2.6" fill="#d6ab4c"/><circle cx="32.5" cy="37.5" r="2.6" fill="#d6ab4c"/></g></svg><span class="tome-t">Hrát</span></button>
+        <span class="tome-div" aria-hidden="true"></span>
         <button class="tome" id="btn-rules2" type="button"><svg class="tome-ico" viewBox="0 0 40 44" aria-hidden="true"><rect x="9" y="8" width="22" height="28" fill="#efdcb2" stroke="#8b5a14" stroke-width=".8"/><path d="M13 15h14M13 19h14M13 23h11M13 27h8" stroke="#8b5a14" stroke-width=".9" opacity=".75"/><g stroke="#6b4612" stroke-width=".8"><rect x="6" y="4" width="28" height="6.5" rx="3.2" fill="#dcc08a"/><rect x="6" y="33.5" width="28" height="6.5" rx="3.2" fill="#dcc08a"/></g><g fill="#6b4612"><circle cx="4.6" cy="7.2" r="2.1"/><circle cx="35.4" cy="7.2" r="2.1"/><circle cx="4.6" cy="36.8" r="2.1"/><circle cx="35.4" cy="36.8" r="2.1"/></g><circle cx="27" cy="29.5" r="3.4" fill="#a3201a" stroke="#6e0f0c" stroke-width=".6"/></svg><span class="tome-t">Kodex</span></button>
         <span class="tome-div" aria-hidden="true"></span>
         <button class="tome" id="btn-history" type="button"><svg class="tome-ico" viewBox="0 0 40 44" aria-hidden="true"><rect x="8" y="4.5" width="26" height="36" rx="2" fill="#efdcb2" stroke="#8b5a14" stroke-width=".8"/><rect x="5" y="3" width="27" height="38" rx="3" fill="#7a1712" stroke="#d6ab4c" stroke-width="1.2"/><rect x="5.6" y="3.6" width="4.6" height="36.8" rx="2" fill="#560d0a"/><path d="M20 12.5v17M14 18.5h12" stroke="#e3bb5c" stroke-width="2.2" stroke-linecap="round"/><g fill="#e3bb5c"><circle cx="13.5" cy="7.5" r="1.3"/><circle cx="28" cy="7.5" r="1.3"/><circle cx="13.5" cy="36.5" r="1.3"/><circle cx="28" cy="36.5" r="1.3"/></g><rect x="29.5" y="19" width="7" height="6" rx="1.2" fill="#d6ab4c" stroke="#5a3a12" stroke-width=".7"/></svg><span class="tome-t">Kronika</span><span id="history-count" hidden></span></button>
@@ -181,6 +191,6 @@
     <span class="rroll top" aria-hidden="true"></span><span class="rroll bot" aria-hidden="true"></span>
   </dialog>
 
-  <script type="module" src="js/app.js?v=35"></script>
+  <script type="module" src="js/app.js?v=36"></script>
 </body>
 </html>

@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=35';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=35';
-import { FX } from './fx.js?v=35';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=35';
-import { RULES_HTML } from './rules.js?v=35';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=35';
-import { MusicPlayer } from './music.js?v=35';
+import * as E from './engine.js?v=36';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=36';
+import { FX } from './fx.js?v=36';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=36';
+import { RULES_HTML } from './rules.js?v=36';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=36';
+import { MusicPlayer } from './music.js?v=36';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=35';
+import { LEVELS } from './ai.js?v=36';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -141,6 +141,12 @@ function showLobby() {
     lvl.style.setProperty('--p', ((lvl.value - 1) / 3 * 100) + '%');
   };
   lvl.addEventListener('input', setLvl); setLvl();
+  // postup: Hrát / Kodex / Kronika → mód → nastavení módu
+  const lobby = $('lobby');
+  const step = (st) => { lobby.dataset.step = st; };
+  $('btn-play').onclick = () => step('mode');
+  lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => step(b.dataset.go); });
+  $('lobby-back').onclick = () => step(lobby.dataset.step === 'mode' ? 'home' : 'mode');
   $('btn-ai').onclick = () => {
     const c = aiColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : aiColor;
     store.del(KEY + 'ai');
@@ -1671,7 +1677,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=35', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=36', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1698,7 +1704,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=35').then(async (A) => {
+    return import('./ai.js?v=36').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;

@@ -24,6 +24,34 @@
 .level-ticks { display: flex; justify-content: space-between; padding: 0 8px; margin-top: 1px; }
 .level-ticks i { width: 2px; height: 6px; background: rgba(214, 171, 76, .55); }
 
+/* postup na úvodu: home (Hrát / Kodex / Kronika) → mode (výběr módu) → online | ai | local (nastavení) */
+.lobby[data-step="home"] .cards > .card:not(.continue):not(.library), .lobby[data-step="home"] .lobby-back { display: none; }
+.lobby[data-step="mode"] .cards > .card:not(.modes) { display: none; }
+.lobby[data-step="online"] .cards > .card:not([data-mode="online"]),
+.lobby[data-step="ai"] .cards > .card:not([data-mode="ai"]),
+.lobby[data-step="local"] .cards > .card:not([data-mode="local"]) { display: none; }
+.lobby .cards > .card[data-mode] { grid-column: 1 / -1; justify-self: center; width: min(460px, 100%); box-sizing: border-box; }
+.lobby .cards > * { animation: stepin .35s ease-out both; }
+@keyframes stepin { from { opacity: 0; transform: translateY(8px); } }
+.lobby-back { grid-column: 1 / -1; justify-self: start; border: 0; background: none; padding: 4px 2px; cursor: pointer;
+  font-family: var(--font-title); font-size: 15px; letter-spacing: .06em; color: var(--gold2); }
+.lobby-back:hover { color: #fff1c7; }
+#lobby-modes { flex-direction: row; }
+.lobby .lobby-back { justify-self: center; width: min(460px, 100%); text-align: left; }
+.lobby[data-step="mode"] .lobby-back { width: 100%; }
+.card.modes { grid-column: 1 / -1; display: flex; align-items: stretch; gap: 4px; padding: 6px; }
+.tome.mode { grid-template-columns: auto; justify-items: center; text-align: center; padding: 22px 10px; row-gap: 4px; }
+.tome.mode .tome-t { font-size: 21px; }
+.tome-s { font-size: 14.5px; font-style: italic; color: var(--dim); }
+.lobby[data-step="home"] .card.library .tome { padding-block: 24px; }
+.lobby[data-step="home"] .card.library .tome-ico { width: 48px; height: 54px; }
+@media (max-width: 620px) {
+  #lobby-modes, .lobby[data-step="home"] .card.library { flex-direction: column; }
+  .card.modes .tome-div, .lobby[data-step="home"] .card.library .tome-div { display: none; }
+  .tome.mode { padding: 14px 10px; }
+  .lobby[data-step="home"] .card.library .tome { padding-block: 14px; }
+}
+
 /* Kodex a Kronika: dvě klikací dlaždice bez vzhledu tlačítka */
 .card.library { display: flex; align-items: stretch; gap: 4px; padding: 6px; }
 .tome {
