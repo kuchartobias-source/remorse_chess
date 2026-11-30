@@ -231,9 +231,6 @@
 .lobby, .game { pointer-events: none; }
 .lobby > *, .game > * { pointer-events: auto; }
 
-/* za volbami na úvodu: jediný měkký kužel světla shora */
-.lobby .cards { position: relative; isolation: isolate; }
-.lobby .cards::before { content: ''; position: absolute; left: 4%; right: 4%; top: calc(-1 * var(--ct, 120px)); bottom: -30px; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 222, 160, .2), rgba(255, 214, 140, .1) 40%, rgba(255, 214, 140, .03) 80%, rgba(255, 214, 140, 0) 96%);
-  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); filter: blur(14px); }
+/* telefon: po kliknutí na Hrát zmizí úvodní nadpis */
+@media (max-width: 900px) { .lobby:not([data-step="home"]) .hero { display: none; } }
 @media (prefers-reduced-motion: reduce) { .flag:hover { animation: none; } }
