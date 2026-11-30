@@ -1,14 +1,11 @@
-/* Schizma – Kodex a Kronika jako svitek s ohořelými okraji, který se při otevření rozvine od středu,
+/* Schizma – Kodex jako svitek pergamenu, který se při otevření rozvine od středu, Kronika jako kniha,
    a středověké posuvníky. Vše jen CSS a vlastní SVG. */
 
 :root {
   /* jemná zrnitost pergamenu (bez velkých skvrn – ty jsou na textu a posouvají se s ním) */
   --parch-fine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40 0 0 0 0 .26 0 0 0 0 .10 0 0 0 .20 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   /* skvrny, mapy od vody a stopy po kapkách – velká dlaždice, aby se při posouvání neopakovala nápadně */
-  --parch-stain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='1300'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .0035' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .52 0 0 0 0 .33 0 0 0 0 .11 0 0 -2.2 0 1.02'/%3E%3C/filter%3E%3Cfilter id='r' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.06' numOctaves='2' seed='2' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='9'/%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3Crect width='760' height='1300' filter='url(%23s)'/%3E%3Cg fill='none' stroke='%236b3f10' filter='url(%23r)'%3E%3Ccircle cx='585' cy='250' r='64' stroke-width='5' stroke-opacity='.16'/%3E%3Ccircle cx='598' cy='262' r='52' stroke-width='2' stroke-opacity='.08'/%3E%3Ccircle cx='150' cy='900' r='46' stroke-width='4' stroke-opacity='.13'/%3E%3Cellipse cx='430' cy='1170' rx='90' ry='60' stroke-width='3' stroke-opacity='.08'/%3E%3C/g%3E%3Cg fill='%236b3f10' filter='url(%23r)'%3E%3Ccircle cx='96' cy='180' r='7' fill-opacity='.12'/%3E%3Ccircle cx='118' cy='206' r='3' fill-opacity='.12'/%3E%3Ccircle cx='660' cy='760' r='10' fill-opacity='.09'/%3E%3Ccircle cx='636' cy='742' r='4' fill-opacity='.1'/%3E%3C/g%3E%3C/svg%3E");
-  /* ohořelý okraj: obdélník se zúží a roztřepí šumem – maska listu a tmavý lem v jednom tvaru */
-  --burn-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cfilter id='b' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.021' numOctaves='4' seed='11' result='n'/%3E%3CfeMorphology in='SourceAlpha' operator='erode' radius='13' result='e'/%3E%3CfeDisplacementMap in='e' in2='n' scale='46' xChannelSelector='R' yChannelSelector='G'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
-  --burn-rim: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cfilter id='b' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.021' numOctaves='4' seed='11' result='n'/%3E%3CfeMorphology in='SourceAlpha' operator='erode' radius='13' result='e'/%3E%3CfeDisplacementMap in='e' in2='n' scale='46' xChannelSelector='R' yChannelSelector='G' result='t'/%3E%3CfeMorphology in='t' operator='erode' radius='5' result='i1'/%3E%3CfeGaussianBlur in='i1' stdDeviation='6' result='b1'/%3E%3CfeComposite in='t' in2='b1' operator='out' result='rim'/%3E%3CfeFlood flood-color='%23361604' flood-opacity='.92'/%3E%3CfeComposite in2='rim' operator='in' result='rc'/%3E%3CfeMorphology in='t' operator='erode' radius='16' result='i2'/%3E%3CfeGaussianBlur in='i2' stdDeviation='13' result='b2'/%3E%3CfeComposite in='t' in2='b2' operator='out' result='sc'/%3E%3CfeFlood flood-color='%236b3a12' flood-opacity='.42'/%3E%3CfeComposite in2='sc' operator='in' result='scc'/%3E%3CfeMorphology in='t' operator='erode' radius='1.4' result='i3'/%3E%3CfeComposite in='t' in2='i3' operator='out' result='ed'/%3E%3CfeFlood flood-color='%23120601'/%3E%3CfeComposite in2='ed' operator='in' result='edc'/%3E%3CfeMerge%3E%3CfeMergeNode in='scc'/%3E%3CfeMergeNode in='rc'/%3E%3CfeMergeNode in='edc'/%3E%3C/feMerge%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
+  --parch-stain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='1300'%3E%3Cfilter id='s' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .0035' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .52 0 0 0 0 .33 0 0 0 0 .11 0 0 -2.2 0 1.02'/%3E%3C/filter%3E%3Cfilter id='r' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.06' numOctaves='2' seed='2' result='n'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='n' scale='9'/%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3Crect width='760' height='1300' filter='url(%23s)'/%3E%3C/svg%3E");
   --roll-h: 26px;
   --roll-out: 20px;
 }
@@ -26,12 +23,10 @@ dialog.rules.closing::backdrop { animation: scrollfade .5s .1s ease-in reverse b
 
 .rsheet {
   position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
-  padding: 16px 24px 14px 20px;
+  padding: 16px 24px 14px 20px; box-shadow: inset 0 0 30px rgba(120, 70, 20, .4);
   background: var(--parch-fine), var(--parch-base);
-  -webkit-mask: var(--burn-mask) 0 0 / 100% 100% no-repeat; mask: var(--burn-mask) 0 0 / 100% 100% no-repeat;
   animation: unroll 1.05s cubic-bezier(.5, .05, .2, 1) both;
 }
-.rsheet::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--burn-rim) 0 0 / 100% 100% no-repeat; }
 
 .rules .rhead { position: static; flex: none; padding: 8px 4px 10px 12px; background: none; border-bottom: 3px double rgba(110, 60, 20, .5); }
 .rules .rbody {
@@ -143,3 +138,17 @@ dialog.rules ::-webkit-scrollbar-track, .panel.scroll ::-webkit-scrollbar-track,
   * { scrollbar-width: thin; scrollbar-color: #b8862e rgba(0, 0, 0, .35); }
   dialog.rules *, .panel.scroll *, .overlay .box * { scrollbar-color: #8b5a14 rgba(110, 70, 25, .18); }
 }
+
+/* ---------- Kronika: kožená kniha, která se otevře jako desky ---------- */
+#history { padding: 8px; }
+#history .rroll { display: none; }
+#history .rsheet {
+  border: 12px solid #5c1712; border-radius: 5px 12px 12px 5px; outline: 2px solid #c79a3c; outline-offset: -7px;
+  background: linear-gradient(90deg, rgba(60, 30, 8, .38), rgba(60, 30, 8, .08) 5%, transparent 9%), var(--parch-fine), #f3e6c4;
+  box-shadow: 0 0 0 1px #2a0806, 0 24px 60px rgba(0, 0, 0, .75), inset 0 0 22px rgba(120, 70, 20, .3);
+  transform-origin: 0 50%; animation: bookopen .75s cubic-bezier(.25, .8, .3, 1) both;
+}
+#history.closing .rsheet { animation: bookclose .45s ease-in both; }
+@keyframes bookopen { from { transform: perspective(1600px) rotateY(-80deg); opacity: 0; } }
+@keyframes bookclose { to { transform: perspective(1600px) rotateY(-80deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #history .rsheet, #history.closing .rsheet { animation: none; } }
