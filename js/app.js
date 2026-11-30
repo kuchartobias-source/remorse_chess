@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=36';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=36';
-import { FX } from './fx.js?v=36';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=36';
-import { RULES_HTML } from './rules.js?v=36';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=36';
-import { MusicPlayer } from './music.js?v=36';
+import * as E from './engine.js?v=37';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=37';
+import { FX } from './fx.js?v=37';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=37';
+import { RULES_HTML } from './rules.js?v=37';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=37';
+import { MusicPlayer } from './music.js?v=37';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=36';
+import { LEVELS } from './ai.js?v=37';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -106,7 +106,12 @@ function showLobby() {
     : `<span class="hp ${i % 2 ? 'b' : 'w'}">${pieceSVG(t)}</span>`)).join('');
   // hranice v úvodu hoří vždy; kliknutím se rozhoří na 2. úroveň Žáru
   const heroRook = document.querySelector('#hero-pieces .hp-rook');
-  if (heroRook) heroRook.onclick = () => { heroRook.dataset.heat = heroRook.dataset.heat === '2' ? '1' : '2'; };
+  if (heroRook) heroRook.onclick = () => {
+    unlock();
+    const up = heroRook.dataset.heat !== '2';
+    heroRook.dataset.heat = up ? '2' : '1';
+    if (up) sfx.heat(0, 2); else sfx.extinguish(0);
+  };
   let color = 'w', flip = false;
   const seg = (id, attr, cb) => {
     const el = $(id);
@@ -208,8 +213,9 @@ function setupHistory() {
       return `<div class="hrow"><div class="hinfo"><b>${escapeHTML(x.desc)}</b>${side}<br><small>${fmtDate(x.t)} · ${x.a.length} půltahů · <span class="hres ${cls}">${res}</span></small></div>`
         + `<div class="row"><button class="btn small primary" data-play="${escapeHTML(x.id)}">Přehrát</button><button class="btn small ghost" data-del="${escapeHTML(x.id)}" title="Smazat záznam">✕</button></div></div>`;
     }).join('') : '<p class="note">Odehrané partie se ukládají jen v tomto prohlížeči.</p>';
-    $('history-body').querySelectorAll('[data-play]').forEach((b) => { b.onclick = () => { location.hash = 'zaznam=' + b.dataset.play; }; });
-    $('history-body').querySelectorAll('[data-del]').forEach((b) => {
+    $('history-body2').innerHTML = $('history-body').innerHTML;
+    dlg.querySelectorAll('.bk-list [data-play]').forEach((b) => { b.onclick = () => { location.hash = 'zaznam=' + b.dataset.play; }; });
+    dlg.querySelectorAll('.bk-list [data-del]').forEach((b) => {
       b.onclick = () => {
         store.set(KEY + 'archive', (store.get(KEY + 'archive') || []).filter((x) => x.id !== b.dataset.del));
         render();
@@ -217,49 +223,59 @@ function setupHistory() {
     });
   };
   render();
-  // listování: seznam je ve sloupcích (CSS columns), každý sloupec = jeden list
-  const list = $('history-body');
-  let page = 0, pages = 1;
-  const pageW = () => list.clientWidth + 40;
-  const paginate = () => {
-    pages = Math.max(1, Math.round((list.scrollWidth + 40) / pageW()));
-    page = Math.min(page, pages - 1);
-    list.style.transform = `translateX(${-page * pageW()}px)`;
-    $('bk-pg').textContent = `list ${page + 1} z ${pages}`;
-    $('bk-prev').disabled = page === 0; $('bk-next').disabled = page >= pages - 1;
-    dlg.querySelector('.bk-nav').classList.toggle('single', pages === 1);
+  // listování jako v knize: seznam je ve sloupcích (CSS columns), každý sloupec = jedna strana.
+  // Dvoustrana s: vlevo strana 2s-1 (u s = 0 titulní list), vpravo strana 2s; list se otáčí kolem hřbetu.
+  const list = $('history-body'), list2 = $('history-body2');
+  let spread = 0, cols = 1, turning = false;
+  const single = () => matchMedia('(max-width: 720px)').matches;
+  const colW = () => list.clientWidth + 40;
+  const at = (el, c) => { el.style.transform = `translateX(${-Math.max(0, c) * colW()}px)`; el.style.visibility = c >= 0 && c < cols ? '' : 'hidden'; };
+  const maxSpread = () => (single() ? cols - 1 : Math.floor(cols / 2));
+  const show = () => {
+    cols = Math.max(1, Math.round((list.scrollWidth + 40) / colW()));
+    spread = Math.min(spread, maxSpread());
+    const s1 = single();
+    at(list, s1 ? spread : 2 * spread); at(list2, 2 * spread - 1);
+    dlg.classList.toggle('has-left', !s1 && spread > 0);
+    $('bk-next').hidden = spread >= maxSpread() || (!s1 && 2 * spread + 1 >= cols);
+    $('bk-prev').hidden = $('bk-prev-m').hidden = spread === 0;
   };
-  let turning = false;
+  const face = (src, c, cls) => {
+    const f = src.cloneNode(true);
+    f.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    f.querySelectorAll('.bk-arrow, .bk-x').forEach((n) => n.remove());
+    f.querySelectorAll('.bk-list').forEach((n) => at(n, c));
+    f.classList.add(cls);
+    return f;
+  };
   const turn = (d) => {
-    const np = Math.max(0, Math.min(pages - 1, page + d));
-    if (np === page || turning) return;
-    const bk = dlg.querySelector('.bk');
-    if (calmMotion() || matchMedia('(max-width: 720px)').matches) { page = np; paginate(); return; }
-    // list: líc nese obsah strany, rub je prázdná strana; vpřed se otočí doleva, zpět se vrátí zleva
+    const ns = Math.max(0, Math.min(maxSpread(), spread + d));
+    if (ns === spread || turning) return;
+    if (single() || calmMotion()) { spread = ns; show(); return; }
+    const R = dlg.querySelector('.bk-right'), L = dlg.querySelector('.bk-lcont');
     const leaf = document.createElement('div');
     leaf.className = 'bk-leaf ' + (d > 0 ? 'fwd' : 'back');
-    const face = dlg.querySelector('.bk-right').cloneNode(true);
-    face.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
-    face.classList.add('lf-front');
-    const back = document.createElement('div'); back.className = 'bk-page lf-back';
-    leaf.append(face, back);
-    if (d > 0) { page = np; paginate(); } else {
-      face.querySelector('.bk-list').style.transform = `translateX(${-np * pageW()}px)`;
-    }
-    turning = true; bk.append(leaf);
-    const done = () => { if (!leaf.isConnected) return; if (d < 0) { page = np; paginate(); } leaf.remove(); turning = false; };
+    // líc listu = pravá strana, rub = levá strana další dvoustrany
+    const lo = Math.min(spread, ns);
+    leaf.append(face(R, 2 * lo, 'lf-front'), face(L, 2 * lo + 1, 'lf-back'));
+    turning = true;
+    dlg.querySelector('.bk').append(leaf);
+    // pod otáčeným listem se hned ukáže to, co bude odkryto
+    if (d > 0) { at(list, 2 * ns); list.parentNode.parentNode.querySelector('.bk-arrow.next').hidden = true; }
+    else { at(list2, 2 * ns - 1); dlg.classList.toggle('has-left', ns > 0); $('bk-prev').hidden = true; }
+    const done = () => { if (!leaf.isConnected) return; spread = ns; show(); leaf.remove(); turning = false; };
     leaf.addEventListener('animationend', done, { once: true });
     setTimeout(done, 1200);
   };
-  $('bk-prev').onclick = () => turn(-1);
   $('bk-next').onclick = () => turn(1);
+  $('bk-prev').onclick = $('bk-prev-m').onclick = () => turn(-1);
   dlg.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { turn(1); e.preventDefault(); e.stopPropagation(); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { turn(-1); e.preventDefault(); e.stopPropagation(); }
   });
-  new MutationObserver(() => setTimeout(paginate, 0)).observe(list, { childList: true });
-  addEventListener('resize', () => { if (dlg.open) paginate(); });
-  $('btn-history').onclick = () => { page = 0; render(); openScroll(dlg); setTimeout(paginate, 0); };
+  new MutationObserver(() => setTimeout(show, 0)).observe(list, { childList: true });
+  addEventListener('resize', () => { if (dlg.open) show(); });
+  $('btn-history').onclick = () => { spread = 0; render(); openScroll(dlg); setTimeout(show, 0); };
   setupScroll(dlg, $('history-close'));
 }
 
@@ -1677,7 +1693,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=36', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=37', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1704,7 +1720,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=36').then(async (A) => {
+    return import('./ai.js?v=37').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;

@@ -10,12 +10,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=36">
-  <link rel="stylesheet" href="css/fx.css?v=36">
-  <link rel="stylesheet" href="css/medieval.css?v=36">
-  <link rel="stylesheet" href="css/layout.css?v=36">
-  <link rel="stylesheet" href="css/scroll.css?v=36">
-  <link rel="stylesheet" href="css/frames.css?v=36">
+  <link rel="stylesheet" href="css/style.css?v=37">
+  <link rel="stylesheet" href="css/fx.css?v=37">
+  <link rel="stylesheet" href="css/medieval.css?v=37">
+  <link rel="stylesheet" href="css/layout.css?v=37">
+  <link rel="stylesheet" href="css/scroll.css?v=37">
+  <link rel="stylesheet" href="css/frames.css?v=37">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -49,11 +49,11 @@
     <section class="cards">
       <button class="lobby-back" id="lobby-back" type="button">❮ Zpět</button>
       <div class="card modes" id="lobby-modes">
-        <button class="tome mode" data-go="online" type="button"><span class="tome-t">Online</span><span class="tome-s">s přítelem přes odkaz</span></button>
+        <button class="tome mode" data-go="online" type="button"><svg class="tome-ico" viewBox="0 0 44 44" aria-hidden="true"><g stroke="#5a3a12" stroke-width=".9" stroke-linejoin="round"><rect x="5" y="11" width="34" height="23" rx="1.5" fill="#efdcb2"/><path d="M5 12l17 12 17-12" fill="none"/><path d="M5 34l12-10M39 34L27 24" fill="none" opacity=".6"/></g><circle cx="22" cy="26" r="5.2" fill="#a3201a" stroke="#6e0f0c" stroke-width=".8"/><path d="M22 23v6M19.2 26h5.6" stroke="#f0c9a0" stroke-width="1.1"/><path d="M19 30.5l-2 5 3-1.5 2 2 .5-4.5z" fill="#a3201a"/></svg><span class="tome-t">Online</span><span class="tome-s">s přítelem přes odkaz</span></button>
         <span class="tome-div" aria-hidden="true"></span>
-        <button class="tome mode" data-go="ai" type="button"><span class="tome-t">Proti stroji</span><span class="tome-s">neuronová síť</span></button>
+        <button class="tome mode" data-go="ai" type="button"><svg class="tome-ico" viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="8" rx="7.5" ry="2.6" fill="none" stroke="#e3bb5c" stroke-width="1.8"/><g fill="#f3ead8" stroke="#6b5a3e" stroke-width=".8" stroke-linejoin="round"><path d="M20 18C13 10 5 11 2 16c4 0 6 2 6 2-3 0-5 2-5 4 3-1 6 0 6 0-2 1-3 3-3 5 4-2 9-3 14-5z"/><path d="M24 18c7-8 15-7 18-2-4 0-6 2-6 2 3 0 5 2 5 4-3-1-6 0-6 0 2 1 3 3 3 5-4-2-9-3-14-5z"/></g><circle cx="22" cy="16" r="3.6" fill="#f3ead8" stroke="#6b5a3e" stroke-width=".8"/><path d="M18.5 21h7l2 17h-11z" fill="#e8dcc0" stroke="#6b5a3e" stroke-width=".8"/></svg><span class="tome-t">Proti stroji</span><span class="tome-s">neuronová síť</span></button>
         <span class="tome-div" aria-hidden="true"></span>
-        <button class="tome mode" data-go="local" type="button"><span class="tome-t">Na jednom zařízení</span><span class="tome-s">střídání u obrazovky</span></button>
+        <button class="tome mode" data-go="local" type="button"><svg class="tome-ico" viewBox="0 0 44 44" aria-hidden="true"><g stroke="#3a2208" stroke-width=".8" stroke-linejoin="round"><g transform="rotate(40 22 22)"><circle cx="22" cy="7" r="5" fill="#e3bb5c"/><circle cx="22" cy="7" r="2" fill="#2a1606"/><rect x="20.6" y="11.5" width="2.8" height="24" fill="#e3bb5c"/><path d="M23.4 30h5v2.6h-2.2v2.4h2.8v2.6h-5.6z" fill="#e3bb5c"/></g><g transform="rotate(-40 22 22)"><circle cx="22" cy="7" r="5" fill="#cfd3da"/><circle cx="22" cy="7" r="2" fill="#2a1606"/><rect x="20.6" y="11.5" width="2.8" height="24" fill="#cfd3da"/><path d="M20.6 30h-5v2.6h2.2v2.4h-2.8v2.6h5.6z" fill="#cfd3da"/></g></g></svg><span class="tome-t">Na jednom zařízení</span><span class="tome-s">střídání u obrazovky</span></button>
       </div>
       <div class="card continue" id="continue-card" hidden>
         <h2>Pokračovat ve hře</h2>
@@ -174,12 +174,14 @@
         <button class="bk-x" id="history-close" type="button" aria-label="Zavřít">✕</button>
         <h2 class="bk-mtitle">Kronika partií</h2>
         <div class="bk-view"><div class="bk-list" id="history-body"></div></div>
-        <div class="bk-nav"><button type="button" id="bk-prev" aria-label="Předchozí list">❮</button><span id="bk-pg"></span><button type="button" id="bk-next" aria-label="Další list">❯</button></div>
+        <button class="bk-arrow next" id="bk-next" type="button" aria-label="Další list">❯</button>
+        <button class="bk-arrow prev m" id="bk-prev-m" type="button" aria-label="Předchozí list">❮</button>
       </div>
       <div class="bk-cover">
-        <div class="bk-front"><span class="bk-title">Kronika</span><span class="bk-boss" aria-hidden="true"></span></div>
+        <div class="bk-front"></div>
         <div class="bk-back"><div class="bk-page bk-left"><div class="bk-titlepage"><span class="bk-orn" aria-hidden="true"></span><h2>Kronika<br>partií</h2><span class="bk-sub">Liber chronicorum Schismatis</span><span class="bk-orn" aria-hidden="true"></span></div></div></div>
       </div>
+      <div class="bk-page bk-lcont"><div class="bk-view"><div class="bk-list" id="history-body2"></div></div><button class="bk-arrow prev" id="bk-prev" type="button" aria-label="Předchozí list">❮</button></div>
     </div>
   </dialog>
 
@@ -191,6 +193,6 @@
     <span class="rroll top" aria-hidden="true"></span><span class="rroll bot" aria-hidden="true"></span>
   </dialog>
 
-  <script type="module" src="js/app.js?v=36"></script>
+  <script type="module" src="js/app.js?v=37"></script>
 </body>
 </html>
