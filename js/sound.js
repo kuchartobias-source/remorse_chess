@@ -112,6 +112,12 @@ function knock(delay = 0, pitch = 1, gain = 0.5) {
 }
 
 export const sfx = {
+  // trhání látky: krátké praskavé záchvěvy šumu a pod nimi táhlé zašustění
+  tear(delay = 0) {
+    if (!ok()) return;
+    noise({ delay, dur: 0.42, gain: 0.05, f: 2400, q: 0.7, attack: 0.01 });
+    for (let i = 0; i < 11; i++) noise({ delay: delay + i * 0.034 + rnd(0, 0.014), dur: 0.045, gain: 0.1 * rnd(0.55, 1), f: rnd(1700, 4200), q: 1.4, attack: 0.002 });
+  },
   select() { if (ok()) noise({ dur: 0.02, gain: 0.08, f: 3200, q: 3, attack: 0.001 }); },
   error() { if (ok()) tone({ type: 'square', f: 95, dur: 0.12, gain: 0.08, lp: 450 }); },
   move(delay = 0.2) { if (ok()) knock(delay, rnd(0.92, 1.08)); },
