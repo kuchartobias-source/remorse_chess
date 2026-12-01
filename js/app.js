@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=46';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=46';
-import { FX } from './fx.js?v=46';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=46';
-import { RULES_HTML } from './rules.js?v=46';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=46';
-import { MusicPlayer } from './music.js?v=46';
+import * as E from './engine.js?v=48';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=48';
+import { FX } from './fx.js?v=48';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=48';
+import { RULES_HTML } from './rules.js?v=48';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=48';
+import { MusicPlayer } from './music.js?v=48';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=46';
+import { LEVELS } from './ai.js?v=48';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -158,7 +158,13 @@ function showLobby() {
   const step = (st) => { lobby.dataset.step = st; if (innerWidth <= 900) scrollTo(0, 0); };
   // velká okna stojí těsně vedle stolce: --tw = půl šířky stolce + mezera
   const thr = lobby.querySelector('.throne');
-  const tw = () => lobby.style.setProperty('--tw', Math.round((thr.offsetWidth || 180) / 2 + 14) + 'px');
+  const tw = () => {
+    if (!thr.offsetWidth) return;
+    lobby.style.setProperty('--tw', Math.round(thr.offsetWidth / 2 + 14) + 'px');
+    // poloha a výška stolce pro ostatní kroky (stolec tam zůstává na stejném místě)
+    lobby.style.setProperty('--thy', Math.round(thr.getBoundingClientRect().top - lobby.getBoundingClientRect().top) + 'px');
+    lobby.style.setProperty('--thh', thr.offsetHeight + 'px');
+  };
   new ResizeObserver(tw).observe(thr); tw();
   $('btn-play').onclick = () => step('mode');
   lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => step(b.dataset.go); });
@@ -1705,7 +1711,7 @@ class Game {
     this.aiWait = new Map();
     this.aiBases = [new URL('../model/', import.meta.url).href];
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=46', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=48', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1732,7 +1738,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=46').then(async (A) => {
+    return import('./ai.js?v=48').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
