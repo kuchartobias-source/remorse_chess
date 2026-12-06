@@ -487,3 +487,7 @@
 /* hořící Hranice v úvodu */
 .hp-rook { position: relative; cursor: pointer; }
 .hp-rook > svg { position: relative; }
+
+/* upálená figurka letí do Hranice: cestou zuhelnatí */
+.piece.thrown .pc { animation: charring 1.15s ease-in forwards; }
+@keyframes charring { 20% { filter: sepia(.6) saturate(3) hue-rotate(-20deg) brightness(1.2); } 70% { filter: sepia(1) saturate(4) hue-rotate(-30deg) brightness(.7); } to { filter: grayscale(1) brightness(.25); } }

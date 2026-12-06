@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=51';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=51';
-import { FX } from './fx.js?v=51';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=51';
-import { RULES_HTML } from './rules.js?v=51';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=51';
-import { MusicPlayer } from './music.js?v=51';
+import * as E from './engine.js?v=52';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=52';
+import { FX } from './fx.js?v=52';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=52';
+import { RULES_HTML } from './rules.js?v=52';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=52';
+import { MusicPlayer } from './music.js?v=52';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=51';
+import { LEVELS } from './ai.js?v=52';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -439,7 +439,7 @@ class BoardView {
     for (const [id, el] of this.els) {
       if (present.has(id)) continue;
       this.els.delete(id);
-      if (events && capEv && capEv.piece.id === id) this.kill(el, capEv.kind, capEv.piece.t === 'K');
+      if (events && capEv && capEv.piece.id === id) this.kill(el, capEv.kind, capEv.piece.t === 'K', capEv.rooks, capEv.sq);
       else el.remove();
     }
     if (events) {
@@ -453,7 +453,29 @@ class BoardView {
     }
   }
 
-  kill(el, kind, pope = false) {
+  kill(el, kind, pope = false, rooks = null, sq = -1) {
+    // upálená figurka je vhozena do Hranice, která ji upálila (při více Hranicích do nejbližší)
+    if ((kind === 'burn' || kind === 'execute') && rooks && rooks.length && sq >= 0 && el.animate
+        && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const d = (r) => Math.max(Math.abs((r & 7) - (sq & 7)), Math.abs((r >> 3) - (sq >> 3)));
+      const rook = rooks.reduce((a, b) => (d(b) < d(a) ? b : a));
+      const a = this.posOf(sq), b = this.posOf(rook);
+      const top = Math.min(a.y, b.y) - 1.3, dir = b.x >= a.x ? 1 : -1;
+      const T = (x, y, rot, sc) => `translate(${x * 100}%, ${y * 100}%) rotate(${rot}deg) scale(${sc})`;
+      el.style.transition = 'none';
+      el.style.zIndex = 6;
+      el.classList.add('thrown');
+      el.animate([
+        { transform: T(a.x, a.y, 0, 1), offset: 0 },
+        { transform: T(a.x, a.y - .3, -10 * dir, 1.06), offset: .16, easing: 'cubic-bezier(.3,.6,.5,1)' },
+        { transform: T((a.x + b.x) / 2, top, 170 * dir, .86), offset: .55, easing: 'cubic-bezier(.5,0,.9,.6)' },
+        { transform: T(b.x, b.y - .1, 380 * dir, .38), opacity: .9, offset: .97 },
+        { transform: T(b.x, b.y, 400 * dir, .25), opacity: 0, offset: 1 },
+      ], { duration: 1150, fill: 'forwards' });
+      setTimeout(() => { this.fx.fire(rook, true); this.fx.sparks(rook); this.fx.embers(rook); }, 1080);
+      setTimeout(() => el.remove(), 1250);
+      return;
+    }
     const v = pope ? 'pope' : ({ penance: 'blood', burn: 'burn', execute: 'burn', crusade: 'fall', ambush: 'blood', inquisition: 'seized', ep: 'astray' }[kind] || 'quiet');
     el.classList.add('die');
     setTimeout(() => el.classList.add('die-' + v), 170);
@@ -1716,9 +1738,11 @@ class Game {
   initAI() {
     this.aiReq = 0;
     this.aiWait = new Map();
-    this.aiBases = [new URL('../model/', import.meta.url).href];
+    // ?model=<jméno> zkusí síť specialisty z models/<jméno>/ (jinak, i při chybě, hlavní model/)
+    const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
+    this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=51', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=52', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1745,7 +1769,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=51').then(async (A) => {
+    return import('./ai.js?v=52').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
