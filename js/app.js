@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=54';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=54';
-import { FX } from './fx.js?v=54';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=54';
-import { RULES_HTML } from './rules.js?v=54';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=54';
-import { MusicPlayer } from './music.js?v=54';
+import * as E from './engine.js?v=55';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=55';
+import { FX } from './fx.js?v=55';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=55';
+import { RULES_HTML } from './rules.js?v=55';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=55';
+import { MusicPlayer } from './music.js?v=55';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=54';
+import { LEVELS } from './ai.js?v=55';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -168,6 +168,23 @@ function showLobby() {
     row.className = 'play-row';
     $('btn-play').before(row);
     row.append($('btn-play'), $('continue-card'));
+  }
+  // jediná rozehraná partie se otevře rovnou, více partií nabídne svitek s výběrem
+  const cdlg = $('continue-dlg');
+  if (!cdlg._ready) {
+    cdlg._ready = true;
+    $('continue-body').append($('continue-list'));
+    setupScroll(cdlg, $('continue-close'));
+    $('continue-list').addEventListener('click', (e) => { if (e.target.closest('[data-go]')) closeScroll(cdlg); });
+    const card = $('continue-card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    const go = () => {
+      const btns = $('continue-list').querySelectorAll('[data-go]');
+      if (btns.length === 1) btns[0].click(); else if (btns.length) openScroll(cdlg);
+    };
+    card.addEventListener('click', go);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
   }
   const step = (st) => { lobby.dataset.step = st; if (innerWidth <= 900) scrollTo(0, 0); if (st === 'home') setTimeout(() => tw(), 50); };
   // velká okna stojí těsně vedle stolce: --tw = půl šířky stolce + mezera
@@ -1756,7 +1773,7 @@ class Game {
     const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=54', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=55', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1783,7 +1800,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=54').then(async (A) => {
+    return import('./ai.js?v=55').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;

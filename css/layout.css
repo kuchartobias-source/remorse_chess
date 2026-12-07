@@ -257,6 +257,12 @@
   #lobby[data-step] .play-row > #continue-card { grid-area: 2 / 1; }
 }
 
+/* Pokračovat ve hře: dlaždice jen s nadpisem (výběr z více partií je ve svitku) */
+#lobby .play-row > .card.continue { cursor: pointer; align-items: center; justify-content: center; transition: box-shadow .25s; }
+#lobby .play-row > .card.continue:hover, #lobby .play-row > .card.continue:focus-visible { outline: none; box-shadow: var(--frame-edge), 0 0 0 1px rgba(214, 171, 76, .45), 0 12px 28px rgba(0, 0, 0, .5); }
+#lobby .play-row > .card.continue h2 { margin: 0; font-size: 26px; text-align: center; }
+#continue-dlg .continue-list .hrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(110, 70, 25, .25); }
+
 /* ================= Úvod: Svatý stolec a tři gotická okna (gen_lobby_art.py) ================= */
 /* úvod: Kodex | Svatý stolec a pod ním Hrát | Kronika; v pozadí malé, velké, velké a malé okno */
 .hero::before { display: none; }
