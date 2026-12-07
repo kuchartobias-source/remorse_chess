@@ -235,6 +235,28 @@
 @media (max-width: 900px) { .lobby:not([data-step="home"]) .hero { display: none; } }
 @media (prefers-reduced-motion: reduce) { .flag:hover { animation: none; } }
 
+/* Hrát a Pokračovat ve hře vedle sebe, stejně velké */
+#lobby .play-row { grid-area: play; grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 340px); gap: 14px; justify-content: center; width: 100%; }
+@media (min-width: 901px) and (min-height: 560px) { #lobby[data-step="home"] .play-row { grid-column: auto; } }
+#lobby .play-row > * { min-width: 0; height: 78px; grid-row: 1; margin: 0; box-sizing: border-box; }
+#lobby[data-step] .play-row > #btn-play { grid-area: 1 / 1; }
+#lobby[data-step] .play-row > #continue-card { grid-area: 1 / 2; }
+#lobby .play-row > .card.continue { display: flex; flex-direction: column; justify-content: center; padding: 10px 16px; grid-column: auto; }
+#lobby .play-row > .card.continue[hidden] { display: none; }
+#lobby .play-row > .card.continue > p { display: none; }
+#lobby .play-row > .card.continue h2 { margin: 0 0 4px; font-size: 18px; }
+#lobby .play-row > .card.continue .continue-list { max-height: 36px; overflow-y: auto; margin: 0; padding-right: 4px; }
+#lobby .play-row > .card.continue .continue-list .hrow { padding: 2px 0; }
+#lobby .play-row > .card.continue .continue-list .hrow small { display: none; }
+#lobby[data-step="home"] .card.library .throne { height: clamp(150px, calc(var(--main-h) - 236px - var(--ttop, 0px)), 420px) !important; }
+#lobby:not([data-step="home"]) .play-row { display: none; }
+@media (max-width: 900px), (max-height: 559px) {
+  #lobby .play-row { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr; }
+  #lobby .play-row > * { grid-row: auto; }
+  #lobby[data-step] .play-row > #btn-play { grid-area: 1 / 1; }
+  #lobby[data-step] .play-row > #continue-card { grid-area: 2 / 1; }
+}
+
 /* ================= Úvod: Svatý stolec a tři gotická okna (gen_lobby_art.py) ================= */
 /* úvod: Kodex | Svatý stolec a pod ním Hrát | Kronika; v pozadí malé, velké, velké a malé okno */
 .hero::before { display: none; }

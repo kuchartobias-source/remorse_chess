@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=53';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=53';
-import { FX } from './fx.js?v=53';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=53';
-import { RULES_HTML } from './rules.js?v=53';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=53';
-import { MusicPlayer } from './music.js?v=53';
+import * as E from './engine.js?v=54';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=54';
+import { FX } from './fx.js?v=54';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=54';
+import { RULES_HTML } from './rules.js?v=54';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=54';
+import { MusicPlayer } from './music.js?v=54';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=53';
+import { LEVELS } from './ai.js?v=54';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -162,6 +162,13 @@ function showLobby() {
   lvl.addEventListener('input', setLvl); setLvl();
   // postup: Hrát / Kodex / Kronika → mód → nastavení módu
   const lobby = $('lobby');
+  // „Pokračovat ve hře“ stojí vedle „Hrát“ ve stejně velké dlaždici
+  if (!lobby.querySelector('.play-row')) {
+    const row = document.createElement('div');
+    row.className = 'play-row';
+    $('btn-play').before(row);
+    row.append($('btn-play'), $('continue-card'));
+  }
   const step = (st) => { lobby.dataset.step = st; if (innerWidth <= 900) scrollTo(0, 0); if (st === 'home') setTimeout(() => tw(), 50); };
   // velká okna stojí těsně vedle stolce: --tw = půl šířky stolce + mezera
   const thr = lobby.querySelector('.throne');
@@ -1749,7 +1756,7 @@ class Game {
     const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=53', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=54', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1776,7 +1783,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=53').then(async (A) => {
+    return import('./ai.js?v=54').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
