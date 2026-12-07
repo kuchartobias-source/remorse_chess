@@ -1,6 +1,6 @@
 // Web Worker: přemýšlení stroje mimo hlavní vlákno (aby se neseklo uživatelské rozhraní)
-import * as E from './engine.js?v=52';
-import { loadModel, materialModel, chooseAction, acceptsDraw } from './ai.js?v=52';
+import * as E from './engine.js?v=53';
+import { loadModel, materialModel, chooseAction, acceptsDraw } from './ai.js?v=53';
 
 let cache = { actions: [], state: E.initialState() };
 const models = {};

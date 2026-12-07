@@ -1,14 +1,14 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=52';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=52';
-import { FX } from './fx.js?v=52';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=52';
-import { RULES_HTML } from './rules.js?v=52';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=52';
-import { MusicPlayer } from './music.js?v=52';
+import * as E from './engine.js?v=53';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=53';
+import { FX } from './fx.js?v=53';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=53';
+import { RULES_HTML } from './rules.js?v=53';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=53';
+import { MusicPlayer } from './music.js?v=53';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=52';
+import { LEVELS } from './ai.js?v=53';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -74,6 +74,7 @@ function closeScroll(dlg) {
   };
   if (calmMotion()) { dlg.classList.add('closing'); finish(); return; }
   dlg.classList.add('closing');
+  dlg.classList.remove('has-left');
   const sheet = dlg.querySelector('.rsheet, .bk');
   sheet.addEventListener('animationend', function done(e) {
     if (e.target !== sheet) return;
@@ -98,19 +99,25 @@ function setupRules() {
   setupScroll(dlg, $('rules-close'));
 }
 
+// prapory na pozadí jdou strhnout (na úvodu i během hry)
+function setupFlags() {
+  document.querySelectorAll('.flag').forEach((b) => {
+    if (b._flag) return;
+    b._flag = true;
+    b.addEventListener('click', () => {
+      if (b.classList.contains('torn')) return;
+      unlock(); b.classList.add('torn'); sfx.tear();
+    });
+  });
+}
+
 // ---------------- Lobby ----------------
 function showLobby() {
   $('lobby').hidden = false;
   $('hero-pieces').innerHTML = ['P', 'N', 'B', 'K', 'Q', 'R', 'C'].map((t, i) => (t === 'R'
     ? `<span class="hp ${i % 2 ? 'b' : 'w'} hp-rook" data-heat="1"><span class="rflame"><i></i><i></i><i></i><i></i><i></i></span>${pieceSVG(t)}<span class="rfront"><i></i><i></i><i></i></span><span class="rembers"><u></u><b></b><b></b><b></b><b></b></span></span>`
     : `<span class="hp ${i % 2 ? 'b' : 'w'}">${pieceSVG(t)}</span>`)).join('');
-  // prapory na pozadí jdou strhnout
-  document.querySelectorAll('.flag').forEach((b) => {
-    b.addEventListener('click', () => {
-      if (b.classList.contains('torn')) return;
-      unlock(); b.classList.add('torn'); sfx.tear();
-    });
-  });
+  setupFlags();
   // hranice v úvodu hoří vždy; kliknutím se rozhoří na 2. úroveň Žáru
   const heroRook = document.querySelector('#hero-pieces .hp-rook');
   if (heroRook) heroRook.onclick = () => {
@@ -1742,7 +1749,7 @@ class Game {
     const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=52', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=53', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1769,7 +1776,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=52').then(async (A) => {
+    return import('./ai.js?v=53').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
@@ -2110,6 +2117,7 @@ function setupSound() {
 function main() {
   window.__music = music;
   setupRules();
+  setupFlags();
   setupSound();
   addEventListener('hashchange', () => location.reload());
   $('home-link').onclick = (e) => { e.preventDefault(); location.hash = ''; if (!location.hash) location.reload(); };
