@@ -407,6 +407,33 @@ t('Poslední Kardinál zvolen Papežem → Křížová výprava', () => {
   ok(r.state.crusade.b);
 });
 
+// ---------- Výklad pravidel, který učí kampaň ----------
+t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
+  const s = pos({ ...FAR, e1: 'wK', e8: 'bK', c1: 'wB*', f4: 'wN*', h5: 'wP' });
+  const m = E.legalMoves(s).filter((x) => x.from === E.sqIndex('c1') && x.to === E.sqIndex('e3')).map(E.moveToString);
+  ok(m.length, 'kající se Kardinál smí na e3');
+  const r = apply(s, m[0]);
+  ok(!P(r.state, 'f4').pen, 'Misionář na f4 je rozhřešen');
+  ok(P(r.state, 'e3').pen, 'Kardinálovi jeho vlastní Pokání zůstává');
+});
+
+// ---------- Kampaň: každá úloha jde dohrát vzorovým řešením a pasti nevyhrávají ----------
+{
+  const C = await import('./js/tutorial-core.js?v=56');
+  const { LEVELS } = await import('./js/tutorial-levels.js?v=56');
+  for (const lv of LEVELS) t(`Kampaň: ${lv.id}`, () => {
+    const L = new C.Lesson(lv);
+    for (const a of lv.line) {
+      if (L.status !== 'play') break;
+      ok(L.me(a), `tah ${a} není legální`);
+      while (L.waitsForFoe) L.foe();
+    }
+    eq(L.status, 'won', 'vzorové řešení');
+    const s = C.build(lv), win = new C.Solver(lv).winners(s, lv.moves).map((x) => x.a), can = C.playerActions(s).map((x) => x.a);
+    for (const a of lv.trap || []) { ok(can.includes(a), `past ${a} nejde zahrát`); ok(!win.includes(a), `past ${a} vede k cíli`); }
+  });
+}
+
 out.innerHTML += `\n${pass} prošlo, ${fail} selhalo`;
 document.title = fail ? 'FAIL ' + fail : 'OK ' + pass;
 </script>

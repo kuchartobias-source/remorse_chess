@@ -1,14 +1,15 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=55';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=55';
-import { FX } from './fx.js?v=55';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=55';
-import { RULES_HTML } from './rules.js?v=55';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=55';
-import { MusicPlayer } from './music.js?v=55';
+import * as E from './engine.js?v=56';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=56';
+import { FX } from './fx.js?v=56';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=56';
+import { RULES_HTML } from './rules.js?v=56';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=56';
+import { MusicPlayer } from './music.js?v=56';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=55';
+import { LEVELS } from './ai.js?v=56';
+import { narrate, NAME, PLAYER } from './narrate.js?v=56';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -17,18 +18,11 @@ const store = {
   del(k) { try { localStorage.removeItem(k); } catch (e) { /* nic */ } },
 };
 const other = E.other;
-const NAME = E.NAMES;
-const PLAYER = { w: 'Bílý', b: 'Černý' };
 const SIDE = { w: 'bílé', b: 'černé' };
 const SIDE_HR = { w: 'Bílé', b: 'Černé' };
-const SIDE_GEN = { w: 'bílé', b: 'černé' };
-const ACC = { K: 'Papeže', Q: 'Inkvizitora', R: 'Hranici', B: 'Kardinála', N: 'Misionáře', C: 'Křižáka', P: 'Poutníka' };
-const GEN = { K: 'Papeže', B: 'Kardinála' };
 const ACTION_RE = /^([a-h][1-8][a-h][1-8][qbn]?(>[a-h][1-8])?|@[a-h][1-8])$/;
 const KEY = 'sz2-';
 const inqWord = (n) => (n >= 1 && n <= 4 ? 'inkvizice' : 'inkvizic');
-const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-const adj = (c, t) => (t === 'R' ? (c === 'w' ? 'bílá' : 'černá') : (c === 'w' ? 'bílý' : 'černý'));
 const mini = (t, c) => `<span class="mini ${c}">${pieceSVG(t)}</span>`;
 const params = new URLSearchParams(location.hash.slice(1));
 
@@ -167,7 +161,7 @@ function showLobby() {
     const row = document.createElement('div');
     row.className = 'play-row';
     $('btn-play').before(row);
-    row.append($('btn-play'), $('continue-card'));
+    row.append($('btn-play'), $('continue-card'), $('learn-card'));
   }
   // jediná rozehraná partie se otevře rovnou, více partií nabídne svitek s výběrem
   const cdlg = $('continue-dlg');
@@ -214,6 +208,7 @@ function showLobby() {
   };
   setupHistory();
   setupContinue();
+  setupLearn();
 }
 
 // Rozehrané partie, ve kterých lze pokračovat (z historie v tomto prohlížeči)
@@ -239,6 +234,21 @@ function setupContinue() {
       + `<button class="btn small${i === 0 ? ' primary' : ''}" data-go="${escapeHTML(h)}" type="button">Pokračovat</button></div>`;
   }).join('');
   $('continue-list').querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { location.hash = b.dataset.go; }; });
+}
+
+// Výuka: v seznamu je vždy; vedle „Hrát“ jen dokud není co dohrát a hráč ji nedokončil ani hned napoprvé nepřeskočil
+function setupLearn() {
+  const s = store.get(KEY + 'kampan') || {}, n = (s.done || []).length, all = s.all || 37, whole = n >= all;
+  const go = () => { location.hash = 'kampan'; };
+  const tile = $('btn-learn'), card = $('learn-card');
+  if (n) $('learn-s').textContent = whole ? 'všech sedm dní splněno' : `splněno ${n} z ${all} úloh`;
+  if (whole) { const list = $('lobby-modes'), div = tile.nextElementSibling; if (div && div.className === 'tome-div') list.append(div, tile); } // kdo už umí, hledá napřed soupeře
+  tile.onclick = go;
+  card.hidden = !$('continue-card').hidden || whole || (!!s.skipped && !n); // kdo odešel uprostřed, má se kam vrátit
+  card.firstElementChild.textContent = n ? 'Pokračovat ve výuce' : 'Naučit se hrát';
+  card.firstElementChild.classList.toggle('long', n > 0);
+  card.onclick = go;
+  card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
 }
 
 // ---------------- Historie partií ----------------
@@ -834,6 +844,7 @@ class Game {
     this.synced = mode === 'local';
     this.premove = null;
     this.selMode = 'play';
+    this.foresees = true; // při výběru ukazovat svatozář (tah skončí rozhřešením)
     this.view = new BoardView();
     this.bindBoard();
     this.bindControls();
@@ -1166,7 +1177,7 @@ class Game {
     const map = { last, sel: new Set(this.sel >= 0 ? [this.sel] : []) };
     if (this.premove) map.pre = new Set([this.premove.from, this.premove.to]);
     if (this.reach) {
-      const c = this.mode === 'online' && this.me ? this.me : st.turn;
+      const c = this.mode !== 'local' && this.me ? this.me : st.turn;
       map.reach = new Set(E.rookReachSquares(st, c));
       map.reach2 = new Set(E.rookReachSquares(st, other(c)));
     }
@@ -1195,7 +1206,7 @@ class Game {
       for (const m of this.selMoves) if (!byTo.has(m.to)) byTo.set(m.to, m);
       for (const [to, m] of byTo) {
         let absolve = false;
-        try { absolve = E.applyAction(this.state, E.moveToString(m)).events.some((e) => e.type === 'absolve'); } catch (e) { /* nic */ }
+        if (this.foresees) try { absolve = E.applyAction(this.state, E.moveToString(m)).events.some((e) => e.type === 'absolve'); } catch (e) { /* nic */ }
         let cls = 'hint' + (this.selMode === 'play' ? '' : this.selMode === 'pre' ? ' pre' : ' ghost');
         let inner = '';
         if (m.kind) {
@@ -1294,54 +1305,7 @@ class Game {
     box.scrollTop = box.scrollHeight;
   }
 
-  narrate(evs) {
-    const out = [];
-    const mv = evs.find((e) => e.type === 'move');
-    const cap = evs.find((e) => e.type === 'capture');
-    if (cap) {
-      const A = cap1(`${adj(cap.by.c, cap.by.t)} ${NAME[cap.by.t]}`);
-      const V = ACC[cap.piece.t];
-      const at = E.sqName(cap.sq);
-      out.push({
-        penance: `${A} zabil ${V} na ${at} a propadá pokání.`,
-        burn: `${A} upálil ${V} na ${at} – v dosahu Hranice, bez pokání.`,
-        execute: `${A} nechal na ${at} popravit ${V} na hranici.`,
-        crusade: `${A} pobil ${V} na ${at}. Papežský odpustek ho chrání před pokáním.`,
-        inquisition: `${A} zajal ${V} na ${at} a zahajuje Inkvizici – musí k Hranici, než bude smět znovu brát.`,
-        ambush: `${A} přepadl Inkvizitora na ${at} během Inkvizice – bez pokání, zajatec je předčasně popraven.`,
-        ep: `${A} svedl soupeřova Poutníka na ${at} ze správné cesty – Svedení, bez pokání.`,
-      }[cap.kind]);
-    } else if (mv && mv.piece.t === 'R') {
-      out.push(`${cap1(adj(mv.piece.c, 'R'))} Hranice se přenesla ${E.sqName(mv.from)}–${E.sqName(mv.to)}.`);
-    } else if (mv) {
-      out.push(`${cap1(adj(mv.piece.c, mv.piece.t))} ${NAME[mv.piece.t]} táhne ${E.sqName(mv.from)}–${E.sqName(mv.to)}.`);
-    }
-    const crusadeOf = (id) => evs.find((x) => x.type === 'crusade' && x.ids.includes(id));
-    const promoted = evs.find((x) => x.type === 'promote');
-    for (const e of evs) {
-      if (e.type === 'promote') out.push(`Spása! Poutník se na ${E.sqName(e.sq)} proměnil v ${crusadeOf(e.id) ? ACC.C : ACC[e.t]}${e.cleansed ? ' a je očištěn od pokání' : ''}.`);
-      if (e.type === 'crusade' && promoted && e.ids.length === 1 && e.ids[0] === promoted.id) continue;
-      if (e.type === 'absolve') out.push(`${NAME[e.t]} na ${E.sqName(e.sq)} se vyzpovídal u ${GEN[e.byT]} a získal rozhřešení.`);
-      if (e.type === 'popeFall') out.push(`${PLAYER[e.color]} Papež padl!`);
-      if (e.type === 'conclave') out.push(`Habemus papam! ${cap1(adj(e.color, 'B'))} Kardinál na ${E.sqName(e.sq)} usedá na papežský stolec.`);
-      if (e.type === 'crusade') {
-        const lost = e.cause === 'inquisitor' ? 'Inkvizitora' : 'posledního Kardinála';
-        out.push(e.ids.length
-          ? `${PLAYER[e.color]} přišel o ${lost} – Křížová výprava! Misionáři se natrvalo stávají Křižáky. Deus vult!`
-          : `${PLAYER[e.color]} přišel o ${lost} – vyhlašuje Křížovou výpravu. Deus vult!`);
-      }
-      if (e.type === 'inqDone') {
-        out.push(e.raised
-          ? `Inkvizice dokončena – zajatec je upálen u ${SIDE_GEN[e.color]} Hranice na ${E.sqName(e.rook)}, její Žár stoupá na ${e.level}. úroveň.`
-          : `Inkvizice dokončena u Hranice na ${E.sqName(e.rook)} – její Žár už je na maximu.`);
-      }
-      if (e.type === 'inqFoiled') out.push(`Inkvizitor padl uprostřed Inkvizice – zajatec je předčasně popraven, Žár se nezvýší.`);
-      if (e.type === 'captive') out.push(`<b>Zajetí!</b> ${PLAYER[e.color]} ${NAME[e.t]} na ${E.sqName(e.sq)} je v Zajetí ${e.by.length > 1 ? 'Křižáků' : 'Křižáka'} – nesmí se pohnout ani zpovídat${e.t === 'B' ? ' a nemůže do Konkláve' : ''}.`);
-      if (e.type === 'freed') out.push(`${PLAYER[e.color]} ${NAME[e.t] || 'hodnostář'} na ${E.sqName(e.sq)} je opět volný.`);
-      if (e.type === 'monitum') out.push(`<b>Ignis!</b> ${PLAYER[e.color]} Papež na ${E.sqName(e.sq)} stojí v dosahu soupeřovy Hranice – hrozí mu poprava.`);
-    }
-    return out;
-  }
+  narrate(evs) { return narrate(evs); }
 
   resultText(r) {
     if (r.reason === 'draw') return 'Remíza dohodou.';
@@ -1673,6 +1637,9 @@ class Game {
     this.renderStory();
   }
 
+  // Nemožné braní: true = vysvětleno jinde, výběr figurky zůstává (používá kampaň)
+  refuse() { return false; }
+
   deselect() { this.clearSel(); this.renderMarks(); this.renderHints(); this.renderStory(); }
 
   onDown(e) {
@@ -1694,6 +1661,7 @@ class Game {
       if (this.selMode === 'pre') { this.setPremove(this.sel, sq); return; }
     }
     const p = this.state.board[sq];
+    if (p && this.sel >= 0 && this.selMode === 'play' && this.refuse(this.sel, sq)) return;
     if (p) {
       const again = this.sel === sq;
       this.select(sq);
@@ -1704,6 +1672,7 @@ class Game {
       } else if (again) this.deselect();
       return;
     }
+    if (this.sel >= 0 && this.selMode === 'play' && this.refuse(this.sel, sq)) return;
     if (this.premove) this.cancelPremove('Předtah zrušen.');
     else if (!this.canAct() && this.mode === 'online' && this.me && !this.result() && this.synced) toast('Teď je na tahu soupeř.');
     this.deselect();
@@ -1731,7 +1700,7 @@ class Game {
       if (sq >= 0 && sq !== d.sq && this.selMoves.some((m) => m.to === sq)) {
         if (this.selMode === 'pre') this.setPremove(d.sq, sq);
         else if (this.selMode === 'play') this.tryMove(d.sq, sq);
-      }
+      } else if (sq >= 0 && sq !== d.sq && this.selMode === 'play') this.refuse(d.sq, sq);
     } else if (d.again) this.deselect();
   }
 
@@ -1773,7 +1742,7 @@ class Game {
     const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=55', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=56', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1800,7 +1769,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=55').then(async (A) => {
+    return import('./ai.js?v=56').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
@@ -2171,6 +2140,8 @@ function main() {
     const g = new Game({ mode: 'local', autoFlip: params.get('otacet') === '1' || !!(saved && saved.flip) });
     window.__game = g;
     g.startLocal();
+  } else if (params.has('kampan')) {
+    import('./tutorial.js?v=56').then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }));
   } else {
     showLobby();
   }

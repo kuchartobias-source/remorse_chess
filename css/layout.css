@@ -95,6 +95,7 @@
     --bs: min(calc(var(--main-h) - 2 * var(--pl-h) - 2 * 6px - 28px - 20px), calc(100vw - var(--side-w) - 22px - 28px - 56px), 860px);
   }
   body { overflow-x: hidden; }
+  body:has(#game:not([hidden])) { overflow-y: hidden; } /* záře velkých ohlášení nesmí na chvíli vyvolat posuvník stránky */
   .top { height: var(--top-h); padding-block: 0; box-sizing: border-box; }
   footer.foot { height: var(--foot-h); line-height: var(--foot-h); padding: 0 16px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -240,7 +241,7 @@
 @media (min-width: 901px) and (min-height: 560px) { #lobby[data-step="home"] .play-row { grid-column: auto; } }
 #lobby .play-row > * { min-width: 0; height: 78px; grid-row: 1; margin: 0; box-sizing: border-box; }
 #lobby[data-step] .play-row > #btn-play { grid-area: 1 / 1; }
-#lobby[data-step] .play-row > #continue-card { grid-area: 1 / 2; }
+#lobby[data-step] .play-row > #continue-card, #lobby[data-step] .play-row > #learn-card { grid-area: 1 / 2; }
 #lobby .play-row > .card.continue { display: flex; flex-direction: column; justify-content: center; padding: 10px 16px; grid-column: auto; }
 #lobby .play-row > .card.continue[hidden] { display: none; }
 #lobby .play-row > .card.continue > p { display: none; }
@@ -254,14 +255,33 @@
   #lobby .play-row { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr; }
   #lobby .play-row > * { grid-row: auto; }
   #lobby[data-step] .play-row > #btn-play { grid-area: 1 / 1; }
-  #lobby[data-step] .play-row > #continue-card { grid-area: 2 / 1; }
+  #lobby[data-step] .play-row > #continue-card, #lobby[data-step] .play-row > #learn-card { grid-area: 2 / 1; }
 }
 
 /* Pokračovat ve hře: dlaždice jen s nadpisem (výběr z více partií je ve svitku) */
+/* meče se musí vejít do dlaždice i na telefonu */
+#lobby .play-row > #btn-play { padding-block: 0; align-content: center; }
+#lobby .play-row > #btn-play .tome-ico { width: 48px; height: 52px; }
+/* nízké telefony: obě dlaždice se musí vejít bez posouvání */
+@media (max-width: 900px) and (max-height: 700px) {
+  #lobby:has(.play-row > .card:not([hidden])) .play-row { gap: 8px; }
+  #lobby:has(.play-row > .card:not([hidden])) .play-row > * { height: 62px; }
+  #lobby:has(.play-row > .card:not([hidden]))[data-step="home"] .card.library { gap: 4px; }
+  #lobby:has(.play-row > .card:not([hidden]))[data-step="home"] #btn-rules2 .tome-ico, #lobby:has(.play-row > .card:not([hidden]))[data-step="home"] #btn-history .tome-ico { width: 72px; }
+  #lobby:has(.play-row > .card:not([hidden]))[data-step="home"] #btn-rules2, #lobby:has(.play-row > .card:not([hidden]))[data-step="home"] #btn-history { padding-block: 2px; row-gap: 4px; }
+}
+/* druhá dlaždice nesmí odsunout Kodex a Kroniku z jejich místa mezi okny */
+@media (min-width: 901px) and (min-height: 560px) {
+  #lobby[data-step="home"] .play-row:has(> .card:not([hidden])) { width: 694px; margin-inline: -177px; }
+}
 #lobby .play-row > .card.continue { cursor: pointer; align-items: center; justify-content: center; transition: box-shadow .25s; }
 #lobby .play-row > .card.continue:hover, #lobby .play-row > .card.continue:focus-visible { outline: none; box-shadow: var(--frame-edge), 0 0 0 1px rgba(214, 171, 76, .45), 0 12px 28px rgba(0, 0, 0, .5); }
-#lobby .play-row > .card.continue h2 { margin: 0; font-size: 26px; text-align: center; }
+#lobby .play-row > .card.continue h2 { margin: 0; font-size: clamp(18px, 6vw, 26px); text-align: center; white-space: nowrap; }
+#lobby .play-row > .card.continue h2.long { font-size: clamp(18px, 6vw, 23.5px); }
 #continue-dlg .continue-list .hrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(110, 70, 25, .25); }
+
+/* telefon: záře velkých provolání je širší než displej a bez ořezu by na okamžik roztáhla celou stránku */
+@media (max-width: 900px), (max-height: 559px) { #game { overflow: clip; } }
 
 /* ================= Úvod: Svatý stolec a tři gotická okna (gen_lobby_art.py) ================= */
 /* úvod: Kodex | Svatý stolec a pod ním Hrát | Kronika; v pozadí malé, velké, velké a malé okno */

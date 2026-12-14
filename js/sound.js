@@ -257,6 +257,16 @@ export const sfx = {
     tone({ f: 70, f2: 35, delay: delay + 0.38, dur: 0.6, gain: 0.7 });
     sfx.clank(delay + 0.6);
   },
+  // Kampaň: světlo se rozlije; úloha splněna (dva klidné zvony)
+  light(delay = 0) {
+    if (!ok()) return;
+    chord([261.63, 392, 523.25, 783.99], { delay, dur: 2.2, gain: 0.035, attack: 0.9, lp: 1300 });
+  },
+  amen(delay = 0) {
+    if (!ok()) return;
+    bell(587.33, { delay, dur: 1.5, gain: 0.1 });
+    bell(783.99, { delay: delay + 0.22, dur: 2, gain: 0.09 });
+  },
   win() { if (ok()) { chord([261.63, 329.63, 392, 523.25], { dur: 2.8, gain: 0.07, attack: 0.08, type: 'square', lp: 2200 }); bell(523.25, { delay: 0.1, dur: 2, gain: 0.08 }); } },
   lose() { if (ok()) { chord([130.81, 261.63, 311.13, 392], { dur: 3.2, gain: 0.07, attack: 0.1, type: 'square', lp: 1300 }); bell(65.4, { delay: 0.2, dur: 4, gain: 0.35 }); } },
   draw() { if (ok()) chord([196, 293.66, 392], { dur: 2.4, gain: 0.06, attack: 0.12, type: 'square', lp: 1500 }); },

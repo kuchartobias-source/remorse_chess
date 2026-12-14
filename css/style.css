@@ -428,6 +428,7 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
   .brand b { font-size: 16px; }
   .top nav .btn { padding: 6px 10px; font-size: 12px; }
 }
+@media (max-width: 350px) { .top:has(#btn-new:not([hidden])) .brand b { display: none; } } /* nejužší telefony: místo názvu jen znak */
 @media (max-width: 420px) {
   :root { --bs: calc(100vw - 32px - 12px); }
   .brand svg { width: 24px; height: 24px; }

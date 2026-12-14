@@ -79,6 +79,8 @@ export function cloneState(s) {
     result: s.result ? { ...s.result } : null,
     ply: s.ply, history: [...s.history],
     crusade: { ...s.crusade },
+    // volitelné přepínače pozic tutoriálu (běžná partie je nemá): noCrusade, noAbjuratio
+    ...(s.opts ? { opts: s.opts } : {}),
   };
 }
 
@@ -355,6 +357,7 @@ function crownPope(state, sq, events) {
 
 // Strana bez Kardinálů nebo bez Inkvizitora vyhlásí Křížovou výpravu: Misionáři se natrvalo stávají Křižáky (bez pokání)
 function takeTheCross(state, events) {
+  if (state.opts && state.opts.noCrusade) return; // úloha s pár figurkami, kde strany nejsou úplné
   for (const c of ['w', 'b']) {
     if (state.crusade[c]) continue;
     let cardinals = 0, inquisitors = 0;
@@ -386,7 +389,7 @@ export function popeSquare(state, color) {
 function finishTurn(state, events) {
   if (!state.result) takeTheCross(state, events);
   // Na začátku tahu nemá hráč tah aktivní figurkou → Abjuratio, prohrává
-  if (!state.result && !state.conclave && !hasActiveMove(state)) {
+  if (!state.result && !state.conclave && !(state.opts && state.opts.noAbjuratio) && !hasActiveMove(state)) {
     state.result = { winner: other(state.turn), reason: 'interdict' };
     events.push({ type: 'gameover', result: state.result });
   }
@@ -517,6 +520,13 @@ export function applyAction(state, action) {
     events = applyMove(s, m);
   }
   s.history.push(action);
+  return { state: s, events };
+}
+
+// Rychlá cesta pro řešič úloh: `m` je tah přímo z legalMoves(state), znovu se neověřuje
+export function applyLegal(state, m) {
+  const s = cloneState(state);
+  const events = applyMove(s, m);
   return { state: s, events };
 }
 

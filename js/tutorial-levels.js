@@ -1,0 +1,555 @@
+// Schizma – kampaň „Sedm dní“: úlohy výuky.
+//
+// Každá úloha: pozice (w, b), soupeř (foe), počet tahů (moves), cíl (won), texty a smlouva pro ověřovač:
+//   rule   co úloha učí            trap   přirozené chybné první tahy (musí prohrát)
+//   need   druhy událostí, které se objeví v každém řešení       line   vzorové řešení (jen tahy hráče)
+// Texty: say = slova Boha (at = pole, na která světlo ukáže), task = úkol, hint = slovní postrčení, done = co si odnést,
+//   dead = vlastní důvod slepé uličky (text, nebo funkce stavu; null → obecný důvod spočítaný z pozice),
+//   noHalo = svatozář (zpověď po tahu) se při výběru neukáže, protože by úlohu prozradila.
+import * as E from './engine.js?v=56';
+import { whyNot, diagnose, Solver } from './tutorial-core.js?v=56';
+
+// ---------- cíle ----------
+const at = (s, sq) => s.board[E.sqIndex(sq)];
+const has = (s, sq, c, t) => { const p = at(s, sq); return !!p && p.c === c && (!t || p.t === t); };
+const some = (s, f) => s.board.some((p, i) => p && f(p, i));
+const noBlack = (s) => !some(s, (p) => p.c === 'b');
+const blacks = (s) => s.board.reduce((n, p) => n + (p && p.c === 'b' ? 1 : 0), 0); // každý tah zabije nejvýš jednoho
+const allClean = (s) => !some(s, (p) => p.c === 'w' && p.pen);
+const exstirpatio = (s) => !!s.result && s.result.reason === 'anathema' && s.result.winner === 'w';
+const abjuratio = (s) => !!s.result && s.result.reason === 'interdict' && s.result.winner === 'w';
+const onPope = (s, m) => { const v = s.board[m.to]; return !!v && v.t === 'K'; };
+const heat2 = (s) => some(s, (p) => p.c === 'w' && p.t === 'R' && p.heat > 1);
+const alive = (s, t) => some(s, (p) => p.c === 'w' && p.t === t);
+const whiteFell = (s, ev) => ev.some((e) => e.type === 'capture' && e.piece.c === 'w');
+const safeTurn = (s, ev) => s.turn === 'w' && !whiteFell(s, ev);
+const allEvents = (L) => L.log.flatMap((x) => x.events);
+const near = (s, t, f) => some(s, (p, i) => p.c === 'w' && p.t === t && some(s, (q, j) => q.c === 'w' && f(i, j, q)));
+const touches = (i, j) => i !== j && E.cheb(i, j) === 1;
+const atCorner = (i, j) => Math.abs((i & 7) - (j & 7)) === 1 && Math.abs((i >> 3) - (j >> 3)) === 1;
+
+// ---------- společné důvody slepé uličky ----------
+// Černý Papež žije: proč to nestačí (pořadí: nahradil by ho dědic → stojí v ohni, ale nikdo nedosáhne → je mimo oheň)
+const popeFalls = (s, ev) => ev.some((e) => e.type === 'popeFall' && e.color === 'b');
+function popeDead(s, L) {
+  const k = E.popeSquare(s, 'b'), heirs = E.cleanCardinals(s, 'b');
+  if (k < 0 || L.left <= 0) return null;
+  const relaxed = new Solver({ ...L.lv, won: popeFalls, lost: null });
+  if (heirs.length && !s.result && relaxed.ask(() => relaxed.can(s, L.left), false)) {
+    return { t: `Papeže upálit stihneš, ale hned ho nahradí Kardinál na ${E.sqName(heirs[0])}, protože se nekaje${L.lv.day > 5 ? ' a nikdo ho nedrží' : ''}.`, at: [E.sqName(heirs[0])] };
+  }
+  const on = { at: [E.sqName(k)] };
+  if (E.inRookReach(s, 'w', k)) return { t: 'Papež stojí v ohni, ale nikdo z tvých na něj včas nedosáhne.', ...on };
+  if (L.left === 1) return { t: 'Papež je mimo dosah tvé Hranice a zbývá jediná svíčka.', ...on };
+  return { t: 'Zahnat Papeže do ohně a ještě udeřit, to už se zbylými svíčkami nestihneš.', ...on };
+}
+// Padlého Papeže nahradil Kardinál
+const crowned = (L) => allEvents(L).some((e) => e.type === 'conclave' && e.color === 'b');
+// Kdo teď stojí na poli sq, toho mezitím vyslechl jeho Papež
+const shriven = (L, sq) => allEvents(L).some((e) => e.type === 'absolve' && e.byT === 'K' && e.id === (at(L.state, sq) || {}).id);
+const heirDead = (s, L) => {
+  const x = crowned(L) ? { t: 'Kardinál se nekál, a tak hned usedl na stolec.', at: [E.sqName(E.popeSquare(s, 'b'))] } : popeDead(s, L);
+  if (x && shriven(L, x.at[0])) {
+    x.t = crowned(L) ? 'Kardinál sice zhřešil, ale jeho Papež ho hned vyslechl. Čistý usedl na stolec.'
+      : x.t.replace(/, protože se nekaje.*$/, '. Zhřešil, ale jeho Papež ho hned vyslechl.');
+  }
+  return x;
+};
+// Kdo padl v obranné úloze
+function fellDead(s, L) {
+  const c = allEvents(L).filter((e) => e.type === 'capture' && e.piece.c === 'w').pop();
+  if (!c) return null;
+  const on = { at: [E.sqName(c.sq)] };
+  if (c.piece.t === 'K') return { t: 'Papež stál v dosahu černé Hranice a někdo na něj dosáhl. Shořel.', ...on };
+  if (c.piece.t === 'B' && c.piece.pen) return { t: 'Tenhle Kardinál se kál. Koho nechrání nevina, toho zabije kdokoliv.', ...on };
+  if (c.piece.t === 'B') return { t: 'Kardinál stál v dosahu černé Hranice a tam ho nevina nechrání.', ...on };
+  return { t: `${E.NAMES[c.piece.t]} na ${E.sqName(c.sq)} padl.`, ...on };
+}
+
+export const DAYS = [
+  { n: 1, name: 'Krev', eve: 'den první', motto: 'Kdo prolije krev, ponese ji s sebou.' },
+  { n: 2, name: 'Oheň', eve: 'den druhý', motto: 'Co oheň pozře, to nikoho netíží.' },
+  { n: 3, name: 'Stolec', eve: 'den třetí', motto: 'Papeže neporaníš mečem.' },
+  { n: 4, name: 'Pouť', eve: 'den čtvrtý', motto: 'Poslední budou prvními.' },
+  { n: 5, name: 'Inkvizice', eve: 'den pátý', motto: 'Zajatec živí oheň.' },
+  { n: 6, name: 'Kříž', eve: 'den šestý', motto: 'Deus vult.' },
+  { n: 7, name: 'Odpočinek', eve: 'den sedmý', motto: 'Světlo odpočívá. Teď vidíš bez něj.' },
+];
+
+export const LEVELS = [
+  // ==================== DEN PRVNÍ – KREV ====================
+  {
+    id: 'krev', day: 1, title: 'První krev', rule: 'braní mimo dosah Hranice = Pokání',
+    w: 'Nc3', b: 'Pd5', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'], line: ['c3d5'],
+    say: [
+      { t: 'Budiž světlo.' },
+      { t: 'Vítej, duše. Tohle je Misionář. Klepni na něj a tečky ukážou, kam smí skočit.', at: ['c3'] },
+    ],
+    task: 'Zabij Misionářem černého Poutníka.',
+    hint: 'Klepni na Misionáře. Kruh kolem Poutníka znamená, že na něj dosáhne. Pak klepni na Poutníka.',
+    done: 'Misionář prolil krev a nese fialový žeton: Pokání. Chodit smí, zabíjet ne, dokud ho někdo nevyslechne.',
+  },
+  {
+    id: 'hrich', day: 1, title: 'Každému jeho hřích', rule: 'kdo se kaje, nesmí brát – každý unese jednu krev',
+    w: 'Nf4 Nc5 Ne5', b: 'Pd5 Pe6 Pd3', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'],
+    trap: ['f4e6', 'f4d3', 'c5d3'], line: ['e5d3', 'c5e6', 'f4d5'],
+    say: [
+      { t: 'Kdo zabije, propadne Pokání a sám už zabíjet nesmí. Ostatních se to netýká.' },
+      { t: 'Každý tvůj tah zhasne jednu svíčku. Až dohoří, začneš úlohu znovu.' },
+    ],
+    task: 'Zabij všechny tři Poutníky.',
+    hint: 'Klepni na každého Misionáře a podívej se, na koho dosáhne. Začni tím, kdo má jen jednu možnost.',
+    done: 'Každý unese jednu krev. Než zabiješ, rozmysli si, kdo zabije koho.',
+  },
+  {
+    id: 'zpoved', day: 1, title: 'Zpověď', rule: 'Kardinál zpovídá jen vodorovně a svisle', noHalo: true,
+    w: 'Nf3* Bc4 Bf6', b: '', foe: 'still', moves: 1, won: allClean, need: ['absolve'],
+    trap: ['f3e5', 'f3g5'], line: ['f3d4'],
+    say: [{ t: 'Pokání se figurka zbaví zpovědí. Kardinál vyslechne toho, kdo stojí hned vedle něj: vodorovně nebo svisle, nikdy šikmo.', at: ['c4', 'f6'] }],
+    task: 'Doveď Misionáře jediným tahem ke zpovědi.',
+    hint: 'Kardinálové jsou dva. U jednoho z nich Misionář dopadne vždycky jen šikmo.',
+    dead: (s) => (near(s, 'N', (i, j, q) => q.t === 'B' && atCorner(i, j))
+      ? 'Misionář stojí u Kardinála šikmo. Tak ho neuslyší.'
+      : 'Vedle Misionáře teď žádný Kardinál nestojí.'),
+    done: 'Žeton je pryč. Zpověď proběhne sama na konci tvého tahu.',
+  },
+  {
+    id: 'dve-duse', day: 1, title: 'Dvě duše', rule: 'zpovědník může přijít sám a vyslechne všechny vedle sebe', noHalo: true,
+    w: 'Nf5* Ng4* Bb8', b: '', foe: 'still', moves: 1, won: allClean, need: ['absolve'],
+    trap: ['b8e5', 'b8g3'], line: ['b8f4'],
+    say: [{ t: 'Hříšník nemusí chodit za zpovědníkem. Kardinál může přijít sám a vyslechne každého, vedle koho zastaví.', at: ['b8'] }],
+    task: 'Zbav oba Misionáře Pokání jediným tahem.',
+    hint: 'Hledej pole, které sousedí s oběma Misionáři stranou, ne rohem.',
+    dead: (s) => (s.board.filter((p) => p && p.c === 'w' && p.pen).length === 1
+      ? 'Jeden je čistý, ale druhý se kaje dál.'
+      : 'Ani jeden z nich teď nemá Kardinála hned vedle sebe.'),
+    done: 'Jeden zpovědník zvládne i několik duší najednou.',
+  },
+  {
+    id: 'stin', day: 1, title: 'Ve stínu Kardinála', rule: 'braní vedle zpovědníka se odpouští v témže tahu', noHalo: true,
+    w: 'Nc6 Ba8', b: 'Pa7 Pd4 Pb5', foe: 'still', moves: 2, won: (s) => !has(s, 'b5', 'b'), need: ['absolve'],
+    trap: ['c6d4'], line: ['c6a7', 'a7b5'],
+    say: [{ t: 'Zpověď přichází na konci každého tvého tahu. I toho, ve kterém zabiješ.' }],
+    task: 'Zabij Poutníka na b5.',
+    hint: 'K b5 vedou dvě cesty a na obou někdo stojí. U jedné z nich čeká Kardinál.',
+    dead: (s) => (has(s, 'd4', 'w') ? 'Na d4 nikdo nezpovídá. Misionář se kaje a na b5 už zabít nesmí.' : null),
+    done: 'Kdo zabije vedle svého Kardinála, je hned zase čistý.',
+  },
+  {
+    id: 'papez-slysi', day: 1, title: 'Papež slyší všechny', rule: 'Kardinála zpovídá jen Papež; Papež slyší i šikmo', noHalo: true,
+    w: 'Be6* Be5 Kf3', b: '', foe: 'still', moves: 1, won: allClean, need: ['absolve'],
+    trap: ['e6f5', 'e6d5'], line: ['e6g4'],
+    say: [{ t: 'Kardinál hřeší také, ale jiný Kardinál ho nevyslechne. To smí jen Papež a ten slyší na všechny strany, i šikmo.', at: ['e6', 'f3'] }],
+    task: 'Zbav Kardinála na e6 Pokání jediným tahem.',
+    hint: 'Hledej pole, které se dotýká Papeže. Stačí rohem.',
+    dead: (s) => {
+      if (has(s, 'e6', 'w', 'B')) return has(s, 'f3', 'w', 'K') ? 'Kardinál na e6 se kaje dál. K Papeži musí dojít on.' : 'Papež k němu jedním krokem nedojde.';
+      return near(s, 'B', (i, j, q) => q.t === 'B' && touches(i, j)) ? 'Kardinál Kardinála nezpovídá. Musí až k Papeži.' : 'Vedle kajícího se Kardinála nestojí Papež.';
+    },
+    done: 'Papež vyslechne každého, Kardinál jen Poutníka a Misionáře. Zpovídat smí i Kardinál, který se sám kaje.',
+  },
+  {
+    id: 'ctyri', day: 1, title: 'Čtyři krve', rule: 'plánování řady braní podle zpovědníků',
+    w: 'Ne7 Bf6 Kc5', b: 'Pc6 Pd4 Pf5 Pg3', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['absolve'],
+    trap: ['e7f5', 'f6d4'], line: ['e7c6', 'c6d4', 'd4f5', 'f5g3'],
+    say: [{ t: 'Teď všechno dohromady. Papež krev neprolévá, jen naslouchá. Kde tě po tahu čeká zpověď, tam ti od teď ukážu zlatou svatozář.' }],
+    task: 'Zabij všechny čtyři Poutníky.',
+    hint: 'Začni od konce: odkud se dá zabít Poutník na g3? Tam ať padne ten předposlední.',
+    done: 'Poslední krev už odpuštění nepotřebuje. Dobrý plán začíná od konce.',
+  },
+  {
+    id: 'obet', day: 1, title: 'Oběť', rule: 'kající se soupeř nikoho neohrozí',
+    w: 'Ne6 Nd8', b: 'Ng2', foe: 'guard', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'],
+    line: ['e6f4', 'd8e6', 'e6f4'],
+    say: [{ t: 'Černý Misionář má zlozvyk: zabije každého, na koho dosáhne. Klepni i na něj a uvidíš, kam to je.', at: ['g2'] }],
+    task: 'Zabij černého Misionáře.',
+    hint: 'Zadarmo se k němu nikdo nepřiblíží. Ale až zabije, bude se kát i on.',
+    dead: (s) => (alive(s, 'N') ? null : 'Nezbyl nikdo, kdo by ho zabil.'),
+    done: 'Pokání platí i pro černé. Kdo se kaje, nikoho neohrozí, ani když stojíš přímo před ním.',
+  },
+  // ==================== DEN DRUHÝ – OHEŇ ====================
+  {
+    id: 'ohen', day: 2, title: 'Živý oheň', rule: 'upálení v dosahu Hranice je bez Pokání; Hranice skáče',
+    w: 'Ra1 Nd1', b: 'Pc3', foe: 'still', moves: 2, won: (s) => noBlack(s) && allClean(s), atLeast: blacks, lost: (s) => !allClean(s), need: [],
+    trap: ['d1c3'], line: ['a1b2', 'd1c3'],
+    say: [
+      { t: 'Tohle je Hranice. Sama nezabíjí a nikdo ji nestrhne. Pálí na polích kolem sebe, i šikmo: to je její dosah. Kamkoliv v něm s ní smíš i táhnout.', at: ['a1'] },
+      { t: 'Když zabiješ v dosahu své Hranice, oběť shoří. Za upálení se nikdo nekaje. Poznáš to podle ohnivého kruhu.' },
+    ],
+    task: 'Zabij Poutníka, aniž by kdo propadl Pokání.',
+    hint: 'Nejdřív přines oheň k Poutníkovi. Teprve pak ať udeří Misionář.',
+    dead: (s) => (allClean(s) ? null : 'Poutník zemřel mimo dosah Hranice. Je to obyčejná krev a Misionář se kaje.'),
+    done: 'Oheň očišťuje. Kdo zabíjí v dosahu své Hranice, zůstává čistý a může hned znovu.',
+  },
+  {
+    id: 'ruce', day: 2, title: 'Prosté ruce', rule: 'Poutník neupaluje; Misionář v ohni zůstává čistý a smí brát znovu',
+    w: 'Rd5 Ng3 Pd3', b: 'Pe4 Pc4', foe: 'still', moves: 3, won: (s) => noBlack(s) && allClean(s), atLeast: blacks, lost: (s) => !allClean(s), need: ['burn'],
+    trap: ['d3e4', 'd3c4'], line: ['g3e4', 'e4d6', 'd6c4'],
+    say: [{ t: 'Upalovat smí každý kromě Poutníka. Když zabije Poutník, je to vždycky krev a Pokání, i v dosahu Hranice.', at: ['d3'] }],
+    task: 'Zabij oba černé Poutníky, aniž by kdo propadl Pokání.',
+    hint: 'Tvůj Poutník má ruce svázané. Kolik práce zvládne Misionář sám?',
+    dead: (s) => (allClean(s) ? null : (some(s, (p) => p.c === 'w' && p.t === 'P' && p.pen)
+      ? 'Zabil Poutník, a Poutník neupaluje. Propadá Pokání.' : 'Tahle smrt byla mimo oheň, takže přišlo Pokání.')),
+    done: 'Poutníkovi oheň nepomůže. Ostatní v něm zabíjejí bez Pokání, dokud jsou sami čistí.',
+  },
+  {
+    id: 'zed', day: 2, title: 'Zeď', rule: 'Hranice je nezničitelná překážka',
+    w: 'Re4 Nd4 Nb2', b: 'Bg7', foe: 'guard', moves: 1, when: 'reply', need: [], won: safeTurn, lost: whiteFell,
+    trap: ['d4f3', 'd4f5', 'd4c6'], line: ['e4e5'],
+    say: [{ t: 'Černý Kardinál chodí šikmo, jak daleko chce, ale nikoho nepřeskočí. Míří na tvého Misionáře a za ním stojí druhý.', at: ['g7', 'd4', 'b2'] }],
+    task: 'Táhni tak, aby po tahu černých žili oba Misionáři.',
+    hint: 'Když uteče první, padne druhý. Postav Kardinálovi do cesty něco, co nikdo nestrhne.',
+    dead: 'Kardinál si došel pro Misionáře.',
+    done: 'Hranici nikdo nestrhne a přes ni projde jen ten, kdo skáče. Platí to pro černé i pro tvé vlastní.',
+  },
+  {
+    id: 'zen', day: 2, title: 'Ohnivá žeň', rule: 'oheň jde posouvat uprostřed žně; kdo se kaje, nesmí ani upalovat',
+    w: 'Rd6 Ne6', b: 'Pc7 Pb5 Pd4 Pf5', foe: 'still', moves: 5, won: noBlack, atLeast: blacks, need: ['burn', 'penance'],
+    trap: ['e6d4'], line: ['e6c7', 'd6c5', 'c7b5', 'b5d4', 'd4f5'],
+    say: [{ t: 'Jeden Misionář, čtyři Poutníci, pět svíček. A pamatuj: kdo se kaje, nesmí ani upalovat.' }],
+    task: 'Zabij všechny čtyři Poutníky.',
+    hint: 'Krev mimo oheň si nech na konec. A Hranice nemusí stát na místě: odkud dosáhne na dva Poutníky najednou?',
+    done: 'Hranice jde s tebou. Dobrý žnec přenáší oheň tam, kde bude zabíjet příště.',
+  },
+  // ==================== DEN TŘETÍ – STOLEC ====================
+  {
+    id: 'nedotknutelny', day: 3, title: 'Nedotknutelný', rule: 'čistý Kardinál padne jen ohněm, kající se každému; Poutník na čistého nesmí',
+    w: 'Rf5 Nd5 Pe5', b: 'Bf6 Bb4*', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['burn', 'penance'],
+    trap: ['d5b4'], line: ['d5f6', 'f6d5', 'd5b4'],
+    say: [{ t: 'Kardinál bez viny je nedotknutelný: zabije ho jen oheň. Poutník proto na něj nesmí nikdy. Kající se Kardinál ale padne každému.', at: ['f6', 'b4'] }],
+    task: 'Zabij oba Kardinály.',
+    hint: 'Jedna z těch smrtí bude bez Pokání, druhá ne. Kterou si necháš na konec?',
+    done: 'Čistého Kardinála zabije jen oheň. Jakmile prolije krev, nevina ho přestane chránit.',
+  },
+  {
+    id: 'zivy-stit', day: 3, title: 'Živý štít', rule: 'Papež v ohni nemusí utíkat; čistý Kardinál mimo oheň je neprůstřelný štít',
+    w: 'Ke7 Bf5', b: 'Qe3 Rf6 Bd3', foe: 'guard', moves: 1, when: 'reply', need: [], won: safeTurn, lost: whiteFell,
+    trap: ['f5e6', 'e7d8', 'e7d7'], line: ['f5e4'],
+    say: [
+      { t: 'Tvůj Papež stojí v dosahu černé Hranice. Samotný oheň mu neublíží. Zemře, až když na něj někdo dosáhne, zatímco stojí v ohni.', at: ['e7', 'f6'] },
+      { t: 'A právě teď na něj dosáhne Inkvizitor z e3. Ten chodí rovně i šikmo, jak daleko chce.', at: ['e3'] },
+    ],
+    task: 'Táhni tak, aby černí nemohli nikoho zabít.',
+    hint: 'Čistého Kardinála zabije jen oheň. Postav ho do cesty tam, kam černá Hranice nedosáhne.',
+    dead: fellDead,
+    done: 'Papež před ohněm utíkat nemusí, stačí, že na něj nikdo nedosáhne. A čistý Kardinál mimo oheň je štít, který nikdo neprorazí.',
+  },
+  {
+    id: 'vlastni-ruka', day: 3, title: 'Vlastní rukou', rule: 'Papež sám jen upaluje, bez Pokání, o jedno pole',
+    w: 'Kf4 Rf6', b: 'Be6 Pe4 Pe5', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['execute'],
+    trap: ['f4e5'], line: ['f6f5', 'f4e4', 'e4e5', 'e5e6'],
+    say: [{ t: 'Papež si ruce krví nešpiní. Smí jen upalovat, a to na poli hned vedle sebe. Pokání za to není.', at: ['f4'] }],
+    task: 'Zabij všechny tři. Máš jen Papeže a oheň.',
+    hint: 'Papež jde krok za krokem. Kde musí stát Hranice, aby hořelo na všech třech polích?',
+    done: 'Papež upaluje znovu a znovu a čistý zůstane vždycky. Jen oheň musí jít s ním.',
+  },
+  {
+    id: 'ignis', day: 3, title: 'Ignis!', rule: 'Papež padne jen ohněm; Hranice je i překážka; uzavřít útěk',
+    w: 'Rg6 Ne7 Bd4', b: 'Kh8 Pa6', foe: 'defend', moves: 2, abjuratio: true, won: exstirpatio, last: onPope, need: ['monitum'],
+    trap: ['g6g7'], line: ['g6h7', 'e7g8'],
+    say: [
+      { t: 'Černý Papež. I on padne jedině ohněm: musí stát v dosahu tvé Hranice, když na něj udeříš.', at: ['h8'] },
+      { t: 'Od teď se černí brání: po každém tvém tahu táhnou oni. Papež před ohněm uteče, pokud má kam.' },
+    ],
+    task: 'Upal černého Papeže.',
+    hint: 'Papež může stát, nebo uhnout o pole. Oheň musí hořet všude, kam dojde, a někdo tam musí dosáhnout.',
+    dead: popeDead,
+    done: 'Když se Papež ocitne v dosahu Hranice, zazní „Ignis!“. Je to jen varování. Konec přijde, až na něj v ohni někdo udeří.',
+  },
+  {
+    id: 'pokuseni', day: 3, title: 'Pokušení', rule: 'Exstirpatio: Papež padne a žádný čistý Kardinál ho nenahradí',
+    w: 'Re5 Nb4 Ng3', b: 'Kd5 Bh7', foe: 'guard', moves: 2, won: exstirpatio, last: onPope, need: ['penance', 'burn'],
+    trap: ['b4d5'], line: ['g3f5', 'b4d5'],
+    say: [{ t: 'Padlého Papeže hned nahradí Kardinál, ale jen takový, který se nekaje. Když žádný není, vyhráváš.', at: ['d5', 'h7'] }],
+    task: 'Zabij černého Papeže tak, aby ho neměl kdo nahradit.',
+    hint: 'Ten Kardinál je svatý muž. Nabídni mu hřích, kterému neodolá.',
+    dead: heirDead,
+    done: 'Čistý Kardinál je Papežův dědic. Když Papež padne a dědic není, hra končí. Říká se tomu Exstirpatio, vyhubení.',
+  },
+  {
+    id: 'konklave', day: 3, title: 'Konkláve', rule: 'po pádu Papeže volí poražený; nový Papež zpovídá z místa, kde stál',
+    w: 'Bg2* Bh1 Ba7 Rf3', b: 'Ke4', foe: 'still', conclave: ['h1', 'a7'], moves: 2, won: exstirpatio, last: onPope, need: ['conclave', 'absolve', 'burn'],
+    trap: ['@a7'], line: ['@h1', 'f3e3', 'g2e4'],
+    say: [{ t: 'Tvůj Papež shořel, ale máš dva čisté Kardinály. Klepni na jednoho z nich a stane se Papežem tam, kde právě stojí. Svíčku tě to nestojí.', at: ['h1', 'a7'] }],
+    task: 'Zvol nového Papeže a pak upal černého.',
+    hint: 'Udeřit by mohl Kardinál na g2, jen se kaje. Který nový Papež ho uslyší?',
+    dead: (s, L) => (has(s, 'g2', 'w', 'B') && at(s, 'g2').pen ? null : popeDead(s, L)),
+    done: 'Když padne Papež, volíš ty. Nevybírej toho, kdo se zdá nejlepší, ale toho, kdo nejlépe stojí.',
+  },
+  // ==================== DEN ČTVRTÝ – POUŤ ====================
+  {
+    id: 'spasa', day: 4, title: 'Spása', rule: 'dvojkrok kdykoliv; proměna i v Kardinála; proměna maže hříchy',
+    w: 'Pd6 Ne8*', b: 'Pg7', foe: 'still', moves: 2, won: noBlack, atLeast: blacks, need: ['promote', 'absolve'],
+    trap: ['d6d8q', 'd6d8n'], line: ['d6d8b', 'e8g7'],
+    say: [
+      { t: 'Poutník jde jen vpřed: o jedno pole, nebo rovnou o dvě, kdykoliv chce. Zabíjí šikmo vpřed.', at: ['d6'] },
+      { t: 'Na poslední řadě ho čeká Spása: změní se v Inkvizitora, Kardinála nebo Misionáře a jeho vlastní hříchy jsou odpuštěny.' },
+    ],
+    task: 'Zabij Poutníka na g7.',
+    hint: 'Misionář na g7 dosáhne, jen se kaje. Koho potřebuje vedle sebe?',
+    done: 'Nejmocnější volba nemusí být ta nejlepší. Vybírej toho, koho zrovna potřebuješ.',
+  },
+  {
+    id: 'svedeni', day: 4, title: 'Svedení', rule: 'Svedení hned po dvojkroku, bez Pokání, smí i kající se Poutník',
+    w: 'Pe5* Pc5', b: 'Pd5 Pb6', ep: 'd6', foe: 'still', moves: 2, won: noBlack, atLeast: blacks, need: ['ep', 'penance'],
+    trap: ['c5d6', 'c5b6'], line: ['e5d6', 'c5b6'],
+    say: [
+      { t: 'Černý Poutník na d5 právě přeskočil pole d6, na které dosáhneš. Teď, a jen teď, ho můžeš svést z cesty.', at: ['d5'] },
+      { t: 'Svůdce se postaví na přeskočené pole a Poutník zmizí. Není to krev, proto to smí i ten, kdo se kaje.' },
+    ],
+    task: 'Zbav se obou černých Poutníků.',
+    hint: 'Na d6 dosáhnou oba tví Poutníci. Kterého z nich potřebuješ čistého na b6?',
+    dead: (s, L) => {
+      if (has(s, 'd5', 'b')) return 'Svést jde jen hned po dvojkroku. Ta chvíle minula.';
+      return has(s, 'c5', 'w') || L.left <= 0 ? null : 'Na b6 dosáhl jen Poutník z c5, a ten už tam není.';
+    },
+    done: 'Svedení trvá jediný okamžik, hned po dvojkroku. Krev při něm neteče, a tak ho smí i kající se Poutník.',
+  },
+  {
+    id: 'svudci', day: 4, title: 'Svůdci', rule: 'kolem soupeřových Poutníků po jednom poli; i kající se Poutník svádí',
+    w: 'Pe4*', b: 'Pd6* Pf7*', foe: 'guard', moves: 3, won: (s, ev) => ev.some((e) => e.type === 'promote'), need: ['promote'],
+    trap: ['e4e6'], line: ['e4e5', 'e5e6', 'e6e8q'], habit: 'Černí tě svedou, kdykoliv to půjde. Jinak stojí.',
+    say: [{ t: 'Kají se tu všichni tři, a tak nikdo nezabije. Když ale dvojkrokem přeskočíš pole, na které černí dosáhnou, svedou tě z cesty.', at: ['d6', 'f7'] }],
+    task: 'Doveď Poutníka na poslední řadu.',
+    hint: 'Kolem svůdců jdi po jednom poli. Rozběhni se, až budou za tebou.',
+    dead: (s) => (alive(s, 'P') ? null : 'Dvojkrok minul pole, na které svůdce dosáhl. Poutník je pryč.'),
+    done: 'Dvojkrok je rychlý, ale kolem soupeřova Poutníka nebezpečný. Po jednom poli tě nikdo nesvede.',
+  },
+  {
+    id: 'zazrak', day: 4, title: 'Zázrak na cestě', rule: 'Svedení + Spása v Kardinála + zpověď při braní; i kající se Kardinál zpovídá',
+    w: 'Pd4* Pg4', b: 'Pe4 Pd5 Pd6', ep: 'e5', foe: 'still', moves: 5, won: noBlack, atLeast: blacks, need: ['ep', 'promote', 'absolve', 'penance'],
+    trap: ['g4g6', 'g4g5'], line: ['d4e5', 'g4g6', 'g6g8b', 'g8d5', 'e5d6'],
+    say: [{ t: 'Černý Poutník na e4 právě přeskočil pole e5. A nezapomeň: Kardinál zpovídá, i když se sám kaje.', at: ['e4'] }],
+    task: 'Zbav se všech tří černých Poutníků.',
+    hint: 'Svedení nepočká. Potom se ptej, kdo vyslechne hříšníka na e5 a odkud ten někdo přijde.',
+    dead: (s) => {
+      if (has(s, 'e4', 'b')) return 'Svést jde jen hned po dvojkroku. Ta chvíle minula.';
+      return some(s, (p) => p.c === 'w' && p.t === 'Q' && p.pen) ? 'Inkvizitor Poutníka zajal a s červeným žetonem už nikoho nevezme. Proč, to uvidíš pátý den.' : null;
+    },
+    done: 'Svedení, dvojkrok, Spása i zpověď v jediném tažení. Prostý Poutník umí víc, než se zdá.',
+  },
+  // ==================== DEN PÁTÝ – INKVIZICE ====================
+  {
+    id: 'zajatec', day: 5, title: 'Zajatec', rule: 'Inkvizitor mimo oheň zajímá; zajatec u Hranice zvedne Žár; v ohni nic nezíská',
+    w: 'Qg4 Rd5', b: 'Pe4 Pf5', foe: 'still', moves: 2, won: heat2, need: ['inquisition', 'inqDone', 'heat'],
+    trap: ['g4e4'], line: ['g4f5', 'f5e5'],
+    say: [
+      { t: 'Inkvizitor se nikdy nekaje. V ohni upaluje jako ostatní. Mimo oheň ale oběť zajme a dostane červený žeton.', at: ['g4'] },
+      { t: 'S žetonem nesmí nikoho vzít. Až bude po tvém tahu stát hned vedle tvé Hranice, zajatec shoří a oheň zesílí: Žár 2 pálí i skáče o dvě pole.', at: ['d5'] },
+    ],
+    task: 'Rozpal svou Hranici na Žár 2.',
+    hint: 'Jeden Poutník stojí v dosahu Hranice, druhý ne. Zajmout jde jen toho druhého.',
+    dead: (s, L) => (allEvents(L).some((e) => e.type === 'capture' && e.kind === 'burn') ? 'Poutník na e4 stál v ohni a prostě shořel. Zajatec z něj není.' : null),
+    done: 'K Hranici může dojít Inkvizitor, nebo Hranice skočí k němu. Žár 2 je nejvyšší a nikdy neklesne.',
+  },
+  {
+    id: 'korist', day: 5, title: 'Nebezpečná kořist', rule: 'Inkvizitor se žetonem je bezbranný: zajímat tam, odkud dojde k Hranici',
+    w: 'Qd5 Rc8', b: 'Nf5 Pd3 Pd6', foe: 'guard', moves: 2, won: heat2, lost: (s) => !alive(s, 'Q'), need: ['inquisition', 'heat'],
+    trap: ['d5d3', 'd5d6'], line: ['d5f5', 'f5d7'],
+    say: [{ t: 'Inkvizitor se žetonem se neubrání. Kdo ho zabije, zmaří Inkvizici, a ani se za to nekaje.', at: ['d5'] }],
+    task: 'Rozpal svou Hranici na Žár 2.',
+    hint: 'Tři kořisti. Jednu někdo hlídá, od druhé je k Hranici daleko.',
+    dead: (s, L) => {
+      const c = allEvents(L).find((e) => e.type === 'capture' && e.piece.t === 'Q' && e.piece.c === 'w');
+      return c ? { t: `${E.NAMES[c.by.t]} si pro Inkvizitora došel.${c.piece.pen ? ' Inkvizice je zmařená a Žár nevzroste.' : ''}`, at: [E.sqName(c.sq)] } : null;
+    },
+    done: 'Zajímej tam, odkud dojdeš k Hranici dřív, než někdo dojde k tobě.',
+  },
+  {
+    id: 'velky-ohen', day: 5, title: 'Velký oheň', rule: 'Žár 2 = dosah 5 × 5 přes překážky; nejdřív rozpálit, pak žnout',
+    w: 'Qe4 Rc5', b: 'Pf6 Pb7 Pe5', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['heat', 'burn'],
+    trap: ['e4e5'], line: ['e4b7', 'b7d5', 'd5e5', 'e5f6'],
+    say: [{ t: 'Tvoje Hranice má zatím Žár 1. Se Žárem 2 by pálila o dvě pole na každou stranu, i šikmo a přes figurky.', at: ['c5'] }],
+    task: 'Zbav se všech tří Poutníků.',
+    hint: 'Nejdřív nakrm oheň. Koho zajmout, aby k Hranici bylo blízko a ostatní pak shořeli?',
+    done: 'Jedna Inkvizice na začátku se vyplatí. Ve velkém ohni Inkvizitor jen upaluje, bez žetonu a bez zastávky.',
+  },
+  {
+    id: 'prepadeni', day: 5, title: 'Přepadení', rule: 'zabít Inkvizitora se žetonem je bez Pokání, i pro Poutníka',
+    w: 'Pf3 Nf6', b: 'Qe4* Ph7 Pd5', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['ambush', 'penance'],
+    trap: ['f6e4', 'f6d5'], line: ['f3e4', 'e4d5', 'f6h7'],
+    say: [{ t: 'Černý Inkvizitor vede zajatce, proto má červený žeton. Kdo ho teď zabije, přepadne ho a nekaje se, ani prostý Poutník.', at: ['e4'] }],
+    task: 'Zabij všechny tři.',
+    hint: 'Jedna z těch tří smrtí je bez Pokání. Kdo z tvých ji potřebuje víc?',
+    done: 'Inkvizitor se žetonem je kořist pro každého. Toho svého proto nikdy nenechávej daleko od Hranice.',
+  },
+  {
+    id: 'ktera', day: 5, title: 'Která Hranice?', rule: 'u dvou Hranic si hráč vybere, kterou rozpálí',
+    w: 'Qf4* Rf8 Re6 Ng6', b: 'Kh8 Pa5', foe: 'defend', moves: 2, abjuratio: true, won: exstirpatio, last: onPope, need: ['inqDone', 'heat', 'monitum', 'burn'],
+    trap: ['f4f7>e6'], line: ['f4f7>f8', 'f7g8'],
+    say: [{ t: 'Když Inkvizitor se zajatcem skončí vedle dvou Hranic, vybereš si, která z nich se rozpálí.', at: ['f4', 'f8', 'e6'] }],
+    task: 'Upal černého Papeže.',
+    hint: 'Která Hranice by se Žárem 2 dosáhla až do rohu?',
+    dead: popeDead,
+    done: 'Žár patří jen jedné Hranici. Rozpaluj tu, ze které oheň dosáhne na Papeže i tam, kam by utekl.',
+  },
+  // ==================== DEN ŠESTÝ – KŘÍŽ ====================
+  {
+    id: 'deus-vult', day: 6, title: 'Deus vult', rule: 'ztráta posledního Inkvizitora či Kardinála mění Misionáře v Křižáky bez Pokání',
+    w: 'Qe6 Bb5 Ng7* Nf6*', b: 'Pg3 Pd5', foe: 'guard', moves: 3, crusade: true, crusaded: 'b', won: noBlack, atLeast: blacks, need: ['crusade'],
+    trap: ['e6d5'], line: ['e6e4', 'f6e4', 'e4g3'],
+    say: [
+      { t: 'Kdo přijde o posledního Inkvizitora nebo o posledního Kardinála, vyhlásí Křížovou výpravu. Platí to pro obě strany.', at: ['e6', 'b5'] },
+      { t: 'Jeho Misionáři se navždy změní v Křižáky. Staré hříchy jsou jim odpuštěny a nové už nepřijdou.', at: ['g7', 'f6'] },
+    ],
+    task: 'Zabij oba Poutníky.',
+    hint: 'Misionáři se kají a na zpověď není čas. Co kdyby z nich byli Křižáci?',
+    dead: (s) => { // Kardinál nabídnutý Poutníkovi: ten ho vzít nesmí
+      const b = E.cleanCardinals(s, 'w')[0];
+      const bait = b != null && !s.crusade.w && s.board.some((p, i) => p && p.c === 'b' && p.t === 'P' && !p.pen && atCorner(i, b) && i > b);
+      return bait ? { t: 'Čistého Kardinála Poutník zabít nesmí, a tak na tuhle oběť nikdo nesáhl.', at: [E.sqName(b)] } : null;
+    },
+    done: 'Ztráta Inkvizitora není jen ztráta. Někdy je to povel k útoku.',
+  },
+  {
+    id: 'zajeti', day: 6, title: 'Zajetí', rule: 'Křižák drží Papeže a Kardinály na dosah skoku; držitel musí přežít',
+    w: 'Cc3 Rc5', b: 'Kd6 Cd4 Pg5', foe: 'defend', moves: 2, crusaded: 'wb', abjuratio: true, won: exstirpatio, last: onPope, need: ['captive', 'burn'],
+    trap: ['c3b5'], line: ['c3e4', 'e4d6'],
+    say: [{ t: 'Křižák skáče jako Misionář a drží v Zajetí každého Papeže a Kardinála, na kterého dosáhne. Zajatý se nesmí ani hnout.', at: ['c3'] }],
+    task: 'Upal černého Papeže.',
+    hint: 'Papež už v ohni stojí, jen by ti utekl. Odkud ho Křižák udrží a sám přežije?',
+    dead: (s, L) => (alive(s, 'C') ? popeDead(s, L) : 'Černý Křižák toho tvého zabil a Papež je volný.'),
+    done: 'Zajatý Papež je nehybný terč. Zajetí ale trvá, jen dokud Křižák stojí na svém místě a žije.',
+  },
+  {
+    id: 'osvobozeni', day: 6, title: 'Osvobození', rule: 'zajatý zpovědník mlčí; pád Křižáka ho uvolní ještě v témže tahu',
+    w: 'Bd5 Cg6 Pd4*', b: 'Cf4 Pe5', foe: 'still', moves: 2, crusaded: 'wb', won: noBlack, atLeast: blacks, need: ['absolve', 'freed'],
+    trap: ['g6e5'], line: ['g6f4', 'd4e5'],
+    say: [{ t: 'Držet se dá i tvůj Kardinál. Zajatý nechodí, nezpovídá a nestane se Papežem.', at: ['d5', 'f4'] }],
+    task: 'Zabij oba černé.',
+    hint: 'Poutník na e5 dosáhne, jen ho nemá kdo vyslechnout. Proč Kardinál vedle něj mlčí?',
+    done: 'Zajetí skončí, jakmile Křižák padne nebo odskočí. Zpověď proběhne ještě v tomtéž tahu.',
+  },
+  {
+    id: 'vidlicka', day: 6, title: 'Vidlička', rule: 'zajatý Kardinál není dědic; kdo drží, nesmí odskočit',
+    w: 'Cc5 Rc4 Be5', b: 'Kd4 Ba5 Pd6', foe: 'defend', moves: 2, crusaded: 'wb', abjuratio: true, won: exstirpatio, last: onPope, need: ['captive', 'burn'],
+    trap: ['e5d4'], line: ['c5b3', 'e5d4'],
+    say: [{ t: 'Jeden Křižák může držet Papeže i Kardinála najednou.', at: ['d4', 'a5'] }],
+    task: 'Upal černého Papeže tak, aby ho neměl kdo nahradit.',
+    hint: 'Zajatý Kardinál na stolec nesmí. Kdo ale drží, ten nemůže zároveň udeřit.',
+    dead: (s, L) => (crowned(L) ? { t: 'Kardinál byl volný, a tak hned usedl na stolec.', at: [E.sqName(E.popeSquare(s, 'b'))] } : popeDead(s, L)),
+    done: 'Kdo drží dědice, ten ať stojí. Udeřit musí někdo jiný.',
+  },
+  {
+    id: 'draha-korist', day: 6, trapCrusade: true, title: 'Drahá kořist', rule: 'smrt posledního Inkvizitora vyzbrojí soupeřovy Misionáře',
+    w: 'Re3 Cf3', b: 'Kd3 Qe5 Nc6* Bg6*', foe: 'defend', moves: 2, crusade: true, crusaded: 'w', abjuratio: true, won: exstirpatio, last: onPope, need: ['captive', 'burn'],
+    trap: ['f3e5'], line: ['f3e1', 'e1d3'],
+    say: [{ t: 'Na Inkvizitora dosáhneš hned a Papež stojí v ohni. Rozmysli si, co chceš víc.', at: ['e5', 'd3'] }],
+    task: 'Upal černého Papeže.',
+    hint: 'Když zabiješ posledního Inkvizitora, budou z černých Misionářů Křižáci. Nešlo by Papeže chytit i odjinud?',
+    dead: (s, L) => (s.crusade.b && !alive(s, 'C') ? 'Smrtí Inkvizitora se z kajícího se Misionáře stal Křižák. A ten zabil toho tvého.' : popeDead(s, L)),
+    done: 'Křížová výprava platí pro obě strany. Než sáhneš po posledním Inkvizitorovi nebo Kardinálovi, spočítej soupeřovy Misionáře.',
+  },
+  {
+    id: 'abjuratio', day: 6, title: 'Abjuratio', rule: 'kdo nemá tah jinou figurkou než Hranicí, prohrává',
+    w: 'Cc5 Rf2', b: 'Kc1 Pe4 Rc4', foe: 'defend', moves: 2, crusaded: 'wb', abjuratio: true, won: abjuratio, need: ['captive'],
+    trap: ['c5e4'], line: ['c5b3', 'f2e2'],
+    say: [{ t: 'Vyhrát jde i bez krve: kdo je na tahu a může pohnout jen Hranicí, prohrál.', at: ['c1', 'e4', 'c4'] }],
+    task: 'Vezmi černým všechny tahy.',
+    hint: 'Papeže přikuje Křižák. A co postavit do cesty Poutníkovi, aby to nešlo strhnout?',
+    dead: (s, L) => (L.left > 0 ? 'Černí mají pořád čím táhnout a jediný tah to nezmění.' : 'Svíčky dohořely a černí mají pořád čím táhnout.'),
+    done: 'Tomu konci se říká Abjuratio. Hrozí i tobě, a tak si vždycky nech aspoň jednu figurku, která se může pohnout.',
+  },
+  // ==================== DEN SEDMÝ – ODPOČINEK ====================
+  {
+    id: 'dvoji-stit', day: 7, title: 'Dvojí štít', rule: 'zkouška: štít mimo oheň, čistý, proti dvěma čarám',
+    w: 'Kg4 Be5 Bf2*', b: 'Qb4 Rf3 Bc5', foe: 'guard', moves: 1, when: 'reply', need: [], won: safeTurn, lost: whiteFell,
+    trap: ['e5f4', 'f2d4', 'g4h4'], line: ['e5d4'],
+    say: [{ t: 'Šest dní ti svítím na cestu. Sedmý den odpočívám. Všechno, co potřebuješ, už víš.' }],
+    task: 'Táhni tak, aby černí nemohli nikoho zabít.',
+    hint: 'Černí míří na dva tvé najednou. Jejich dráhy se někde protínají.',
+    dead: fellDead,
+    done: 'Jedno pole, dva zachránění. Kdo vidí dráhy, nemusí utíkat.',
+  },
+  {
+    id: 'hon', day: 7, title: 'Hon na Papeže', rule: 'zkouška: Inkvizice a Žár proti nejlepší obraně',
+    w: 'Qf2 Rb5 Bd7', b: 'Ka8 Pf7 Pa7', foe: 'defend', moves: 3, crusaded: 'b', abjuratio: true, won: exstirpatio, last: onPope, need: ['inquisition', 'heat', 'burn'],
+    trap: ['f2f7', 'b5b6'], line: ['f2a7', 'b5a6', 'd7c8'],
+    say: [{ t: 'Papež se schoval do rohu, kam oheň nedosáhne. A po každém tvém tahu smí uhnout.', at: ['a8'] }],
+    task: 'Upal černého Papeže.',
+    hint: 'Žár 1 na něj nestačí. Papeže se přitom bát nemusíš: bez své Hranice nikoho nezabije.',
+    dead: popeDead,
+    done: 'I Papež smí jen upalovat. Mimo dosah své Hranice je bezbranný, a tak mohl Inkvizitor stát hned vedle něj.',
+  },
+  {
+    id: 'lecka', day: 7, title: 'Léčka', rule: 'zkouška: předem postavený Misionář + ztráta Inkvizitora = Křižák, který drží dědice',
+    w: 'Qa6 Rh6 Bc3 Ng5', b: 'Kg7 Bh8 Cf5', foe: 'guard', moves: 3, crusade: true, crusaded: 'b', abjuratio: true, won: exstirpatio, last: onPope, need: ['crusade', 'captive', 'burn'],
+    trap: ['c3g7', 'a6d6'], line: ['g5f7', 'a6d6', 'c3g7'],
+    say: [{ t: 'Dědic stojí hned za Papežem. K hříchu ho tentokrát nesvedeš, musíš ho zneškodnit jinak.', at: ['h8'] }],
+    task: 'Zabij černého Papeže tak, aby ho neměl kdo nahradit.',
+    hint: 'Dědice by udržel jen Křižák. Kde má tvůj Misionář stát ve chvíli, kdy vypukne Křížová výprava?',
+    dead: heirDead,
+    done: 'Nejdřív postavit Misionáře, potom ztratit Inkvizitora, nakonec udeřit. Dobře připravená ztráta je nejlepší útok.',
+  },
+  {
+    id: 'posledni-soud', day: 7, title: 'Poslední soud', rule: 'zkouška: Inkvizice, Žár, oběť, Křížová výprava, Zajetí, Exstirpatio',
+    w: 'Qf6 Ra5 Bf3 Nb6', b: 'Kb7 Ba8 Pd4 Pb5', foe: 'guard', moves: 3, crusade: true, crusaded: 'b', abjuratio: true, won: exstirpatio, last: onPope, need: ['inquisition', 'heat', 'crusade', 'captive', 'burn'],
+    trap: ['a5a6'], line: ['f6d4', 'd4a4', 'f3b7'],
+    say: [{ t: 'Poslední úloha. Je v ní všechno, co jsme spolu prošli.' }],
+    task: 'Zabij černého Papeže tak, aby ho neměl kdo nahradit.',
+    hint: 'Inkvizitor tu má dvojí poslání. Jedno splní živý, druhé mrtvý.',
+    dead: heirDead,
+    done: 'Krev, oheň, zajatec, oběť, kříž i stolec. Víc se od nikoho nežádá. Teď tě čeká celá hra: Hranice stojí v rozích, Papež uprostřed a začínají bílí.',
+  },
+];
+
+// ---------- společné texty ----------
+// Jak která figurka chodí (ukáže se po jejím výběru)
+export const MOVES = {
+  P: 'Poutník jde vpřed o jedno nebo dvě pole a zabíjí šikmo vpřed.',
+  N: 'Misionář skáče do L: dvě pole rovně a jedno stranou. Přeskočí kohokoliv.',
+  C: 'Křižák skáče jako Misionář, ale Pokání nezná.',
+  B: 'Kardinál chodí šikmo, jak daleko chce. Nikoho nepřeskočí.',
+  R: 'Hranice skočí na kterékoli volné pole ve svém dosahu. Sama nezabíjí a nikdo ji nestrhne.',
+  Q: 'Inkvizitor chodí rovně i šikmo, jak daleko chce. Nikoho nepřeskočí.',
+  K: 'Papež chodí o jedno pole na kteroukoli stranu.',
+};
+
+// Zvyky soupeře
+export const FOE = {
+  still: 'Černí netáhnou.',
+  guard: 'Černí zabijí každého, na koho dosáhnou. Jinak stojí.',
+  defend: 'Po tobě táhnou černí a brání se, jak nejlépe umí.',
+};
+
+// Proč zrovna tohle braní nejde (null = figurka tam prostě nedosáhne). `day` = co už bylo vysvětleno.
+export function whyText(state, from, to, day = 7) {
+  const why = whyNot(state, from, to);
+  if (!why) return null;
+  const p = state.board[from], v = state.board[to];
+  const say = {
+    penitent: day < 2 ? `Dokud se ${E.NAMES[p.t]} kaje, nesmí zabíjet.` : `Dokud se ${E.NAMES[p.t]} kaje, nesmí zabíjet ani upalovat.`,
+    token: 'Inkvizitor vede zajatce. Dokud s ním nedojde k Hranici, nesmí nikoho vzít.',
+    captive: `${E.NAMES[p.t]} je v Zajetí Křižáka. Nesmí se ani hnout.`,
+    rook: 'Hranici nikdo nestrhne.',
+    pawn: v.t === 'K' ? 'Poutník na Papeže nikdy nesmí.' : 'Na Kardinála bez viny Poutník nesmí.',
+    fire: v.t === 'K' ? 'Papeže zabije jen oheň. Musí stát v dosahu tvé Hranice.' : 'Kardinála bez viny zabije jen oheň. Musí stát v dosahu tvé Hranice.',
+    popefire: day < 2 ? 'Papež si ruce krví nešpiní.' : 'Papež smí jen upalovat. Oběť musí stát v dosahu tvé Hranice.',
+    blocked: `${E.NAMES[p.t]} nikoho nepřeskočí a v cestě někdo stojí.`,
+    straight: 'Poutník zabíjí jen šikmo vpřed.',
+  };
+  const list = why.includes('rook') ? ['rook'] : why;
+  return list.map((k) => say[k]).join(' ');
+}
+
+const ACC = { Q: 'Inkvizitora', B: 'Kardinála', N: 'Misionáře', C: 'Křižáka', P: 'Poutníka', K: 'Papeže' };
+// Proč je konec: nejdřív vlastní slova úlohy (dead), jinak obecný důvod spočítaný z pozice → { t, at }
+export function deadText(L) {
+  const own = typeof L.lv.dead === 'function' ? L.lv.dead(L.state, L) : L.lv.dead;
+  if (own) return typeof own === 'string' ? { t: own } : own;
+  if (L.left <= 0) return { t: 'Svíčky dohořely a úkol není splněný.' };
+  const s = L.state, d = diagnose(L), p = d && d.sq != null ? s.board[d.sq] : null;
+  if (p) {
+    const sq = E.sqName(d.sq), who = `${E.NAMES[p.t]} na ${sq}`;
+    const ears = s.board.some((q, i) => q && i !== d.sq && q.c === p.c && (E.CONFESSORS[p.t] || []).includes(q.t));
+    if (d.why === 'token') return { t: `${who} má pořád žeton a nesmí nikoho vzít. Bez žetonu by to ještě šlo.`, at: [sq] };
+    if (d.why === 'target') return { t: `Na ostatní svíčky ještě stačí, ale na černého ${ACC[p.t]} na ${sq} už ne.`, at: [sq] };
+    return { t: ears ? `${who} se kaje a ke zpovědi se včas nedostane. Kdyby byl čistý, ještě by to šlo.` : `${who} se kaje a zabít nesmí. Kdyby byl čistý, ještě by to šlo.`, at: [sq] };
+  }
+  if (d && d.why === 'many') return { t: 'Černých zbývá víc než svíček.' };
+  if (d && d.why === 'nobody') return { t: 'Nezbyl nikdo čistý, kdo by ještě směl zabíjet.' };
+  if (d && d.why === 'time') return { t: `Tudy to vede taky, ale o ${d.n === 1 ? 'jeden tah' : 'dva tahy'} delší cestou. Tolik svíček nezbývá.` };
+  return { t: 'Cíl už odtud splnit nejde.' };
+}
+
+export const PRAISE = 'A viděl, že je to dobré.';

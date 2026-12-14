@@ -1,0 +1,289 @@
+/* Schizma – kampaň „Sedm dní“: kužel světla, svitek s úkolem, svíčky místo počítadla tahů a sedm oken.
+   Načítá se, až když hráč výuku otevře (js/tutorial.js). Vše jen CSS a vlastní SVG. */
+
+/* ---------- Světlo: paprsky od horního okraje okna, kruhy světla a šero na šachovnici ---------- */
+.k-light { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.k-light i {
+  position: absolute; left: -100px; top: 0; width: 200px; height: 1000px; transform-origin: 50% 0; opacity: 0; will-change: transform, opacity;
+  background: conic-gradient(from 174.29deg at 50% 0, transparent 0deg, rgba(255, 243, 214, .2) 2.4deg, rgba(255, 244, 218, .42) 5.71deg, rgba(255, 243, 214, .2) 9deg, transparent 11.42deg);
+  -webkit-mask: linear-gradient(180deg, #000 0 52%, rgba(0, 0, 0, .5) 80%, transparent); mask: linear-gradient(180deg, #000 0 52%, rgba(0, 0, 0, .5) 80%, transparent);
+}
+.k-onboard { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; } /* pod figurkami: světlo ani šero nesmí měnit jejich barvu */
+.k-onboard i {
+  position: absolute; left: -100px; top: -100px; width: 200px; height: 200px; opacity: 0;
+  background: radial-gradient(closest-side, rgba(255, 246, 222, .42), rgba(255, 243, 210, .26) 55%, rgba(255, 240, 200, .08) 84%, transparent);
+}
+.k-shade {
+  position: absolute; inset: 0; opacity: 0; background: #0a0410;
+  --h: transparent 0 48%, #000 122%;
+  -webkit-mask: radial-gradient(circle var(--r0, 100px) at var(--x0, 50%) var(--y0, 50%), var(--h)), radial-gradient(circle var(--r1, 100px) at var(--x1, 50%) var(--y1, 50%), var(--h)), radial-gradient(circle var(--r2, 100px) at var(--x2, 50%) var(--y2, 50%), var(--h));
+  mask: radial-gradient(circle var(--r0, 100px) at var(--x0, 50%) var(--y0, 50%), var(--h)), radial-gradient(circle var(--r1, 100px) at var(--x1, 50%) var(--y1, 50%), var(--h)), radial-gradient(circle var(--r2, 100px) at var(--x2, 50%) var(--y2, 50%), var(--h));
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.k-dark { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: #040203; transition: opacity 1.5s ease; cursor: default; }
+.k-dark p { margin: 0 24px; font-family: var(--font-title); font-size: clamp(26px, 5vw, 46px); letter-spacing: .06em; color: #e9dfc8; animation: k-voice 1.6s ease both; }
+@keyframes k-voice { from { opacity: 0; } }
+.k-dark.lift { opacity: 0; }
+.procl.k-dawn .procl-emb b { font-family: var(--font-title); font-size: calc(var(--bs) * .04); color: #5a1a12; }
+.procl.k-dawn .procl-title { white-space: normal; }
+
+/* po splněné úloze se na šachovnici vrací světlo, ne krvavý závoj konce partie */
+.kampan .board.damned::before { box-shadow: inset 0 0 0 0 rgba(150, 0, 22, 0); }
+
+/* svatozář u cíle: co tah spraví, musí být vidět i na telefonu */
+.kampan .hint .badge2 { left: -3%; top: -3%; width: 44%; height: 44%; }
+
+/* ---------- Svitek: červeně mluví Bůh, černě je úkol a kronika ---------- */
+.k-word { position: relative; z-index: 6; display: flex; flex-direction: column; min-height: 0; } /* nad paprskem, ať se text dobře čte */
+.kampan .k-word { background: var(--parch-grain), var(--parch-base); } /* bez rohových ozdob: tyč by je seřízla a text by do nich narážel */
+.k-text { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.k-text p { margin: 0; }
+.k-text .god { order: 1; }
+.k-text .task { order: 2; }
+.k-text .now { order: 3; }
+.k-text .habit { order: 4; }
+.k-word .say { color: var(--rubric); font-size: 17.5px; line-height: 1.3; }
+.k-word .say + .say { margin-top: 7px; }
+/* Dosah Hranic má v kampani ostrou hranu, aby šel spočítat */
+.kampan .sq.reach::before { animation: none; box-shadow: inset 0 0 0 1.5px rgba(255, 140, 50, .75); background: rgba(255, 110, 20, .22); }
+.kampan .sq.reach2::before { box-shadow: inset 0 0 0 1.5px rgba(165, 110, 235, .7); }
+.kampan .sq.reach.reach2::before { box-shadow: inset 0 0 0 1.5px rgba(255, 140, 50, .75), inset 0 0 0 3px rgba(165, 110, 235, .6); background: repeating-linear-gradient(45deg, rgba(120, 60, 200, .3) 0 6%, transparent 6% 12%), rgba(255, 110, 20, .22); }
+.kampan .fumata .chimney, .kampan .sede-smoke .chimney { display: none; } /* komín by tu přečníval přes lištu úlohy */
+.k-word[data-fit="all"] .say { transition: opacity .5s; }
+.k-word[data-fit="all"][data-st="play"] .say:not(.cur) { opacity: .74; cursor: pointer; }
+.k-word[data-fit="all"].moved[data-st="play"] .say { opacity: .62; } /* po prvním tahu už Boží slovo neplatí pro tuto chvíli */
+.k-word[data-fit="all"].moved[data-st="play"] .say:not(.cur) { opacity: .48; }
+.k-word.lean .say:not(.cur) { display: none; }
+.k-word.lean .say { margin-top: 0; }
+.k-word.lean[data-fit="one"] .habit { display: none; }
+.k-word .task {
+  margin-top: 11px; padding: 10px 0 0 24px; font-size: 19px; font-weight: 600; line-height: 1.24; color: var(--ink);
+  border-top: 1px solid rgba(163, 32, 26, .4);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6.4 6.4L5 1.5h6L9.6 6.4l4.9-1.4v6L9.6 9.6l1.4 4.9H5l1.4-4.9L1.5 11V5z' fill='%23a3201a'/%3E%3C/svg%3E") 0 14px / 15px 15px no-repeat;
+}
+.k-word .habit { margin-top: 6px; font-size: 15px; line-height: 1.25; font-style: italic; color: var(--muted); }
+.k-word .now { font-size: 16.5px; line-height: 1.3; }
+.k-word .now:not(:empty) { margin-top: 11px; padding-top: 10px; border-top: 1px solid rgba(110, 70, 25, .3); animation: fadein .35s ease; }
+.k-word .now p + p { margin-top: 4px; }
+.k-word .now.tip { color: var(--muted); font-style: italic; }
+.k-word .now.tip b { color: var(--ink); font-weight: 600; }
+.k-word .now.ray { color: var(--rubric); }
+.k-word .now.why, .k-word .now.dead { font-weight: 600; padding-left: 26px; background: 1px 12px / 17px 17px no-repeat; }
+.k-word .now.dead b { color: var(--rubric); }
+.k-word .now.why { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M3 1.5L9 7l6-5.5L16.5 3 11 9l5.5 6-1.5 1.5L9 11l-6 5.5L1.5 15 7 9 1.5 3z' fill='%23a3201a'/%3E%3C/svg%3E"); }
+.k-word .now.dead { background-size: 18px 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 30'%3E%3Cpath d='M9 10C6.5 7.5 11.5 5 8.5 1' fill='none' stroke='%236b5a48' stroke-width='1.3'/%3E%3Cpath d='M9 13.5V11' stroke='%232a1608' stroke-width='1.2'/%3E%3Cpath d='M5 15.5q0-2 2-1.5 2 .6 4 0 2-.5 2 1.5V29H5z' fill='%23fbf2d8' stroke='%236b5334' stroke-width='.9'/%3E%3C/svg%3E"); min-height: 30px; box-sizing: content-box; }
+/* splněná úloha: jen slovo, ponaučení a u posledního okna dne večer a jitro */
+.k-word[data-st="won"] .task, .k-word[data-st="won"] .habit { display: none; }
+.k-word .amen, .k-word[data-st="won"] .say { font-size: 20px; font-style: italic; }
+.k-word .done { margin-top: 9px; font-size: 18px; line-height: 1.32; animation: fadein .6s .2s ease both; }
+.k-word .eve { margin-top: 12px; color: var(--rubric); font-size: 17.5px; font-style: italic; animation: fadein .6s .7s ease both; }
+/* málo místa: vždy jen jedna věc, listuje se klepnutím na svitek */
+.k-word[data-fit="one"] { cursor: pointer; }
+.k-word[data-fit="one"] .now { order: 1; }
+.k-word[data-fit="one"] .now:not(:empty) { margin-top: 0; border-top: 0; padding-top: 0; background-position-y: 2px; }
+.k-word[data-fit="one"][data-st="play"] .say:not(.cur), .k-word[data-fit="one"].news .god, .k-word[data-fit="one"]:not(.news) .now { display: none; }
+.k-word[data-fit="one"] .say { margin-top: 0; animation: fadein .35s ease; }
+.k-dots { position: absolute; right: 12px; bottom: 7px; display: flex; align-items: center; gap: 5px; color: var(--rubric); }
+.k-dots:empty { display: none; }
+.k-dots i { width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid var(--rubric); }
+.k-dots i.on { background: var(--rubric); }
+.k-dots b { margin-left: 2px; font-size: 13px; line-height: 1; }
+/* pod textem tiskařská vineta se znamením dne; splněnou úlohu tu stvrdí pečeť */
+.k-orn { flex: 1 1 0; min-height: 0; display: grid; place-items: end center; container: orn / size; color: var(--rubric); }
+.k-tail, .k-seal { display: none; grid-area: 1 / 1; }
+.k-tail { width: min(210px, 88%); margin-bottom: 4px; opacity: .5; fill: currentColor; }
+.k-seal { height: min(96px, 92cqh); align-self: center; transform: rotate(-7deg); filter: drop-shadow(0 4px 4px rgba(60, 20, 5, .45)); }
+@container orn (min-height: 62px) { .k-tail { display: block; } }
+@container orn (min-height: 44px) { [data-st="won"] .k-seal { display: block; animation: k-stamp .5s .25s cubic-bezier(.3, 1.4, .5, 1) backwards; } [data-st="won"] .k-tail { display: none; } }
+@keyframes k-stamp { from { transform: translateY(-40px) rotate(-30deg) scale(1.7); opacity: 0; } }
+
+/* ---------- Lišta úlohy a svíčky ---------- */
+.k-bar .k-num {
+  flex: none; display: grid; place-items: end center; width: 24px; height: 27px; padding-bottom: 3px; box-sizing: border-box;
+  font: 700 11px/1 var(--font-title); color: #f3e3bd;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 27'%3E%3Cpath d='M2 26V13C2 7 6.5 3 12 1c5.5 2 10 6 10 12v13z' fill='%237d1522' stroke='%23d6ab4c' stroke-width='1.3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.k-bar .k-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 18px/1.1 var(--font-title); letter-spacing: .04em; color: var(--gold2); }
+.k-skip { padding: 4px 2px; border: 0; background: none; cursor: pointer; font: 400 13px/1 var(--font-title); letter-spacing: .05em; color: var(--muted); white-space: nowrap; }
+.k-skip:hover, .k-skip:focus-visible { color: var(--gold2); outline: none; }
+.k-skip::after { content: '»'; margin-left: 6px; }
+.k-bar.won .k-skip { visibility: hidden; }
+.k-bar .k-day { margin-left: auto; white-space: nowrap; font: 400 13px/1 var(--font-title); letter-spacing: .06em; color: var(--muted); }
+.k-cnds { display: flex; align-items: flex-end; gap: 7px; }
+.cnd { display: block; width: 12px; height: 29px; overflow: visible; }
+.cnd .fl { transform-origin: 7px 10px; animation: k-flame 1.9s ease-in-out infinite alternate; }
+.cnd:nth-child(2n) .fl { animation-duration: 2.3s; animation-delay: -.7s; }
+.cnd:nth-child(3n) .fl { animation-duration: 1.6s; animation-delay: -1.1s; }
+@keyframes k-flame { 0% { transform: scale(1, 1); } 35% { transform: scale(.94, 1.08) skewX(2deg); } 70% { transform: scale(1.05, .95) skewX(-3deg); } to { transform: scale(.97, 1.05); } }
+.cnd .smk { fill: none; stroke: #b9aea0; stroke-width: 1.1; opacity: 0; }
+.cnd .wax { transform-origin: 7px 33px; transition: transform .9s ease-in .15s; }
+.cnd .wk, .cnd .smk { transition: transform .9s ease-in .15s; }
+.cnd.out { opacity: .75; }
+.cnd.out .wax { transform: scaleY(.55); } /* dohořelá svíčka je jen pahýl */
+.cnd.out .wk, .cnd.out .smk { transform: translateY(9px); }
+.cnd.out .wk { stroke: #b09a7c; }
+.cnd.out .fl { display: none; }
+.cnd.out .smk { animation: k-smoke 1.5s ease-out; }
+@keyframes k-smoke { 0% { opacity: 0; transform: translateY(5px); } 20% { opacity: .9; } to { opacity: 0; transform: translateY(-7px); } }
+.k-low .k-habit2 { margin-left: auto; font-size: 15.5px; font-style: italic; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Ovládání ---------- */
+.kico { width: 15px; height: 15px; flex: none; }
+.k-ctl .sm { display: none; }
+.k-ctl .btn.primary { color: #fbeccb; }
+
+/* ---------- Sedm oken ---------- */
+.k-wins { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.k-wins button { padding: 0; border: 0; background: none; cursor: pointer; display: grid; justify-items: center; gap: 2px; min-width: 0; }
+.k-wins svg { display: block; width: 100%; max-height: 92px; }
+.k-wins .bk { fill: #0d0a12; }
+.k-wins .gl { opacity: .2; filter: grayscale(.7); transition: opacity 1.4s ease, filter 1.4s ease; }
+.k-wins .part .gl { opacity: .42; filter: grayscale(.35); }
+.k-wins .lit .gl { opacity: 1; filter: none; }
+.k-wins .rim { stroke: #6f6253; stroke-width: 3; }
+.k-wins .cur .rim { stroke: #d6ab4c; }
+.k-wins button:hover .rim, .k-wins button:focus-visible .rim { stroke: #f3d37f; }
+.k-wins button:focus-visible { outline: none; }
+.k-wins b { font: 700 11px/1.2 var(--font-title); color: var(--dim); }
+.k-wins .view b { color: var(--gold2); }
+.k-dname { margin: 7px 0 0; text-align: center; font: 700 14px/1.2 var(--font-title); letter-spacing: .06em; color: var(--gold2); }
+.k-dname i { font-style: normal; color: var(--dim); }
+.k-motto { margin: 6px 0 0; text-align: center; font-size: 15px; line-height: 1.2; font-style: italic; color: var(--muted); }
+.k-lvls { list-style: none; margin: 7px 0 0; padding: 0; display: flex; justify-content: center; gap: 5px; }
+.k-lvls button { display: grid; place-items: center; line-height: 1; cursor: pointer; border: 1px solid rgba(214, 171, 76, .45); border-radius: 1px; background: rgba(0, 0, 0, .3); color: var(--muted); padding: 0; }
+.k-lvls b { font: 700 12px/1 var(--font-title); }
+.k-lvls button.done { background: #7d1522; color: #f6e2c0; }
+.k-lvls button.cur { border-color: #f3d37f; box-shadow: 0 0 0 1px #f3d37f; color: #f3d37f; }
+.k-lvls button:hover, .k-lvls button:focus-visible { border-color: #f3d37f; outline: none; }
+
+/* v kampani není co hledat v patičce a tlačítko v liště má na telefonu kratší jméno */
+.v-kampani .top .sm { display: none; }
+
+/* ---------- Počítač: svitek vyplní sloupec, pod ním ovládání a okna ---------- */
+@media (min-width: 901px) and (min-height: 560px) {
+  .kampan .side { overflow: visible; }
+  .kampan .k-word { flex: 1 1 0; padding: 16px 18px; }
+  .kampan .k-habit, .kampan .k-text .habit { display: none; }
+  .kampan .k-ctl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; padding: 12px 14px; }
+  .kampan .k-ctl .btn { padding: 6px 8px; }
+  .kampan .k-ctl { height: 96px; align-content: center; flex: none; }
+  .kampan .k-ctl [data-do="skip"] { display: none; }
+  .kampan .k-ctl.few [data-do="hint"] { grid-column: 1 / -1; }
+  .kampan .k-ctl[data-st="won"] { grid-template-columns: auto 1fr; }
+  .kampan .k-bar .k-day { display: none; }
+  .kampan .k-bar .k-skip { margin-left: auto; }
+  .kampan .k-ctl[data-st="won"] [data-do="next"] { order: 2; padding: 9px 12px; font-size: 16px; flex-direction: row-reverse; }
+  .kampan .k-ctl.fin { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 9px; gap: 6px; }
+  .kampan .k-ctl.fin [data-do="next"] { grid-column: 1 / -1; padding-block: 7px; }
+  .kampan .k-days { padding: 12px 16px 12px; }
+  .k-wins svg { max-height: 78px; }
+  .k-lvls button { width: 25px; height: 25px; }
+  .k-lvls span { display: none; }
+  .k-bar { cursor: default; }
+}
+@media (min-width: 901px) and (min-height: 560px) and (max-height: 820px) { .k-motto { display: none; } }
+/* iluminovaná iniciála */
+@media (min-width: 901px) and (min-height: 700px) {
+  .k-word:not([data-st="won"]) .say:first-child::first-letter {
+    float: left; margin: 3px 9px 0 0; padding: 7px 8px 2px; font: 700 2.1em/.82 var(--font-title); color: #f6e6c2;
+    background: radial-gradient(circle at 0 0, #b98a3a 3px, transparent 3.5px), radial-gradient(circle at 100% 0, #b98a3a 3px, transparent 3.5px), radial-gradient(circle at 0 100%, #b98a3a 3px, transparent 3.5px), radial-gradient(circle at 100% 100%, #b98a3a 3px, transparent 3.5px), linear-gradient(135deg, #8f1c28, #5d0f1a);
+    border: 1px solid #5a3a1c; box-shadow: inset 0 0 0 1.5px #c79a46, 0 1px 2px rgba(60, 30, 5, .45);
+  }
+  .k-word:not([data-st="won"]) .say.acc:first-child::first-letter { padding-top: 11px; padding-bottom: 0; font-size: 1.95em; }
+}
+/* velké obrazovky: svitek je vysoký, písmo roste s ním */
+@media (min-width: 901px) and (min-height: 880px) {
+  .kampan .k-word { padding: 20px 20px; }
+  .k-word:not([data-st="won"]) .say:first-child::first-letter { margin: 4px 12px 0 0; padding: 12px 12px 3px; font-size: 3.3em; }
+  .k-word:not([data-st="won"]) .say.acc:first-child::first-letter { padding-top: 19px; padding-bottom: 2px; font-size: 3em; }
+  .k-word .say { font-size: 20.5px; }
+  .k-word .say + .say { margin-top: 12px; }
+  .k-word .task { margin-top: 18px; padding: 16px 0 0 28px; font-size: 22.5px; background-size: 18px 18px; background-position: 0 21px; }
+  .k-word .now { font-size: 19px; }
+  .k-word .now:not(:empty) { margin-top: 18px; padding-top: 15px; }
+  .k-word .now.why, .k-word .now.dead { padding-left: 30px; background-position: 1px 18px; }
+  .k-word[data-st="won"] .say { font-size: 24px; }
+  .k-word .done { margin-top: 12px; font-size: 20.5px; }
+  .k-word .eve { margin-top: 16px; font-size: 20px; }
+  .k-tail { width: min(250px, 92%); margin-bottom: 10px; }
+  .k-seal { height: min(132px, 92cqh); }
+}
+@media (min-width: 901px) and (min-height: 560px) and (max-height: 690px) {
+  .k-dname { display: none; }
+  .k-wins svg { max-height: 58px; }
+  .k-word.tiny .say, .k-word.tiny .now { font-size: 15.5px; line-height: 1.2; }
+  .k-word.tiny .task { margin-top: 7px; padding-top: 7px; font-size: 17px; }
+  .k-word.tiny .now:not(:empty) { margin-top: 7px; padding-top: 6px; }
+}
+
+/* ---------- Telefon a nízká okna: vše na jedné obrazovce, mapa dnů se otevírá lištou ---------- */
+@media (max-width: 900px), (max-height: 559px) {
+  :root { --bs: max(230px, min(calc(100vw - 28px), 60vh, calc(100vh - 306px))); --bs: max(230px, min(calc(100vw - 28px), 60dvh, calc(100dvh - 306px))); }
+  body.v-kampani { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .v-kampani .foot { display: none; }
+  .v-kampani .top { flex: none; }
+  .v-kampani .top .lg { display: none; }
+  .v-kampani .top .sm { display: inline; }
+  .game.kampan {
+    flex: 1 1 0; min-height: 0; width: 100%; max-width: none; box-sizing: border-box; display: grid; padding: 6px 8px 8px; gap: 6px 10px; align-items: stretch; justify-content: stretch;
+    grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 34px minmax(0, 1fr) auto auto;
+    grid-template-areas: "bar low" "word word" "board board" "ctl ctl";
+  }
+  .kampan .board-col, .kampan .side { display: contents; }
+  .kampan .player { min-height: 0; height: 34px; padding: 0 8px; box-sizing: border-box; }
+  .kampan .k-bar { grid-area: bar; cursor: pointer; }
+  .kampan .k-bar .k-day { font-size: 0; width: 9px; height: 9px; margin: 0 4px 3px auto; transform: rotate(45deg); border: solid var(--gold); border-width: 0 1.5px 1.5px 0; }
+  .kampan .k-bar .k-title { font-size: 16px; }
+  .kampan .k-bar .k-skip { display: none; }
+  .kampan .k-low { grid-area: low; }
+  .kampan .k-habit2 { display: none; }
+  .kampan .k-cnds { gap: 4px; }
+  .kampan .cnd { width: 11px; height: 26px; }
+  .kampan .frame { grid-area: board; justify-self: center; padding: 6px; --fp: 6px; }
+  .kampan .k-word { grid-area: word; width: calc(100% - 4px); max-width: 620px; justify-self: center; box-sizing: border-box; margin: 9px 0; padding: 9px 14px 8px; }
+  .kampan .k-word[data-fit="one"] .k-text { flex: 1 1 0; }
+  .kampan .k-word[data-fit="one"][data-st="play"] .task, .kampan .k-word[data-fit="one"][data-st="dead"] .task { margin-top: auto; }
+  .kampan .k-word[data-fit="one"] .k-orn { display: none; }
+  .kampan .k-word .say, .kampan .k-word .now { font-size: 16px; line-height: 1.22; }
+  .kampan .k-word .task { padding: 5px 34px 0 19px; font-size: 16.5px; line-height: 1.18; background-size: 13px 13px; background-position: 0 8px; }
+  .kampan .k-word .habit { margin-top: 2px; padding-right: 34px; font-size: 14px; line-height: 1.2; }
+  .kampan .k-word[data-st="won"] .say { font-size: 17px; }
+  .kampan .k-word .done { margin-top: 4px; font-size: 16px; line-height: 1.24; }
+  .kampan .k-word .eve { margin-top: 5px; font-size: 16px; }
+  .kampan .k-word.tiny .say, .kampan .k-word.tiny .now, .kampan .k-word.tiny .done { font-size: 14.5px; line-height: 1.17; }
+  .kampan .k-word.tiny .task { font-size: 15px; }
+  .kampan .k-word.tiny .habit { font-size: 13px; }
+  .kampan .k-ctl { grid-area: ctl; display: flex; justify-content: center; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none; }
+  .kampan .k-ctl::after { content: none; }
+  .kampan .k-ctl .btn { flex: 1 1 0; max-width: 130px; min-width: 0; height: 46px; box-sizing: border-box; flex-direction: column; gap: 2px; padding: 4px 2px; font-size: 11px; letter-spacing: .02em; }
+  .kampan .k-ctl .kico { width: 19px; height: 19px; }
+  .kampan .k-ctl .lg { display: none; }
+  .kampan .k-ctl .sm { display: inline; }
+  .kampan .k-ctl[data-st="won"] .btn { flex-direction: row; gap: 8px; font-size: 15px; max-width: none; }
+  .kampan .k-ctl[data-st="won"] [data-do="next"] { flex-direction: row-reverse; flex-grow: 2; order: 2; }
+  .kampan .k-ctl.fin .btn { gap: 6px; font-size: 13.5px; }
+  .kampan .k-days { display: none; }
+  .kampan .k-days.open { display: block; position: fixed; z-index: 12; top: 92px; left: 10px; right: 10px; max-width: 520px; margin: 0 auto; padding: 16px 14px; box-sizing: border-box; animation: fadein .25s ease; }
+  .k-lvls { flex-direction: column; gap: 3px; }
+  .k-lvls button { width: 100%; height: 34px; display: flex; align-items: center; gap: 12px; padding: 0 12px; text-align: left; font-size: 17px; color: var(--ink); }
+  .k-lvls b { width: 14px; text-align: center; color: var(--muted); }
+  .k-lvls button.done b { color: #f6e2c0; }
+}
+@media (max-width: 900px) and (max-height: 600px), (max-height: 559px) {
+  .kampan .k-days.open { top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; }
+  .kampan .k-days.open::before, .kampan .k-days.open::after { content: none; }
+  .k-lvls button { height: 30px; }
+}
+/* telefon naležato: šachovnice vlevo, svitek a ovládání vpravo */
+@media (max-height: 559px) and (min-width: 600px) {
+  :root { --bs: calc(100vh - 76px); --bs: calc(100dvh - 76px); }
+  .v-kampani .top { padding-block: 4px; }
+  .game.kampan { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 34px minmax(0, 1fr) auto; grid-template-areas: "board bar low" "board word word" "board ctl ctl"; }
+  .kampan .frame { align-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cnd .fl, .cnd.out .smk, .k-dark p, .k-word .now, .k-word .say, .k-word .done, .k-word .eve { animation: none !important; }
+  .k-dark { transition-duration: .01s; }
+}
+@media (max-width: 340px) { .kampan .k-ctl.fin .btn { font-size: 12px; gap: 4px; } }
