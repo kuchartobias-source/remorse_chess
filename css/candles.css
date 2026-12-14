@@ -49,7 +49,8 @@
 }
 @media (max-width: 900px), (max-height: 559px) { .lobby:not([data-step="home"]) .candles { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .cd-fl, .schism .rome, .schism .avignon { animation: none; }
+  .cdl .cd-fl, .schism .rome, .schism .avignon { animation: none !important; }
   .cdl.smoke::before { animation: none; }
   .cd-dark, .candles { transition: none; }
 }
+@media (max-width: 480px) { .cd-dark > p { padding: 34px 12px; font-size: 19px; } }

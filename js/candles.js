@@ -120,7 +120,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
   const untilTouched = () => new Promise((done) => {
     const go = (e) => {
       if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta)$/.test(e.key)) return;
-      e.preventDefault(); e.stopPropagation();
+      if (e.type === 'click') { e.preventDefault(); e.stopPropagation(); } // klávesy (F5, Tab…) fungují dál
       document.removeEventListener('click', go, true);
       document.removeEventListener('keydown', go, true);
       done();
