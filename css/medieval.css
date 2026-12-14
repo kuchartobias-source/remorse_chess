@@ -54,9 +54,7 @@
 .chronicle h3::before, .ledger h3::before { content: ''; width: 15px; height: 18px; flex: none; background: center / contain no-repeat; }
 .chronicle h3::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M7.5 .5 C5.6 3 5.3 4.4 5.3 5.4 A2.2 2.2 0 0 0 9.7 5.4 C9.7 4.2 8.6 3 7.5 .5Z' fill='%23f39a1e'/%3E%3Cpath d='M7.5 3.3 C6.8 4.4 6.7 5 6.7 5.5 A.8 .8 0 0 0 8.3 5.5 C8.3 4.9 7.9 4.3 7.5 3.3Z' fill='%23fff2a8'/%3E%3Cpath d='M7.5 6.9 V8.2' stroke='%232a1608' stroke-width='.6'/%3E%3Crect x='5' y='8' width='5' height='8' rx='.8' fill='%23f3e6c4' stroke='%237a5a2a' stroke-width='.5'/%3E%3Cpath d='M9.2 8.4 C9.6 9.8 9.4 10.6 9.6 11.6' stroke='%23e0cfa4' stroke-width='.7' fill='none'/%3E%3Cellipse cx='7.5' cy='16.6' rx='5' ry='1.2' fill='%238b5a14'/%3E%3C/svg%3E");
-  animation: candle 2.2s ease-in-out infinite alternate; transform-origin: 50% 100%;
 }
-@keyframes candle { 50% { filter: drop-shadow(0 0 3px rgba(255, 160, 40, .8)); } }
 .ledger h3::before {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 18'%3E%3Cpath d='M14 .6 C8 2 4.5 6.5 3.2 12.6 L4.4 13 C6 9.5 8 7.5 10.6 6.2 C9 6.1 8.2 6.4 7.3 6.9 C9 4.4 11 3.4 12.4 3 C11.4 2.8 10.6 3 9.9 3.3 C11.2 1.8 12.6 1.1 14 .6Z' fill='%23f3e6c4' stroke='%235e4527' stroke-width='.5'/%3E%3Cpath d='M13.4 1 L3.7 13' stroke='%235e4527' stroke-width='.5'/%3E%3Cpath d='M3.6 12.8 L2.4 16.6 L4.6 13.2Z' fill='%232e1d10'/%3E%3Ccircle cx='2.3' cy='17' r='.9' fill='%23a3201a'/%3E%3C/svg%3E");
 }
@@ -190,7 +188,7 @@ dialog.rules { border: 1px solid #7a5426; border-radius: 4px; box-shadow: inset 
   .panel.scroll { margin: 9px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .chronicle h3::before, .overlay.final .box::after { animation: none; }
+  .overlay.final .box::after { animation: none; }
 }
 
 /* ================= Vitráže a zdobené okraje ================= */

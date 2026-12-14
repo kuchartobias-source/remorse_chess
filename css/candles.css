@@ -8,8 +8,8 @@
 .cdl u { pointer-events: none; position: absolute; left: 50%; top: 0; width: 440%; aspect-ratio: 1; margin: -190% 0 0 -220%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255, 185, 90, .2), rgba(255, 165, 70, .06) 55%, transparent); transition: opacity .35s; }
 .cd-hit { position: absolute; left: 12%; right: 12%; top: -6px; height: 78px; max-height: 70%; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
-.cd-fl { transform-origin: 17px 17px; animation: cd-flick 1.9s ease-in-out infinite alternate; transition: opacity .15s; }
-.cdl:nth-child(2n) .cd-fl { animation-duration: 2.3s; animation-delay: -.7s; }
+.cdl .cd-fl { position: absolute; left: 0; top: 0; height: auto; transform-origin: 50% 85%; animation: cd-flick 1.9s steps(5) infinite alternate; transition: opacity .15s; } /* vlastní vrstva: plamen nepřekresluje celý svícen */
+.cdl:nth-child(2n) .cd-fl  { animation-duration: 2.3s; animation-delay: -.7s; }
 .cdl:nth-child(3n) .cd-fl { animation-duration: 1.6s; animation-delay: -1.2s; }
 @keyframes cd-flick { 0% { transform: scale(1, 1); } 35% { transform: scale(.94, 1.08) skewX(2deg); } 70% { transform: scale(1.04, .95) skewX(-2deg); } 100% { transform: scale(.97, 1.05); } }
 .cdl.out .cd-fl, .cdl.out u { opacity: 0; }
@@ -38,8 +38,8 @@
 .hero h1.schism { background: none !important; filter: none; cursor: pointer; }
 .schism .both { position: relative; display: inline-block; }
 .schism .rome, .schism .avignon { display: inline-block; -webkit-background-clip: text !important; background-clip: text !important; color: transparent; }
-.schism .rome { background: linear-gradient(180deg, #fffaf0, #cdb994); clip-path: polygon(0 -20%, 55.8% -20%, 53.8% 25%, 56.2% 45%, 53.8% 70%, 55.8% 120%, 0 120%); transform: translate(-9px, 2px) rotate(-2.5deg); animation: cd-rome .7s cubic-bezier(.3, 1.5, .5, 1) backwards; }
-.schism .avignon { position: absolute; left: 0; top: 0; width: 100%; background: linear-gradient(180deg, #a12a33, #4e0d16); clip-path: polygon(55.8% -20%, 103% -20%, 103% 120%, 55.8% 120%, 53.8% 70%, 56.2% 45%, 53.8% 25%); transform: translate(9px, 5px) rotate(3deg); animation: cd-avig .7s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.schism .rome { background: linear-gradient(180deg, #fffaf0, #cdb994); clip-path: polygon(0 -20%, 55% -20%, 53% 25%, 55.4% 45%, 53% 70%, 55% 120%, 0 120%); transform: translate(-9px, 2px) rotate(-2.5deg); animation: cd-rome .7s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.schism .avignon { position: absolute; left: 0; top: 0; width: 100%; background: linear-gradient(180deg, #a12a33, #4e0d16); clip-path: polygon(55% -20%, 103% -20%, 103% 120%, 55% 120%, 53% 70%, 55.4% 45%, 53% 25%); transform: translate(9px, 5px) rotate(3deg); animation: cd-avig .7s cubic-bezier(.3, 1.5, .5, 1) backwards; }
 @keyframes cd-rome { from { transform: none; } }
 @keyframes cd-avig { from { transform: none; } }
 

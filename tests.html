@@ -419,8 +419,8 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 
 // ---------- Kampaň: každá úloha jde dohrát vzorovým řešením a pasti nevyhrávají ----------
 {
-  const C = await import('./js/tutorial-core.js?v=56');
-  const { LEVELS } = await import('./js/tutorial-levels.js?v=56');
+  const C = await import('./js/tutorial-core.js?v=57');
+  const { LEVELS } = await import('./js/tutorial-levels.js?v=57');
   for (const lv of LEVELS) t(`Kampaň: ${lv.id}`, () => {
     const L = new C.Lesson(lv);
     for (const a of lv.line) {
@@ -435,7 +435,7 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 }
 
 // ---------- Úvod: zvon, kniha, svíce ----------
-const { rite } = await import('./js/candles.js?v=56');
+const { rite } = await import('./js/candles.js?v=57');
 t('Klatba má pevné pořadí a časový limit', () => {
   const run = (...w) => { const c = rite(); return w.map(c).indexOf(true); };
   eq(run('zvon', 'kniha', 'svice'), 2, 'správné pořadí');

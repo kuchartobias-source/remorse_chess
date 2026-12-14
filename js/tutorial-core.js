@@ -10,7 +10,7 @@
 //   crusade, abjuratio   zapnou Křížovou výpravu / Abjuratio (jinak vypnuto, protože strany nejsou úplné)
 //   last(s, m)  volitelný rychlý filtr: může tah m splnit cíl? (zrychluje řešič v posledním tahu)
 //   atLeast(s)  volitelný odhad zdola: kolik tahů je na cíl nejméně potřeba (zrychluje řešič)
-import * as E from './engine.js?v=56';
+import * as E from './engine.js?v=57';
 
 let seq = 1000; // id figurek jsou pro každé sestavení nová, deska si je nesplete s minulou úlohou
 

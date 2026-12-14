@@ -16,7 +16,7 @@ export function rite(limit = 90000, now = Date.now) {
   };
 }
 
-const FLAME = '<g class="cd-fl"><path d="M17 3C13.6 8.4 12.8 11 12.8 13.2A4.2 4.2 0 0 0 21.2 13.2C21.2 10.8 19.7 7.8 17 3Z" fill="#ef8f1c"/><path d="M17 8C15.5 10.7 15.2 12 15.2 13.4A1.8 1.8 0 0 0 18.8 13.4C18.8 11.9 18.2 10.2 17 8Z" fill="#fff0a6"/></g>';
+const FLAME = '<svg class="cd-fl" viewBox="0 0 34 20"><path d="M17 3C13.6 8.4 12.8 11 12.8 13.2A4.2 4.2 0 0 0 21.2 13.2C21.2 10.8 19.7 7.8 17 3Z" fill="#ef8f1c"/><path d="M17 8C15.5 10.7 15.2 12 15.2 13.4A1.8 1.8 0 0 0 18.8 13.4C18.8 11.9 18.2 10.2 17 8Z" fill="#fff0a6"/></svg>';
 const WICK = '<path d="M17 20.500V15.500" stroke="#2a1608" stroke-width="1.300"/>';
 
 // h = výška svícnu bez svíčky; kreslí se v jednotkách, velikost určí měřítko
@@ -29,7 +29,7 @@ function stick(h) {
    <path d="M7 57.500H27L24.500 61.500H9.500Z" fill="#e3bb5c"/><path d="M15.400 61.500H18.600V${y(13)}H15.400Z" fill="#c9983c"/>
    <ellipse cx="17" cy="${62 + h * 0.18}" rx="5" ry="3.600" fill="#e3bb5c"/><ellipse cx="17" cy="${62 + h * 0.5}" rx="4" ry="2.800" fill="#e3bb5c"/>
    <path d="M15.400 ${y(14)}L7 ${y(4)}H27L18.600 ${y(14)}Z" fill="#c9983c"/><path d="M4.500 ${y(4)}H29.500V${y(0.6)}H4.500Z" fill="#e3bb5c"/>
-  </g>${FLAME}</svg>`;
+  </g></svg>${FLAME}`;
 }
 
 // Paškál: tlustá velikonoční svíce s křížem a pěti zrny kadidla, stojí u stolce na zemi
@@ -40,7 +40,7 @@ const paschal = () => `<svg viewBox="0 0 34 ${PASCHAL}">${WICK}
   <path d="M15.700 52H18.300V62H23V64.600H18.300V84H15.700V64.600H11V62H15.700Z" fill="#a3201a"/>
   <g fill="#e3bb5c" stroke="#3a2208" stroke-width=".4"><circle cx="17" cy="54" r="1.200"/><circle cx="17" cy="63.300" r="1.200"/><circle cx="17" cy="80" r="1.200"/><circle cx="12.600" cy="63.300" r="1.200"/><circle cx="21.400" cy="63.300" r="1.200"/></g>
   <path d="M9 96H25M9 99H25" stroke="#a3201a" stroke-width="1.100"/>
-  <g stroke="#3a2208" stroke-width=".9" stroke-linejoin="round"><path d="M5.500 130H28.500L26 136H8Z" fill="#e3bb5c"/><path d="M12 136H22L24 143H10Z" fill="#c9983c"/><path d="M4 143H30V149H4Z" fill="#e3bb5c"/></g>${FLAME}</svg>`;
+  <g stroke="#3a2208" stroke-width=".9" stroke-linejoin="round"><path d="M5.500 130H28.500L26 136H8Z" fill="#e3bb5c"/><path d="M12 136H22L24 143H10Z" fill="#c9983c"/><path d="M4 143H30V149H4Z" fill="#e3bb5c"/></g></svg>${FLAME}`;
 
 // Výšky svícnů zleva doprava, v jednotkách obrázku stolce vysokého 406; ke stolci stoupají
 const ROW = [70, 95, 120, 120, 95, 70];
@@ -50,7 +50,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
   if (!document.querySelector('link[href*="candles.css"]')) {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = new URL('../css/candles.css?v=56', import.meta.url).href;
+    l.href = new URL('../css/candles.css?v=57', import.meta.url).href;
     document.head.appendChild(l);
   }
   const layer = document.createElement('div');
@@ -96,7 +96,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
   };
   const ro = new ResizeObserver(place);
   ro.observe(throne); ro.observe(hero); ro.observe(lobby);
-  if (document.fonts) document.fonts.ready.then(place); // šířka nápisů Kodex a Kronika závisí na písmu
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', place); // šířka nápisů Kodex a Kronika závisí na písmu
   new MutationObserver(() => requestAnimationFrame(place)).observe(lobby, { attributes: true, attributeFilter: ['data-step'] });
   place();
 
