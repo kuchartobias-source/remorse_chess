@@ -209,6 +209,8 @@ function showLobby() {
   setupHistory();
   setupContinue();
   setupLearn();
+  const kamp = store.get(KEY + 'kampan') || {};
+  import('./candles.js?v=56').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || 37) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
 }
 
 // Rozehrané partie, ve kterých lze pokračovat (z historie v tomto prohlížeči)

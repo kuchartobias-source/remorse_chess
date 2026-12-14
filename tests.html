@@ -434,6 +434,20 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
   });
 }
 
+// ---------- Úvod: zvon, kniha, svíce ----------
+const { rite } = await import('./js/candles.js?v=56');
+t('Klatba má pevné pořadí a časový limit', () => {
+  const run = (...w) => { const c = rite(); return w.map(c).indexOf(true); };
+  eq(run('zvon', 'kniha', 'svice'), 2, 'správné pořadí');
+  eq(run('kniha', 'zvon', 'svice'), -1, 'špatné pořadí');
+  eq(run('zvon', 'zvon', 'kniha', 'svice'), 3, 'dvojí zazvonění');
+  eq(run('zvon', 'svice', 'kniha', 'svice'), -1, 'svíce moc brzy');
+  eq(run('zvon', 'kniha', '', 'svice'), -1, 'cokoli mezi tím ruší');
+  eq(run('zvon', 'kniha', 'svice', 'svice'), 2, 'jednou a dost');
+  let now = 0; const c = rite(1000, () => now);
+  c('zvon'); now = 900; c('kniha'); now = 1100; eq(c('svice'), false, 'po limitu nic');
+});
+
 out.innerHTML += `\n${pass} prošlo, ${fail} selhalo`;
 document.title = fail ? 'FAIL ' + fail : 'OK ' + pass;
 </script>
