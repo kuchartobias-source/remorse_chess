@@ -9,13 +9,25 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 19C37.5 19 32.5 30 32.5 42c0 8 1 15 2.5 21h30c1.5-6 2.5-13 2.5-21C67.5 30 62.5 19 50 19z' fill='%23f1e6cc' stroke='%233a2817' stroke-width='3'/%3E%3Cpath d='M48 2h4v4.5h4.5v4H52V16h-4v-5.5h-4.5v-4H48z' fill='%23d6ab4c'/%3E%3Cpath d='M27 94c0-12 3-22 8-31h30c5 9 8 19 8 31z' fill='%23c3172f'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=56">
-  <link rel="stylesheet" href="css/fx.css?v=56">
-  <link rel="stylesheet" href="css/medieval.css?v=56">
-  <link rel="stylesheet" href="css/layout.css?v=56">
-  <link rel="stylesheet" href="css/scroll.css?v=56">
-  <link rel="stylesheet" href="css/frames.css?v=56">
+  <!-- písma se stahují, aniž by na ně stránka čekala -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"></noscript>
+  <link rel="stylesheet" href="css/style.css?v=57">
+  <link rel="stylesheet" href="css/fx.css?v=57">
+  <link rel="stylesheet" href="css/medieval.css?v=57">
+  <link rel="stylesheet" href="css/layout.css?v=57">
+  <link rel="stylesheet" href="css/scroll.css?v=57">
+  <link rel="stylesheet" href="css/frames.css?v=57">
+  <link rel="modulepreload" href="js/app.js?v=57">
+  <link rel="modulepreload" href="js/engine.js?v=57">
+  <link rel="modulepreload" href="js/pieces.js?v=57">
+  <link rel="modulepreload" href="js/fx.js?v=57">
+  <link rel="modulepreload" href="js/net.js?v=57">
+  <link rel="modulepreload" href="js/rules.js?v=57">
+  <link rel="modulepreload" href="js/sound.js?v=57">
+  <link rel="modulepreload" href="js/music.js?v=57">
+  <link rel="modulepreload" href="js/ai.js?v=57">
+  <link rel="modulepreload" href="js/narrate.js?v=57">
 </head>
 <body>
   <div class="banners" aria-hidden="true"><span class="flag w l1"></span><span class="flag b r1"></span><span class="flag b l2"></span><span class="flag w r2"></span></div>
@@ -206,6 +218,6 @@
     <span class="rroll top" aria-hidden="true"></span><span class="rroll bot" aria-hidden="true"></span>
   </dialog>
 
-  <script type="module" src="js/app.js?v=56"></script>
+  <script type="module" src="js/app.js?v=57"></script>
 </body>
 </html>

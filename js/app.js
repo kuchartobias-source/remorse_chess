@@ -1,15 +1,15 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=56';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=56';
-import { FX } from './fx.js?v=56';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=56';
-import { RULES_HTML } from './rules.js?v=56';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=56';
-import { MusicPlayer } from './music.js?v=56';
+import * as E from './engine.js?v=57';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=57';
+import { FX } from './fx.js?v=57';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=57';
+import { RULES_HTML } from './rules.js?v=57';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=57';
+import { MusicPlayer } from './music.js?v=57';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS } from './ai.js?v=56';
-import { narrate, NAME, PLAYER } from './narrate.js?v=56';
+import { LEVELS, loadModel } from './ai.js?v=57';
+import { narrate, NAME, PLAYER } from './narrate.js?v=57';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -105,6 +105,14 @@ function setupFlags() {
   });
 }
 
+// Síť stroje (1,4 MB) se stáhne do mezipaměti, zatímco hráč vybírá barvu a sílu
+let warmed = false;
+function warmNet() {
+  if (warmed) return;
+  warmed = true;
+  loadModel(new URL('../model/', import.meta.url).href).catch(() => { warmed = false; });
+}
+
 // ---------------- Lobby ----------------
 function showLobby() {
   $('lobby').hidden = false;
@@ -198,8 +206,9 @@ function showLobby() {
     }
   };
   new ResizeObserver(tw).observe(thr); tw();
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', tw); // písmo dorazí až po vykreslení
   $('btn-play').onclick = () => step('mode');
-  lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => step(b.dataset.go); });
+  lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => { if (b.dataset.go === 'ai') warmNet(); step(b.dataset.go); }; });
   $('lobby-back').onclick = () => step(lobby.dataset.step === 'mode' ? 'home' : 'mode');
   $('btn-ai').onclick = () => {
     const c = aiColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : aiColor;
@@ -1742,7 +1751,7 @@ class Game {
     const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=56', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=57', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1769,7 +1778,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=56').then(async (A) => {
+    return import('./ai.js?v=57').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
@@ -2103,8 +2112,9 @@ function setupSound() {
   document.addEventListener('touchend', wake, { passive: true });
   // hudba: nahrávky se stahují hned a zvuk se zkusí spustit už při načtení stránky (prohlížeč ho
   // případně pustí až po prvním kliknutí či klávese – do té doby je hudba připravená a čeká)
-  music.prefetch();
-  if (music.isOn()) { unlock(); music.autostart(); }
+  const begin = () => { music.prefetch(); if (music.isOn()) { unlock(); music.autostart(); } };
+  // několik MB nahrávek nesmí brzdit první vykreslení: začnou se stahovat, až je stránka načtená
+  if (document.readyState === 'complete') setTimeout(begin, 200); else addEventListener('load', () => setTimeout(begin, 200), { once: true });
 }
 
 function main() {
@@ -2141,7 +2151,7 @@ function main() {
     window.__game = g;
     g.startLocal();
   } else if (params.has('kampan')) {
-    import('./tutorial.js?v=56').then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }));
+    import('./tutorial.js?v=57').then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }));
   } else {
     showLobby();
   }
