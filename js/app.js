@@ -22,6 +22,7 @@ const SIDE = { w: 'bílé', b: 'černé' };
 const SIDE_HR = { w: 'Bílé', b: 'Černé' };
 const ACTION_RE = /^([a-h][1-8][a-h][1-8][qbn]?(>[a-h][1-8])?|@[a-h][1-8])$/;
 const KEY = 'sz2-';
+const CAMPAIGN = 39; // počet úloh kampaně (hlídá test)
 const inqWord = (n) => (n >= 1 && n <= 4 ? 'inkvizice' : 'inkvizic');
 const mini = (t, c) => `<span class="mini ${c}">${pieceSVG(t)}</span>`;
 const params = new URLSearchParams(location.hash.slice(1));
@@ -219,7 +220,7 @@ function showLobby() {
   setupContinue();
   setupLearn();
   const kamp = store.get(KEY + 'kampan') || {};
-  import('./candles.js?v=57').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || 37) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  import('./candles.js?v=57').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
 }
 
 // Rozehrané partie, ve kterých lze pokračovat (z historie v tomto prohlížeči)
@@ -249,7 +250,7 @@ function setupContinue() {
 
 // Výuka: v seznamu je vždy; vedle „Hrát“ jen dokud není co dohrát a hráč ji nedokončil ani hned napoprvé nepřeskočil
 function setupLearn() {
-  const s = store.get(KEY + 'kampan') || {}, n = (s.done || []).length, all = s.all || 37, whole = n >= all;
+  const s = store.get(KEY + 'kampan') || {}, n = (s.done || []).length, all = s.all || CAMPAIGN, whole = n >= all;
   const go = () => { location.hash = 'kampan'; };
   const tile = $('btn-learn'), card = $('learn-card');
   if (n) $('learn-s').textContent = whole ? 'všech sedm dní splněno' : `splněno ${n} z ${all} úloh`;
