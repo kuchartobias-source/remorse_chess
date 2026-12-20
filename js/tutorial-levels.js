@@ -377,7 +377,7 @@ export const LEVELS = [
     id: 'ktera', day: 5, title: 'Která Hranice?', rule: 'u dvou Hranic si hráč vybere, kterou rozpálí',
     w: 'Qf4* Rf8 Re6 Ng6', b: 'Kh8 Pa5', foe: 'defend', moves: 2, abjuratio: true, won: exstirpatio, last: onPope, need: ['inqDone', 'heat', 'monitum', 'burn'],
     trap: ['f4f7>e6'], line: ['f4f7>f8', 'f7g8'],
-    say: [{ t: 'Když Inkvizitor se zajatcem skončí vedle dvou Hranic, vybereš si, která z nich se rozpálí.', at: ['f4', 'f8', 'e6'] }],
+    say: [{ t: 'Když Inkvizitor se zajatcem skončí vedle dvou Hranic, klepneš na tu, která se rozpálí.', at: ['f4', 'f8', 'e6'] }],
     task: 'Upal černého Papeže.',
     hint: 'Která Hranice by se Žárem 2 dosáhla až do rohu?',
     dead: popeDead,

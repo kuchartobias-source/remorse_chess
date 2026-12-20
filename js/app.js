@@ -975,6 +975,7 @@ class Game {
       const cmd = { ArrowLeft: 'prev', ArrowRight: 'next', Home: 'first', End: 'last', Escape: 'last' }[e.key];
       if (!cmd || document.querySelector('dialog[open]')) return;
       e.preventDefault();
+      if (this.heatPick && e.key === 'Escape') { this.closeOverlay(); this.endHeat(); return; }
       if (this.autoTimer && cmd !== 'next') this.stopAuto();
       this.navigate(cmd);
     });
@@ -1492,25 +1493,30 @@ class Game {
     });
   }
 
-  // dokončení Inkvizice vedle dvou Hranic: hráč vybere, kterou rozpálí
+  // dokončení Inkvizice vedle dvou Hranic: jako u Konkláve hráč klepne přímo na Hranici, kterou rozpálí
   askHeat(ms) {
-    const opts = ms.map((m) => {
-      const r = this.state.board[m.heatRook];
-      const lv = E.rookHeat(r);
-      return `<button type="button" data-h="${m.heatRook}">${mini('R', r.c)}<small>Hranice ${E.sqName(m.heatRook)}<br>Žár ${lv} → ${lv + 1}</small></button>`;
-    }).join('');
-    this.view.mark({ choice: new Set(ms.map((m) => m.heatRook)) });
-    this.openOverlay(`<div class="box"><h2>Dokončení Inkvizice</h2><p>Inkvizitor stojí u dvou Hranic. Kterou rozpálíš?</p>`
-      + `<div class="promo-opts">${opts}</div><div class="row" style="margin-top:12px"><button class="btn small ghost" data-x>Zpět</button></div></div>`, (ov) => {
-      ov.querySelectorAll('[data-h]').forEach((b) => {
-        b.onclick = () => {
-          this.closeOverlay();
-          const m = ms.find((x) => x.heatRook === +b.dataset.h);
-          if (m) this.act(E.moveToString(m));
-        };
-      });
-      ov.querySelector('[data-x]').onclick = () => { this.closeOverlay(); this.renderMarks(); };
+    const m0 = ms[0], p = this.state.board[m0.from], el = p && this.view.els.get(p.id);
+    this.clearSel();
+    this.heatPick = { ms, el };
+    if (el) { // Inkvizitor zatím stojí na cílovém poli, tah se dokončí až volbou
+      const c = this.view.el.getBoundingClientRect().width / 8, { x, y } = this.view.posOf(m0.to);
+      el.style.transform = `translate(${x * c}px, ${y * c}px)`;
+    }
+    this.view.mark({ choice: new Set(ms.map((m) => m.heatRook)), sel: new Set([m0.to]) });
+    this.openOverlay('<div class="box"><h2>Dokončení Inkvizice</h2><p>Inkvizitor stojí u dvou Hranic. Klepni na tu, kterou rozpálíš.</p>'
+      + '<div class="row"><button class="btn primary" data-close>Vybrat na šachovnici</button></div></div>', (ov) => {
+      ov.querySelector('[data-close]').onclick = () => this.closeOverlay();
     });
+  }
+
+  // klepnutí mimo Hranice volbu zruší; vrací vybraný tah, nebo null
+  endHeat(sq = -1) {
+    const h = this.heatPick;
+    if (!h) return null;
+    this.heatPick = null;
+    if (h.el) h.el.style.transform = '';
+    this.renderMarks();
+    return h.ms.find((m) => m.heatRook === sq) || null;
   }
 
   askPromo(ms) {
@@ -1660,6 +1666,12 @@ class Game {
     if (sq < 0) return;
     if (this.viewPly != null) {
       if (!this.replay) toast('Prohlížíš starší pozici – Esc nebo → tě vrátí do hry.');
+      return;
+    }
+    if (this.heatPick) {
+      const m = this.endHeat(sq);
+      if (m) this.act(E.moveToString(m));
+      else toast('Inkvizitor se vrátil. Vyber ho znovu, dojdi s ním a klepni na Hranici.');
       return;
     }
     if (this.state.conclave && this.canAct()) {

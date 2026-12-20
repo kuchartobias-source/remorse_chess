@@ -204,7 +204,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       document.addEventListener('keydown', (e) => {
         if (e.altKey || e.metaKey || document.querySelector('dialog[open]') || (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName))) return;
         const k = e.key;
-        if (k === 'Escape') { if (days.classList.contains('open')) this.openDays(false); else if (this.overlayEl) this.closeOverlay(); else this.deselect(); return; }
+        if (k === 'Escape') { if (this.heatPick) { this.closeOverlay(); this.endHeat(); } else if (days.classList.contains('open')) this.openDays(false); else if (this.overlayEl) this.closeOverlay(); else this.deselect(); return; }
         if (k === 'Enter' || k === ' ') {
           if (e.target && e.target.tagName === 'BUTTON') return;
           e.preventDefault();
@@ -402,7 +402,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         if (p && (!same || last)) this.beam = { state: this.state, at: [b.from], t: `Táhni ${WITH[p.t]} z ${E.sqName(b.from)}.` };
         else {
           const promo = p && p.t === 'P' && /[qbn]$/.test(b.a) ? ` Ať se z něj stane ${NAME[b.a.slice(-1).toUpperCase()]}.` : '';
-          const heat = b.a.includes('>') ? ` Rozpal Hranici na ${b.a.split('>')[1]}.` : '';
+          const heat = b.a.includes('>') ? ` Pak klepni na Hranici na ${b.a.split('>')[1]}.` : '';
           this.beam = { state: this.state, last: true, at: [b.to], t: `${p ? `Táhni s ${p.t === 'R' ? 'ní' : 'ním'} na ${E.sqName(b.to)}` : `Zvol Kardinála na ${E.sqName(b.to)}`}.${promo}${heat}` };
         }
         this.news = true;
