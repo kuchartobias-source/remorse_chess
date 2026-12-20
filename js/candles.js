@@ -58,7 +58,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
   layer.setAttribute('aria-hidden', 'true');
   const defs = ROW.map((h) => ({ H: h + 62, svg: stick(h) }));
   if (seventh) defs.push({ H: PASCHAL, svg: paschal(), holy: true });
-  layer.innerHTML = defs.map((c) => `<div class="cdl${c.holy ? ' holy' : ''}"><u></u>${c.svg}<i class="cd-hit"></i></div>`).join('');
+  layer.innerHTML = defs.map((c) => `<div class="cdl${c.holy ? ' holy' : ''}"><u></u>${c.svg}<b class="cd-smk"></b><i class="cd-hit"></i></div>`).join('');
   lobby.appendChild(layer);
   const els = [...layer.children], six = els.slice(0, 6), dark = document.createElement('div');
   dark.className = 'cd-dark';
@@ -102,8 +102,8 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
 
   // ---------- zhasnout a rozsvítit ----------
   const isOut = (e) => e.classList.contains('out');
-  const snuff = (e) => { e.classList.add('out', 'smoke'); setTimeout(() => e.classList.remove('smoke'), 2400); };
-  const light = (e) => e.classList.remove('out', 'smoke');
+  const snuff = (e) => { e.classList.add('out', 'fume'); setTimeout(() => e.classList.remove('fume'), 2400); };
+  const light = (e) => e.classList.remove('out', 'fume');
   const cast = rite();
   let busy = false;
 
