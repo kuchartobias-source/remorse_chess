@@ -1643,7 +1643,10 @@ class Game {
     b.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
-  clearSel() { this.sel = -1; this.selMoves = []; this.selMode = 'play'; }
+  clearSel() {
+    if (this.heatPick) { const h = this.heatPick; this.heatPick = null; if (h.el) h.el.style.transform = ''; } // rozdělaná volba Hranice propadne
+    this.sel = -1; this.selMoves = []; this.selMode = 'play';
+  }
 
   select(sq) {
     if (this.sel !== sq) sfx.select();

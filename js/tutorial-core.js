@@ -2,10 +2,11 @@
 //
 // Úloha (level):
 //   w, b      figurky: 'Nc3 Bf4* Rb2:2'  (* = Pokání, u Inkvizitora žeton; :2 = Žár Hranice)
-//   foe       'still' (černí stojí) | 'guard' (zabijí každého, na koho dosáhnou, jinak stojí) | 'defend' (nejlepší obrana)
+//   foe       černý po každém tahu hráče táhne a brání se, jak nejlépe umí; 'guard' = kdo může zabít, ten zabije
 //   moves     kolik tahů hráč má (svíčky)
 //   won(s, ev)   splněno? (stav po tahu a události právě provedené akce); lost(s, ev) = nenávratně ztraceno
 //   conclave  pole Kardinálů, mezi kterými hráč na začátku volí nového Papeže; ep = pole, na kterém jde hned svést
+//   intro     tah černého, kterým úloha začíná (hráč ho uvidí; např. dvojkrok před Svedením)
 //   when      'move' (cíl se posuzuje hned po tahu hráče) | 'reply' (až po odpovědi soupeře – obranné úlohy)
 //   crusade, abjuratio   zapnou Křížovou výpravu / Abjuratio (jinak vypnuto, protože strany nejsou úplné)
 //   last(s, m)  volitelný rychlý filtr: může tah m splnit cíl? (zrychluje řešič v posledním tahu)
@@ -14,9 +15,16 @@ import * as E from './engine.js?v=57';
 
 let seq = 1000; // id figurek jsou pro každé sestavení nová, deska si je nesplete s minulou úlohou
 
-const TOKEN = /^([PNCBRQK])([a-h][1-8])(\*?)(?::([12]))?$/;
+const TOKEN = /^([PNCBRQK])([a-h][1-8])(\*?)(?::([12]))?(!?)$/; // * kaje se, :2 Žár, ! jen jde kolem (táhne jen on)
 
+// Pozice, ve které je hráč poprvé na tahu (po případném úvodním tahu černého)
 export function build(lv) {
+  const s = before(lv);
+  return lv.intro ? E.applyAction(s, lv.intro).state : s;
+}
+
+// Pozice před úvodním tahem černého (bez něj totéž co build)
+export function before(lv) {
   const s = E.initialState();
   s.board = Array(64).fill(null);
   for (const [txt, c] of [[lv.w, 'w'], [lv.b, 'b']]) {
@@ -27,14 +35,15 @@ export function build(lv) {
       if (s.board[sq]) throw new Error('Dvě figurky na poli ' + m[2]);
       const p = { id: ++seq, t: m[1], c, pen: !!m[3] };
       if (p.t === 'R') p.heat = +(m[4] || 1);
+      if (m[5]) p.walk = true;
       s.board[sq] = p;
     }
   }
-  s.turn = lv.side || 'w';
+  s.turn = lv.intro ? E.other(lv.side || 'w') : lv.side || 'w';
   s.crusade = { w: /w/.test(lv.crusaded || ''), b: /b/.test(lv.crusaded || '') };
   s.opts = { noCrusade: !lv.crusade, noAbjuratio: !lv.abjuratio };
   if (lv.ep) s.ep = E.sqIndex(lv.ep);
-  if (lv.conclave) s.conclave = { color: s.turn, options: lv.conclave.map(E.sqIndex) };
+  if (lv.conclave) s.conclave = { color: lv.side || 'w', options: lv.conclave.map(E.sqIndex) };
   return s;
 }
 
@@ -80,11 +89,14 @@ export function play(s, act) {
 // Co může udělat soupeř. Vždy aspoň jedna položka (PASS = stojí).
 export function foeActions(lv, s) {
   if (s.conclave) return movesOf(s);
-  const all = movesOf(s);
-  let out = all;
-  if (lv.foe === 'still' || !lv.foe) out = [];
-  else if (lv.foe === 'guard') out = all.filter((x) => x.m.kind);
-  return out.length ? out : [PASS];
+  let all = movesOf(s);
+  if (lv.foe === 'guard') { const kill = all.filter((x) => x.m.kind); if (kill.length) return kill; } // kdo může zabít, zabije
+  if (s.board.some((p) => p && p.walk)) all = all.filter((x) => s.board[x.m.from].walk); // jinak táhne jen poutník na cestě
+  if (lv.foe === 'still') { // poutníci jdou po jednom poli vpřed a krev neprolévají; kdo nemůže, nehne se
+    const calm = all.filter((x) => !x.m.kind), step = calm.filter((x) => s.board[x.m.from].t === 'P' && Math.abs(x.m.to - x.m.from) === 8);
+    all = step.length ? step : calm.length ? calm : all;
+  }
+  return all.length ? all : [PASS]; // stát smí jen ten, kdo nemá jediný tah
 }
 
 const LIMIT_NODES = 4e5; // strop jednoho dotazu; nejtěžší úloha potřebuje řádově tisíce
@@ -287,7 +299,13 @@ export class Lesson {
   }
 
   start() {
-    this.state = build(this.lv);
+    const pre = before(this.lv);
+    this.intro = null; // úvodní tah černého: hráč ho uvidí, ale vrátit ho nejde
+    if (this.lv.intro) {
+      const r = E.applyAction(pre, this.lv.intro);
+      this.intro = { pre, a: this.lv.intro, events: r.events };
+      this.state = r.state;
+    } else this.state = pre;
     this.left = this.lv.moves;
     this.status = 'play';  // play | won | dead
     this.cause = null;     // proč je konec: time (došly tahy) | stuck (cíl už nejde splnit) | lost | result

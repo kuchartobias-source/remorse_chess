@@ -2,7 +2,7 @@
 // Logika úloh je v tutorial-core.js, texty a pozice v tutorial-levels.js; tady je jen to, co je vidět.
 import * as E from './engine.js?v=57';
 import { Lesson } from './tutorial-core.js?v=57';
-import { DAYS, LEVELS, MOVES, FOE, PRAISE, whyText, deadText } from './tutorial-levels.js?v=57';
+import { DAYS, LEVELS, MOVES, FOE, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=57';
 import { narrate, NAME, cap1 } from './narrate.js?v=57';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -254,6 +254,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       delete save.skipped;
       persist();
       this.openDays(false);
+      if (before !== lv.day && !quiet) this.dawnUntil = performance.now() + 2300;
       this.restart(true);
       this.measure();
       this.renderStory();
@@ -278,6 +279,20 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       this.view.flush();
       if (whole) this.view.fx.clear();
       this.show();
+      const L = this.L, t = this.tick;
+      if (whole && L.intro && !L.past.length) { // nejdřív pozice před tahem černého, pak se ten tah odehraje
+        this.state = L.intro.pre;
+        this.hist = [];
+        this.refresh();
+        const wait = Math.max(1300, (this.dawnUntil || 0) - performance.now() + 600);
+        setTimeout(() => {
+          if (t !== this.tick) return;
+          this.told = tell(L.intro.events);
+          this.news = true;
+          this.show(L.intro.events);
+          this.aim();
+        }, wait);
+      }
       this.aim();
     }
 
@@ -362,6 +377,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
 
     dawn(day) {
       const d = DAYS[day - 1];
+      this.dawnUntil = performance.now() + 2300;
       this.view.fx.proclaim({ title: `${cap1(d.eve)}`, sub: d.motto, cls: 'k-dawn', icon: `<b>${ROMAN[day]}</b>`, ms: 2300 });
     }
 
@@ -481,7 +497,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         now.className = 'now ' + (n ? n.cls : '');
       }
       put($('k-task'), lv.task);
-      put($('k-habit'), lv.habit || FOE[lv.foe] || '');
+      put($('k-habit'), habitOf(lv));
       const pages = lines.length + (n ? 1 : 0);
       put($('k-dots'), st === 'play' && this.mode === 'one' && pages > 1
         ? Array.from({ length: pages }, (x, i) => `<i${(news ? i === lines.length : i === this.page) ? ' class="on"' : ''}></i>`).join('') + '<b>❯</b>' : '');
@@ -495,7 +511,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       word.dataset.fit = 'all';
       word.classList.remove('news');
       put($('k-task'), lv.task);
-      put($('k-habit'), lv.habit || FOE[lv.foe] || '');
+      put($('k-habit'), habitOf(lv));
       put(god, lv.say.map((x) => `<p class="say">${x.t}</p>`).join(''));
       put(now, `<p>${'Černý Papež stojí v dosahu '.repeat(5)}</p>`);
       this.mode = over() ? 'one' : 'all';
@@ -547,7 +563,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       if (low._lv !== lv.id) {
         low._lv = lv.id;
         low._html = null;
-        put(low, `<span class="k-cnds" role="img">${CANDLE.repeat(lv.moves)}</span><span class="k-habit2">${lv.habit || FOE[lv.foe] || ''}</span>`);
+        put(low, `<span class="k-cnds" role="img">${CANDLE.repeat(lv.moves)}</span><span class="k-habit2">${habitOf(lv)}</span>`);
       }
       const box = low.firstChild;
       box.setAttribute('aria-label', `Zbývá tahů: ${L.left}`);
