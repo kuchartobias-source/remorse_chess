@@ -294,7 +294,7 @@ export const LEVELS = [
     w: 'Pe5* Pc5', b: 'Pd7 Pb7', intro: 'd7d5', foe: 'still', moves: 2, won: noBlack, atLeast: blacks, need: ['ep', 'penance'],
     trap: ['c5d6'], line: ['e5d6', 'c5b6'],
     say: [
-      { t: 'Černý Poutník právě skočil z d7 na d5 a přeskočil pole d6, na které dosáhneš. Teď, a jen teď, ho můžeš svést z cesty.', at: ['d5'] },
+      { t: 'Černý Poutník skočí z d7 rovnou na d5 a přeskočí pole d6, na které dosáhneš. Hned potom, a jen tehdy, ho můžeš svést z cesty.', at: ['d5'] },
       { t: 'Svůdce se postaví na přeskočené pole a Poutník zmizí. Není to krev, proto to smí i ten, kdo se kaje.' },
     ],
     task: 'Zbav se obou černých Poutníků.',
@@ -525,7 +525,7 @@ export const MOVES = {
 
 // Zvyky soupeře
 export const FOE = {
-  still: 'Po každém tvém tahu táhne černý: Poutník o pole vpřed, kdo může. Krev neprolévá.',
+  still: 'Po tvém tahu sestoupí o pole jeden černý Poutník. Krev neprolévá.',
   guard: 'Černí zabijí, na koho dosáhnou. Jinak táhnou, jak nejlépe umí.',
   defend: 'Po tobě táhnou černí a brání se, jak nejlépe umí.',
 };
@@ -533,11 +533,12 @@ export const FOE = {
 // Jak se černý chová v dané úloze (poutník se značkou ! jen jde kolem)
 export function habitOf(lv) {
   if (lv.habit) return lv.habit;
+  if (!(lv.b || '').trim()) return ''; // černí tu nejsou
   const w = (lv.b || '').split(/\s+/).find((t) => t.endsWith('!'));
   if (!w) return FOE[lv.foe] || '';
   const sq = w.slice(1, 3);
-  return lv.foe === 'guard' ? `Černí zabijí, na koho dosáhnou. Jinak jen sestoupí o pole Poutník z ${sq}.`
-    : `Po každém tvém tahu sestoupí o pole černý Poutník z ${sq}. Ostatní černí stojí.`;
+  return lv.foe === 'guard' ? `Černí zabijí, na koho dosáhnou. Jinak táhne jen bledý Poutník z ${sq}, který se nepočítá.`
+    : `Táhne jen bledý Poutník z ${sq}, který jde kolem a nepočítá se.`;
 }
 
 // Proč zrovna tohle braní nejde (null = figurka tam prostě nedosáhne). `day` = co už bylo vysvětleno.
@@ -571,7 +572,7 @@ export function deadText(L) {
     const sq = E.sqName(d.sq), who = `${E.NAMES[p.t]} na ${sq}`;
     const ears = s.board.some((q, i) => q && i !== d.sq && q.c === p.c && (E.CONFESSORS[p.t] || []).includes(q.t));
     if (d.why === 'token') return { t: `${who} má pořád žeton a nesmí nikoho vzít. Bez žetonu by to ještě šlo.`, at: [sq] };
-    if (d.why === 'target') return { t: `Na ostatní svíčky ještě stačí, ale na černého ${ACC[p.t]} na ${sq} už ne.`, at: [sq] };
+    if (d.why === 'target') return { t: `Ostatní ještě stihneš, ale na černého ${ACC[p.t]} na ${sq} už svíčky nezbydou.`, at: [sq] };
     return { t: ears ? `${who} se kaje a ke zpovědi se včas nedostane. Kdyby byl čistý, ještě by to šlo.` : `${who} se kaje a zabít nesmí. Kdyby byl čistý, ještě by to šlo.`, at: [sq] };
   }
   if (d && d.why === 'many') return { t: 'Černých zbývá víc než svíček.' };

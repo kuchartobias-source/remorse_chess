@@ -327,7 +327,9 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       soon(40, () => {
         const r = L.foe();
         if (L.status !== 'play') this.settled = false; // výsledek už je znám, ale ohlásí se, až tah soupeře doběhne
-        const reply = () => { this.told = this.told.concat(tell(r.events)); this.after(r.events); };
+        const mover = r.a.length >= 4 && L.state.board[E.sqIndex(r.a.slice(2, 4))];
+        const quiet = mover && mover.walk && !r.events.some((e) => e.type === 'capture'); // krok kolemjdoucího se nehlásí
+        const reply = () => { if (!quiet) this.told = this.told.concat(tell(r.events)); this.after(r.events); };
         if (r.a === '-') reply(); else soon(Math.max(450, this.view.busyMs() + 250), reply);
       });
     }
@@ -598,6 +600,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
     renderFate() {
       const frame = $('board').parentNode;
       let el = frame.querySelector('.k-fate');
+      this.state.board.forEach((p) => { const e = p && this.view.els.get(p.id); if (e) e.classList.toggle('k-walk', !!p.walk); }); // kolemjdoucí Poutník
       if (this.state_() !== 'dead' || !this.fate) { if (el) el.remove(); return; }
       if (!el) {
         el = document.createElement('div');
@@ -608,7 +611,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       }
       const rows = (lo, hi) => this.state.board.filter((p, i) => p && (i >> 3) >= lo && (i >> 3) <= hi).length;
       const topRanks = this.view.orient === 'w' ? rows(6, 7) : rows(0, 1), lowRanks = this.view.orient === 'w' ? rows(0, 1) : rows(6, 7);
-      el.classList.toggle('top', topRanks < lowRanks);
+      el.classList.toggle('k-up', topRanks < lowRanks); // ne „top“: to je lišta kampaně
       const t = this.fate.t, head = t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> ';
       put(el, `<p>${head}${t}</p><div class="row">${this.L.canUndo ? btn('undo', 'Vrátit tah', 'Zpět', 'primary') : ''}${btn('reset', 'Znovu', 'Znovu')}</div>`);
     }

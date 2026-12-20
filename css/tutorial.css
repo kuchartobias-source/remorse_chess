@@ -297,7 +297,9 @@
   font-size: clamp(13px, 1.6vw, 16px); line-height: 1.35; text-align: center;
   animation: k-fate-in .35s ease-out both;
 }
-.frame > .k-fate.top { bottom: auto; top: 3.5%; }
+.frame > .k-fate.k-up { bottom: auto; top: 3.5%; }
+/* kolemjdoucí Poutník: jen prochází, do úlohy nepatří */
+.piece.k-walk { opacity: .55; filter: grayscale(.5); }
 .frame > .k-fate p { margin: 0; flex: 1 1 220px; }
 .frame > .k-fate b { color: #7a1b14; }
 .frame > .k-fate .row { display: flex; gap: 8px; }
