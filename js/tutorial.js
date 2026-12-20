@@ -470,7 +470,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
     // ---------- svitek ----------
     // Co se právě stalo, podle důležitosti: slepá ulička → proč to nejde → paprsek rady → vybraná figurka → poslední tah
     latest() {
-      if (this.state_() === 'dead') return { cls: 'dead', html: `<p>${this.fate.t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> '}${this.fate.t}</p>` };
+      if (this.state_() === 'dead') return { cls: 'dead', html: `<p>${this.fate.t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> '}<span class="k-why">${this.fate.t}</span></p>` }; // na telefonu je důvod jen na šachovnici
       if (this.why) return { cls: 'why', html: `<p>${this.why.t}</p>` };
       if (this.sel >= 0 && this.state.board[this.sel]) return { cls: 'tip', html: `<p>${this.pieceTip(this.state.board[this.sel])}</p>` };
       if (this.beam) return { cls: 'ray', html: `<p>${this.beam.t}</p>` };

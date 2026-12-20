@@ -226,7 +226,7 @@ export const LEVELS = [
     w: 'Ke7 Bf5', b: 'Qe3 Rf6 Bd3', foe: 'guard', moves: 1, when: 'reply', need: [], won: safeTurn, lost: whiteFell,
     trap: ['f5e6', 'e7d8', 'e7d7'], line: ['f5e4'],
     say: [
-      { t: 'Tvůj Papež stojí v dosahu černé Hranice. Samotný oheň ho nezabije. Upálen bude, jen když ho tam některá černá figurka sebere, a Poutník to být nesmí.', at: ['e7', 'f6'] },
+      { t: 'Tvůj Papež stojí v dosahu černé Hranice. Sám oheň ho nezabije. Upálen bude, až ho tam sebere černá figurka, která není Poutník.', at: ['e7', 'f6'] },
       { t: 'A právě teď ho může sebrat Inkvizitor z e3. Ten chodí rovně i šikmo, jak daleko chce.', at: ['e3'] },
     ],
     task: 'Táhni tak, aby černí nemohli nikoho zabít.',
