@@ -303,7 +303,7 @@
 .frame > .k-fate .row { display: flex; gap: 8px; }
 .frame > .k-fate .btn .sm { display: none; }
 @keyframes k-fate-in { from { opacity: 0; transform: translateY(6px); } }
-@media (max-width: 480px) { /* tlačítka zpět a znovu jsou hned pod šachovnicí */
+@media (max-width: 480px), (max-height: 480px) { /* tlačítka zpět a znovu jsou hned vedle šachovnice */
   .frame > .k-fate { left: 3%; right: 3%; padding: 5px 8px; font-size: 13px; }
   .frame > .k-fate .row { display: none; }
   .now.dead .k-why { display: none; }

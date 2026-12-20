@@ -91,8 +91,8 @@ export const LEVELS = [
   },
   {
     id: 'hrich', day: 1, title: 'Každému jeho hřích', rule: 'kdo se kaje, nesmí brát – každý unese jednu krev',
-    w: 'Nb1 Ne4 Ne5', b: 'Pc6 Pc3 Pc5', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'],
-    trap: ['e4c5', 'e4c3', 'e5c6'], line: ['b1c3', 'e5c4', 'e4c5'],
+    w: 'Nf4 Nc5 Ne5', b: 'Pd5 Pe6 Pd3 Pa7!', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'],
+    trap: ['f4e6', 'f4d3', 'c5d3'], line: ['e5d3', 'c5e6', 'f4d5'],
     say: [
       { t: 'Kdo zabije, propadne Pokání a sám už zabíjet nesmí. Ostatních se to netýká.' },
       { t: 'Každý tvůj tah zhasne jednu svíčku. Až dohoří, začneš úlohu znovu.' },
@@ -159,9 +159,9 @@ export const LEVELS = [
   },
   {
     id: 'obet', day: 1, title: 'Oběť', rule: 'kající se soupeř nikoho neohrozí',
-    w: 'Nc4 Nf6', b: 'Nh4', foe: 'guard', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'],
-    line: ['f6g4', 'c4e5', 'g4e5'],
-    say: [{ t: 'Černý Misionář má zlozvyk: zabije každého, na koho dosáhne. Klepni i na něj a uvidíš, kam to je.', at: ['h4'] }],
+    w: 'Ne6 Nd8', b: 'Ng2 Pa7!', foe: 'guard', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'],
+    line: ['e6f4', 'd8e6', 'e6f4'],
+    say: [{ t: 'Černý Misionář má zlozvyk: zabije každého, na koho dosáhne. Klepni i na něj a uvidíš, kam to je.', at: ['g2'] }],
     task: 'Zabij černého Misionáře.',
     hint: 'Zadarmo se k němu nikdo nepřiblíží. Ale až zabije, bude se kát i on.',
     dead: (s) => (alive(s, 'N') ? null : 'Nezbyl nikdo, kdo by ho zabil.'),
@@ -170,8 +170,8 @@ export const LEVELS = [
   // ==================== DEN DRUHÝ – OHEŇ ====================
   {
     id: 'ohen', day: 2, title: 'Živý oheň', rule: 'upálení v dosahu Hranice je bez Pokání; Hranice skáče',
-    w: 'Ra1 Nd1', b: 'Pc4', foe: 'still', moves: 2, won: (s) => noBlack(s) && allClean(s), atLeast: blacks, lost: (s) => !allClean(s), need: [],
-    line: ['a1b2', 'd1c3'],
+    w: 'Ra1 Nd1', b: 'Pc3 Ph7!', foe: 'still', moves: 2, won: (s) => noBlack(s) && allClean(s), atLeast: blacks, lost: (s) => !allClean(s), need: [],
+    trap: ['d1c3'], line: ['a1b2', 'd1c3'],
     say: [
       { t: 'Tohle je Hranice. Sama nezabíjí a nikdo ji nestrhne. Pálí na polích kolem sebe, i šikmo: to je její dosah. Kamkoliv v něm s ní smíš i táhnout.', at: ['a1'] },
       { t: 'Když zabiješ v dosahu své Hranice, oběť shoří. Za upálení se nikdo nekaje. Poznáš to podle ohnivého kruhu.' },
@@ -183,9 +183,9 @@ export const LEVELS = [
   },
   {
     id: 'ruce', day: 2, title: 'Prosté ruce', rule: 'Poutník neupaluje; Misionář v ohni zůstává čistý a smí brát znovu',
-    w: 'Re3 Ne1 Pf6', b: 'Pd3 Pe7', foe: 'still', moves: 3, won: (s) => noBlack(s) && allClean(s), atLeast: blacks, lost: (s) => !allClean(s), need: ['burn'],
-    trap: ['f6e7'], line: ['e1d3', 'e3d4', 'd3e5'],
-    say: [{ t: 'Upalovat smí každý kromě Poutníka. Když zabije Poutník, je to vždycky krev a Pokání, i v dosahu Hranice.', at: ['f6'] }],
+    w: 'Rd5 Ng3 Pd3', b: 'Pe4 Pc4 Pa7!', foe: 'still', moves: 3, won: (s) => noBlack(s) && allClean(s), atLeast: blacks, lost: (s) => !allClean(s), need: ['burn'],
+    trap: ['d3e4', 'd3c4'], line: ['g3e4', 'e4d6', 'd6c4'],
+    say: [{ t: 'Upalovat smí každý kromě Poutníka. Když zabije Poutník, je to vždycky krev a Pokání, i v dosahu Hranice.', at: ['d3'] }],
     task: 'Zabij oba černé Poutníky, aniž by kdo propadl Pokání.',
     hint: 'Tvůj Poutník má ruce svázané. Kolik práce zvládne Misionář sám?',
     dead: (s) => (allClean(s) ? null : (some(s, (p) => p.c === 'w' && p.t === 'P' && p.pen)
@@ -203,13 +203,13 @@ export const LEVELS = [
     done: 'Hranici nikdo nestrhne a přes ni projde jen ten, kdo skáče. Platí to pro černé i pro tvé vlastní.',
   },
   {
-    id: 'zen', day: 2, title: 'Ohnivá žeň', rule: 'kdo vstoupí do ohně, padne bez Pokání; kdo se kaje, nesmí ani upalovat',
-    w: 'Rd4 Nb3', b: 'Pc5 Pc6 Pd7 Pe5', foe: 'still', moves: 5, won: noBlack, atLeast: blacks, need: ['burn', 'penance'],
-    line: ['b3c5', 'c5e4', 'e4d6', 'd6c4', 'c4d6'],
+    id: 'zen', day: 2, title: 'Ohnivá žeň', rule: 'oheň jde posouvat uprostřed žně; kdo se kaje, nesmí ani upalovat',
+    w: 'Rd6 Ne6', b: 'Pc7 Pb5 Pd4 Pf5 Ph7!', foe: 'still', moves: 5, won: noBlack, atLeast: blacks, need: ['burn', 'penance'],
+    trap: ['e6d4'], line: ['e6c7', 'd6c5', 'c7b5', 'b5d4', 'd4f5'],
     say: [{ t: 'Jeden Misionář, čtyři Poutníci, pět svíček. A pamatuj: kdo se kaje, nesmí ani upalovat.' }],
     task: 'Zabij všechny čtyři Poutníky.',
-    hint: 'Krev mimo oheň si nech na konec. Poutníci jdou k tvé Hranici: počkej, až do jejího dosahu vstoupí.',
-    done: 'Oheň je jako síť. Kdo do jeho dosahu vstoupí, toho Misionář sklidí bez Pokání.',
+    hint: 'Krev mimo oheň si nech na konec. A Hranice nemusí stát na místě: odkud dosáhne na dva Poutníky najednou?',
+    done: 'Hranice jde s tebou. Dobrý žnec přenáší oheň tam, kde bude zabíjet příště.',
   },
   // ==================== DEN TŘETÍ – STOLEC ====================
   {
@@ -236,9 +236,9 @@ export const LEVELS = [
   },
   {
     id: 'vlastni-ruka', day: 3, title: 'Vlastní rukou', rule: 'Papež sám jen upaluje, bez Pokání, o jedno pole',
-    w: 'Ke2 Rf1', b: 'Be1 Pf2 Pe6', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['execute'],
-    trap: ['e2f2'], line: ['e2e1', 'e1f2', 'f1e2', 'f2e3'],
-    say: [{ t: 'Papež si ruce krví nešpiní. Smí jen upalovat, a to na poli hned vedle sebe. Pokání za to není.', at: ['e2'] }],
+    w: 'Kf4 Rf6', b: 'Be6 Pe4 Pe5 Pa7!', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['execute'],
+    trap: ['f4e5'], line: ['f6f5', 'f4e4', 'e4e5', 'e5e6'],
+    say: [{ t: 'Papež si ruce krví nešpiní. Smí jen upalovat, a to na poli hned vedle sebe. Pokání za to není.', at: ['f4'] }],
     task: 'Zabij všechny tři. Máš jen Papeže a oheň.',
     hint: 'Papež jde krok za krokem. Kde musí stát Hranice, aby hořelo na všech třech polích?',
     done: 'Papež upaluje znovu a znovu a čistý zůstane vždycky. Jen oheň musí jít s ním.',
@@ -279,14 +279,14 @@ export const LEVELS = [
   // ==================== DEN ČTVRTÝ – POUŤ ====================
   {
     id: 'spasa', day: 4, title: 'Spása', rule: 'dvojkrok kdykoliv; proměna i v Kardinála; proměna maže hříchy',
-    w: 'Pd6 Ne8* Pe7', b: 'Pf7', foe: 'still', moves: 2, won: noBlack, atLeast: blacks, need: ['promote', 'absolve'],
-    trap: ['d6d8q', 'd6d8n'], line: ['d6d8b', 'e8f6'],
+    w: 'Pd6 Ne8*', b: 'Pg7 Pa7!', foe: 'still', moves: 2, won: noBlack, atLeast: blacks, need: ['promote', 'absolve'],
+    trap: ['d6d8q', 'd6d8n'], line: ['d6d8b', 'e8g7'],
     say: [
       { t: 'Poutník jde jen vpřed: o jedno pole, nebo rovnou o dvě, kdykoliv chce. Zabíjí šikmo vpřed.', at: ['d6'] },
       { t: 'Na poslední řadě ho čeká Spása: změní se v Inkvizitora, Kardinála nebo Misionáře a jeho vlastní hříchy jsou odpuštěny.' },
     ],
-    task: 'Zabij černého Poutníka.',
-    hint: 'Až Poutník sestoupí na f6, Misionář na něj dosáhne. Jen se kaje. Koho potřebuje vedle sebe?',
+    task: 'Zabij Poutníka na g7.',
+    hint: 'Misionář na g7 dosáhne, jen se kaje. Koho potřebuje vedle sebe?',
     done: 'Nejmocnější volba nemusí být ta nejlepší. Vybírej toho, koho zrovna potřebuješ.',
   },
   {
@@ -357,18 +357,18 @@ export const LEVELS = [
   },
   {
     id: 'velky-ohen', day: 5, title: 'Velký oheň', rule: 'Žár 2 = dosah 5 × 5 přes překážky; nejdřív rozpálit, pak žnout',
-    w: 'Qf5 Rd4', b: 'Ph5 Pa5 Pe5', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['heat', 'burn'],
-    trap: ['f5h5'], line: ['f5e5', 'e5h5', 'h5d5', 'd5a2'],
-    say: [{ t: 'Tvoje Hranice má zatím Žár 1. Se Žárem 2 by pálila o dvě pole na každou stranu, i šikmo a přes figurky.', at: ['d4'] }],
+    w: 'Qe4 Rc5', b: 'Pf6 Pb7 Pe5 Ph7!', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['heat', 'burn'],
+    trap: ['e4e5'], line: ['e4b7', 'b7d5', 'd5e5', 'e5f6'],
+    say: [{ t: 'Tvoje Hranice má zatím Žár 1. Se Žárem 2 by pálila o dvě pole na každou stranu, i šikmo a přes figurky.', at: ['c5'] }],
     task: 'Zbav se všech tří Poutníků.',
     hint: 'Nejdřív nakrm oheň. Koho zajmout, aby k Hranici bylo blízko a ostatní pak shořeli?',
     done: 'Jedna Inkvizice na začátku se vyplatí. Ve velkém ohni Inkvizitor jen upaluje, bez žetonu a bez zastávky.',
   },
   {
     id: 'prepadeni', day: 5, title: 'Přepadení', rule: 'zabít Inkvizitora se žetonem je bez Pokání, i pro Poutníka',
-    w: 'Ph5 Ne5', b: 'Qd3* Pg6 Pf4', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['ambush', 'penance'],
-    trap: ['e5g6', 'e5d3'], line: ['h5g6', 'e5d3', 'd3f2'],
-    say: [{ t: 'Černý Inkvizitor vede zajatce, proto má červený žeton. Kdo ho teď zabije, přepadne ho a nekaje se, ani prostý Poutník.', at: ['d3'] }],
+    w: 'Pf3 Nf6', b: 'Qe4* Ph7 Pd5 Pa7!', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['ambush', 'penance'],
+    trap: ['f6e4', 'f6d5'], line: ['f3e4', 'e4d5', 'f6h7'],
+    say: [{ t: 'Černý Inkvizitor vede zajatce, proto má červený žeton. Kdo ho teď zabije, přepadne ho a nekaje se, ani prostý Poutník.', at: ['e4'] }],
     task: 'Zabij všechny tři.',
     hint: 'Jedna z těch tří smrtí je bez Pokání. Kdo z tvých ji potřebuje víc?',
     done: 'Inkvizitor se žetonem je kořist pro každého. Toho svého proto nikdy nenechávej daleko od Hranice.',

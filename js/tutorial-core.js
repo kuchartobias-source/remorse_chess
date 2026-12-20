@@ -91,7 +91,7 @@ export function foeActions(lv, s) {
   if (s.conclave) return movesOf(s);
   let all = movesOf(s);
   if (lv.foe === 'guard') { const kill = all.filter((x) => x.m.kind); if (kill.length) return kill; } // kdo může zabít, zabije
-  if (s.board.some((p) => p && p.walk)) all = all.filter((x) => s.board[x.m.from].walk); // jinak táhne jen poutník na cestě
+  if (/!/.test(lv.b || '')) all = all.filter((x) => s.board[x.m.from].walk); // jinak táhne jen poutník na cestě (padne-li, ostatní stojí dál)
   if (lv.foe === 'still') { // poutníci jdou po jednom poli vpřed a krev neprolévají; kdo nemůže, nehne se
     const calm = all.filter((x) => !x.m.kind), step = calm.filter((x) => s.board[x.m.from].t === 'P' && Math.abs(x.m.to - x.m.from) === 8);
     all = step.length ? step : calm.length ? calm : all;
