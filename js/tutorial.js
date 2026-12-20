@@ -591,6 +591,26 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       b('next').querySelector('.sm').textContent = end ? 'První partie' : 'Dál';
       b('home').hidden = !(st === 'won' && end);
       ctl.classList.toggle('fin', st === 'won' && end);
+      this.renderFate();
+    }
+
+    // Slepá ulička přímo na šachovnici: pruh u okraje, kde stojí méně figurek, s cestou zpět
+    renderFate() {
+      const frame = $('board').parentNode;
+      let el = frame.querySelector('.k-fate');
+      if (this.state_() !== 'dead' || !this.fate) { if (el) el.remove(); return; }
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'k-fate';
+        el.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (b) this.run(b.dataset.do); });
+        el.addEventListener('pointerdown', (e) => e.stopPropagation());
+        frame.appendChild(el);
+      }
+      const rows = (lo, hi) => this.state.board.filter((p, i) => p && (i >> 3) >= lo && (i >> 3) <= hi).length;
+      const topRanks = this.view.orient === 'w' ? rows(6, 7) : rows(0, 1), lowRanks = this.view.orient === 'w' ? rows(0, 1) : rows(6, 7);
+      el.classList.toggle('top', topRanks < lowRanks);
+      const t = this.fate.t, head = t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> ';
+      put(el, `<p>${head}${t}</p><div class="row">${this.L.canUndo ? btn('undo', 'Vrátit tah', 'Zpět', 'primary') : ''}${btn('reset', 'Znovu', 'Znovu')}</div>`);
     }
 
     // ---------- mapa dnů ----------

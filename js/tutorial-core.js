@@ -255,7 +255,7 @@ export function whyNot(state, from, to) {
 // ---------- „Proč už to nevyjde“ ----------
 // Slepá ulička: vlastnosti pozice se po jedné mění a zkouší se, co by cíl ještě zachránilo. Vysvětlení je tak vždy pravdivé.
 //   { why: 'many' }                    soupeřů k zabití je víc než svíček
-//   { why: 'nobody' }                  všichni, kdo by mohli zabíjet, se kají a není, kdo by je vyslechl
+//   { why: 'nobody' }                  všichni, kdo by mohli zabíjet, se kají a není, kdo by je vyzpovídal
 //   { why: 'penitent' | 'token', sq }  stačilo by, aby se tahle jediná figurka nekála / neměla žeton
 //   { why: 'time', n }                 cesta existuje, ale je o n tahů delší, než kolik zbývá svíček
 //   { why: 'target', sq }              bez téhle jediné soupeřovy figurky by se zbytek stihl
