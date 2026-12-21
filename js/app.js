@@ -1999,8 +1999,8 @@ class Game {
         if (!mine && !fromHistory) {
           if (c && c !== this.me) this.opp.seen = true;
           if (c && this.me && c === this.me) this.seatClash = true;
-          if (this.me && this.synced && !this.replied.has(m.id)) {
-            this.replied.add(m.id);
+          if (this.me && this.synced && !this.replied.has(m.mid || m.id)) { // odpovíme na každý příchod, i po obnovení stránky
+            this.replied.add(m.mid || m.id);
             this.net.send({ k: 'here', id: this.cid, c: this.me, ...this.statePayload() });
           }
         }
