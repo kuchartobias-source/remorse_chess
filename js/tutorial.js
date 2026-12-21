@@ -1,9 +1,9 @@
 // Schizma – obrazovka kampaně „Sedm dní“: Bůh, kužel světla, provází hráče úlohami na skutečné šachovnici.
 // Logika úloh je v tutorial-core.js, texty a pozice v tutorial-levels.js; tady je jen to, co je vidět.
-import * as E from './engine.js?v=60';
-import { Lesson } from './tutorial-core.js?v=60';
-import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=60';
-import { narrate, NAME, cap1 } from './narrate.js?v=60';
+import * as E from './engine.js?v=61';
+import { Lesson } from './tutorial-core.js?v=61';
+import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=61';
+import { narrate, NAME, cap1 } from './narrate.js?v=61';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const ACCENT = /^[ČĎĚŇŘŠŤŽÁÉÍÓÚŮÝ]/; // iniciála s háčkem potřebuje nad písmenem víc místa
@@ -158,7 +158,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
   await new Promise((res) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = new URL('../css/tutorial.css?v=60', import.meta.url).href;
+    l.href = new URL('../css/tutorial.css?v=61', import.meta.url).href;
     l.onload = l.onerror = res;
     document.head.appendChild(l);
   });
