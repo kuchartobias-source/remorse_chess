@@ -192,7 +192,7 @@ export class Channel {
 
   // Odešle zprávu (fronta, odešle se, jakmile je připojen aspoň jeden server). Promise se splní po odeslání.
   send(obj) {
-    const ts = Date.now();
+    const ts = Number.isFinite(obj.ts) ? obj.ts : Date.now(); // čas zprávy chatu musí zůstat stejný, podle něj se pozná vlastní ozvěna
     const mid = (obj.id || 'x') + '-' + ts.toString(36) + '-' + (this.seq++).toString(36);
     const body = JSON.stringify({ app: APP, ...obj, mid, ts });
     // každý klient má na serveru uloženou poslední zprávu každého druhu; chat každou zvlášť
