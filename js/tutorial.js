@@ -478,7 +478,8 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       if (this.why) return { cls: 'why', html: `<p>${this.why.t}</p>` };
       if (this.sel >= 0 && this.state.board[this.sel]) return { cls: 'tip', html: `<p>${this.pieceTip(this.state.board[this.sel])}</p>` };
       if (this.beam) return { cls: 'ray', html: `<p>${this.beam.t}</p>` };
-      if (this.told.length) return { cls: 'told', html: this.told.map((x) => `<p>${x}</p>`).join('') };
+      // víc událostí najednou: jeden odstavec (krátké odstavce zbytečně berou řádky); u čtyř a víc vynecháme vlastní tah hráče
+      if (this.told.length) return { cls: 'told', html: (this.told.length > 3 ? [this.told.slice(1).join(' ')] : this.told.length > 2 ? [this.told.join(' ')] : this.told).map((x) => `<p>${x}</p>`).join('') };
       return null;
     }
 

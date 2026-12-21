@@ -74,7 +74,7 @@ function inShort(evs) {
       execute: `${A} upálil ${V} na ${at}.`,
       crusade: `${A} pobil ${V} na ${at}.`,
       inquisition: `${A} zajal ${V} na ${at}. Teď musí k Hranici.`,
-      ambush: `${A} přepadl Inkvizitora na ${at}, bez Pokání. Zajatec zemřel s ním.`,
+      ambush: `${A} přepadl Inkvizitora i se zajatcem, bez Pokání.`,
       ep: `${A} svedl Poutníka na ${at}, bez Pokání.`,
     }[cap.kind]);
   } else if (mv) {
@@ -87,7 +87,7 @@ function inShort(evs) {
   else if (heard.length) out.push(`Vyzpovídali se: ${heard.map((e) => name(e, e.sq)).join(' a ')}.`);
   for (const e of of('popeFall')) out.push(`${PLAYER[e.color]} Papež padl!`);
   for (const e of of('conclave')) out.push(`Habemus papam! ${cap1(adj(e.color, 'B'))} Kardinál na ${E.sqName(e.sq)} usedá na papežský stolec.`);
-  for (const e of of('crusade')) out.push(`Křížová výprava!${e.ids.length ? ` ${e.color === 'w' ? 'Bílí' : 'Černí'} Misionáři jsou teď Křižáci.` : ''}`); // kdo o koho přišel, řekne už věta o braní
+  for (const e of of('crusade')) out.push(`Křížová výprava!${e.ids.length ? ' Z Misionářů jsou Křižáci.' : ''}`); // kdo o koho přišel, řekne už věta o braní
   for (const e of of('inqDone')) out.push(e.raised ? `Zajatec shořel a Žár Hranice na ${E.sqName(e.rook)} vzrostl.` : 'Zajatec shořel, Žár už je nejvyšší.');
   const held = of('captive');
   if (held.length) out.push(`<b>Zajetí!</b> ${held.map((e, i) => `${i ? '' : PLAYER[e.color] + ' '}${name(e, e.sq)}`).join(' a ')} ${held.length > 1 ? 'jsou spoutáni' : 'je spoután'}.`);
