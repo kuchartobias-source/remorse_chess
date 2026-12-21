@@ -323,16 +323,16 @@ export const LEVELS = [
   },
   {
     id: 'zazrak', day: 4, title: 'Zázrak na cestě', rule: 'Svedení + Spása v Kardinála + zpověď při braní; i kající se Kardinál zpovídá',
-    w: 'Pf4* Pd4 Pg4', b: 'Pe6 Pd5 Kd3', intro: 'e6e4', foe: 'still', moves: 5, won: (s) => noFlock(s) && !some(s, (p) => p.c === 'w' && p.t === 'P' && p.pen), atLeast: flock, need: ['ep', 'promote'],
-    trap: ['g4g6'], line: ['f4e5', 'g4g6', 'g6g8b', 'g8f7', 'f7d5'],
-    say: [{ t: 'Černý Poutník na e4 právě přeskočil pole e5. A nezapomeň: Kardinál zpovídá, i když se sám kaje.', at: ['e4'] }, { t: 'Černý Papež ti půjde naproti a bude se ti plést do cesty. Zabít ho nemusíš, jen ho obejdi.', at: ['d3'] }],
+    w: 'Pf4* Pd4 Pg4', b: 'Pe6 Pd5 Ka1', intro: 'e6e4', foe: 'still', moves: 4, won: (s) => noFlock(s) && !some(s, (p) => p.c === 'w' && p.t === 'P' && p.pen), atLeast: flock, need: ['ep', 'promote', 'absolve', 'penance'],
+    trap: ['g4g6'], line: ['f4e5', 'g4g6', 'g6g8b', 'g8d5'],
+    say: [{ t: 'Černý Poutník na e4 právě přeskočil pole e5. A nezapomeň: Kardinál zpovídá, i když se sám kaje.', at: ['e4'] }],
     task: 'Zbav se obou černých Poutníků a nenech svého hříšníka bez zpovědi.',
     hint: 'Svedení nepočká. Potom se ptej, kdo vyzpovídá hříšníka na e5 a odkud ten někdo přijde.',
     dead: (s) => {
       if (has(s, 'e4', 'b')) return 'Svést jde jen hned po dvojkroku. Ta chvíle minula.';
       return some(s, (p) => p.c === 'w' && p.t === 'Q' && p.pen) ? 'Inkvizitor Poutníka zajal a s červeným žetonem už nikoho nevezme. Proč, to uvidíš pátý den.' : null;
     },
-    done: 'Svedení, dvojkrok i Spása v jediném tažení, a to s Papežem v patách. Prostý Poutník umí víc, než se zdá.',
+    done: 'Svedení, dvojkrok, Spása i zpověď v jediném tažení. Prostý Poutník umí víc, než se zdá.',
   },
   // ==================== DEN PÁTÝ – INKVIZICE ====================
   {
@@ -476,9 +476,9 @@ export const LEVELS = [
     id: 'ocista', day: 7, title: 'Oheň a zpověď', rule: 'zkouška: upálení, Pokání a zpověď u Papeže',
     w: 'Kh1 Rd5 Ne3* Bf4 Pf5 Pe4', b: 'Pd6 Pg6 Ph5', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['burn', 'absolve'],
     trap: ['f4d6'], line: ['f5g6', 'e3f5', 'f4d6', 'd6h2'],
-    say: [{ t: 'Tři černí Poutníci a jeden z nich běží k proměně. Máš oheň, Papeže i kajícího se Misionáře. Kdo zabíjí, ať ví, kde mu odpustí.', at: ['h5'] }],
+    say: [{ t: 'Tři černí Poutníci. Ten na h5 se žene vpřed, ale na h1 mu cestu zastoupil tvůj Papež. Máš oheň, Papeže i kajícího se Misionáře. Kdo zabíjí, ať ví, kde mu odpustí.', at: ['h5'] }],
     task: 'Zabij všechny tři Poutníky.',
-    hint: 'Poutník na h5 doběhne za tři tahy. Nejdřív zabíjej tam, kde ti hned odpustí, a na posledním poli ho chyť u svého Papeže.',
+    hint: 'Poutník na h5 musí táhnout, dokud nedojde k tvému Papeži. Nejdřív zabíjej tam, kde ti hned odpustí, a toho posledního chyť vedle Papeže.',
     done: 'Oheň očistí, Papež odpustí. Kdo má obojí po ruce, zabíjí bez konce.',
   },
   {
