@@ -87,10 +87,10 @@ function inShort(evs) {
   else if (heard.length) out.push(`Vyzpovídali se: ${heard.map((e) => name(e, e.sq)).join(' a ')}.`);
   for (const e of of('popeFall')) out.push(`${PLAYER[e.color]} Papež padl!`);
   for (const e of of('conclave')) out.push(`Habemus papam! ${cap1(adj(e.color, 'B'))} Kardinál na ${E.sqName(e.sq)} usedá na papežský stolec.`);
-  for (const e of of('crusade')) out.push(`${PLAYER[e.color]} přišel o ${e.cause === 'inquisitor' ? 'posledního Inkvizitora' : 'posledního Kardinála'}. Křížová výprava!${e.ids.length ? ' Z Misionářů jsou Křižáci.' : ''}`);
+  for (const e of of('crusade')) out.push(`Křížová výprava!${e.ids.length ? ` ${e.color === 'w' ? 'Bílí' : 'Černí'} Misionáři jsou teď Křižáci.` : ''}`); // kdo o koho přišel, řekne už věta o braní
   for (const e of of('inqDone')) out.push(e.raised ? `Zajatec shořel a Žár Hranice na ${E.sqName(e.rook)} vzrostl.` : 'Zajatec shořel, Žár už je nejvyšší.');
   const held = of('captive');
-  if (held.length) out.push(`<b>Zajetí!</b> ${held.map((e, i) => `${i ? '' : PLAYER[e.color] + ' '}${name(e, e.sq)}`).join(' a ')} se ${held.length > 1 ? 'nesmějí' : 'nesmí'} ani hnout.`);
+  if (held.length) out.push(`<b>Zajetí!</b> ${held.map((e, i) => `${i ? '' : PLAYER[e.color] + ' '}${name(e, e.sq)}`).join(' a ')} ${held.length > 1 ? 'jsou spoutáni' : 'je spoután'}.`);
   for (const e of of('monitum')) out.push(`<b>Ignis!</b> ${PLAYER[e.color]} Papež na ${E.sqName(e.sq)} stojí v dosahu ${e.color === 'b' ? 'tvé' : 'černé'} Hranice.`);
   return out;
 }

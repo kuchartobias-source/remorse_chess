@@ -327,7 +327,11 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       soon(40, () => {
         const r = L.foe();
         if (L.status !== 'play') this.settled = false; // výsledek už je znám, ale ohlásí se, až tah soupeře doběhne
-        const reply = () => { this.told = this.told.concat(tell(r.events)); this.after(r.events); };
+        const reply = () => {
+          // padl-li hráčův Inkvizitor, rada „musí k Hranici“ už neplatí
+          const lostQ = r.events.some((e) => e.type === 'capture' && e.piece.c === this.me && e.piece.t === 'Q');
+          this.told = (lostQ ? this.told.map((x) => x.replace(/ Teď musí k Hranici\.$/, '')) : this.told).concat(tell(r.events)); this.after(r.events);
+        };
         if (r.a === '-') reply(); else soon(Math.max(450, this.view.busyMs() + 250), reply);
       });
     }
