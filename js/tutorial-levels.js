@@ -151,7 +151,7 @@ export const LEVELS = [
       if (has(s, 'e6', 'w', 'B')) return has(s, 'f3', 'w', 'K') ? 'Kardinál na e6 se kaje dál. K Papeži musí dojít on.' : 'Papež k němu jedním krokem nedojde.';
       return near(s, 'B', (i, j, q) => q.t === 'B' && touches(i, j)) ? 'Kardinál Kardinála nezpovídá. Musí až k Papeži.' : 'Vedle kajícího se Kardinála nestojí Papež.';
     },
-    done: 'Papež vyzpovídá každého, Kardinál jen Poutníka a Misionáře. Zpovídat smí i Kardinál, který se sám kaje.',
+    done: 'Papež vyzpovídá každého, Kardinál jen Poutníka a Misionáře. A Papež slyší i šikmo: stačí se ho dotknout rohem.',
   },
   {
     id: 'ctyri', day: 1, title: 'Tři krve', rule: 'plánování řady braní podle zpovědníků',
@@ -376,7 +376,7 @@ export const LEVELS = [
     say: [{ t: 'Černý Inkvizitor vede zajatce, proto má červený žeton. Kdo ho teď zabije, přepadne ho a nekaje se, ani prostý Poutník.', at: ['e4'] }],
     task: 'Zabij Inkvizitora i Poutníka. Papeže nech být.',
     hint: 'Inkvizitor ti uteče, jakmile mu dáš čas. Kdo ho přepadne hned?',
-    done: 'Inkvizitor se žetonem je kořist pro každého. Toho svého proto nikdy nenechávej daleko od Hranice.',
+    done: 'Inkvizitor se žetonem je kořist pro každého. Až povedeš zajatce ty, nenech svého Inkvizitora soupeři na dosah.',
   },
   {
     id: 'ktera', day: 5, title: 'Která Hranice?', rule: 'u dvou Hranic si hráč vybere, kterou rozpálí',
@@ -398,8 +398,8 @@ export const LEVELS = [
       { t: 'Jeho Misionáři se navždy změní v Křižáky. Staré hříchy jsou jim odpuštěny a nové už nepřijdou.', at: ['h6', 'c7'] },
     ],
     task: 'Zabij oba Poutníky.',
-    hint: 'Misionáři se kají a na zpověď není čas. Co kdyby z nich byli Křižáci?',
-    done: 'Ztráta Inkvizitora není jen ztráta. Někdy je to povel k útoku.',
+    hint: 'Misionáři se kají a na zpověď není čas. Co kdyby z nich byli Křižáci? Nabídni černému Kardinála a Inkvizitorem mu pohroz jinde, ať si ho vzít musí.',
+    done: 'Ztráta posledního Kardinála není jen ztráta. Někdy je to povel k útoku.',
   },
   {
     id: 'zajeti', day: 6, title: 'Zajetí', rule: 'Křižák drží Papeže a Kardinály na dosah skoku; držitel musí přežít',
