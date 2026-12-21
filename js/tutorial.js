@@ -2,7 +2,7 @@
 // Logika úloh je v tutorial-core.js, texty a pozice v tutorial-levels.js; tady je jen to, co je vidět.
 import * as E from './engine.js?v=59';
 import { Lesson } from './tutorial-core.js?v=59';
-import { DAYS, LEVELS, MOVES, FOE, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=59';
+import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=59';
 import { narrate, NAME, cap1 } from './narrate.js?v=59';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -327,9 +327,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       soon(40, () => {
         const r = L.foe();
         if (L.status !== 'play') this.settled = false; // výsledek už je znám, ale ohlásí se, až tah soupeře doběhne
-        const mover = r.a.length >= 4 && L.state.board[E.sqIndex(r.a.slice(2, 4))];
-        const quiet = mover && mover.walk && !r.events.some((e) => e.type === 'capture'); // krok kolemjdoucího se nehlásí
-        const reply = () => { if (!quiet) this.told = this.told.concat(tell(r.events)); this.after(r.events); };
+        const reply = () => { this.told = this.told.concat(tell(r.events)); this.after(r.events); };
         if (r.a === '-') reply(); else soon(Math.max(450, this.view.busyMs() + 250), reply);
       });
     }
@@ -600,7 +598,6 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
     renderFate() {
       const frame = $('board').parentNode;
       let el = frame.querySelector('.k-fate');
-      this.state.board.forEach((p) => { const e = p && this.view.els.get(p.id); if (e) e.classList.toggle('k-walk', !!p.walk); }); // kolemjdoucí Poutník
       if (this.state_() !== 'dead' || !this.fate) { if (el) el.remove(); return; }
       if (!el) {
         el = document.createElement('div');

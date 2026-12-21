@@ -2,7 +2,7 @@
 //
 // Úloha (level):
 //   w, b      figurky: 'Nc3 Bf4* Rb2:2'  (* = Pokání, u Inkvizitora žeton; :2 = Žár Hranice)
-//   foe       černý po každém tahu hráče táhne a brání se, jak nejlépe umí; 'guard' = kdo může zabít, ten zabije
+//   foe       (už nic neznamená) černý vždy táhne jako ve skutečné partii, řešič volí nejlepší obranu
 //   moves     kolik tahů hráč má (svíčky)
 //   won(s, ev)   splněno? (stav po tahu a události právě provedené akce); lost(s, ev) = nenávratně ztraceno
 //   conclave  pole Kardinálů, mezi kterými hráč na začátku volí nového Papeže; ep = pole, na kterém jde hned svést
@@ -15,7 +15,7 @@ import * as E from './engine.js?v=59';
 
 let seq = 1000; // id figurek jsou pro každé sestavení nová, deska si je nesplete s minulou úlohou
 
-const TOKEN = /^([PNCBRQK])([a-h][1-8])(\*?)(?::([12]))?(!?)$/; // * kaje se, :2 Žár, ! jen jde kolem (táhne jen on)
+const TOKEN = /^([PNCBRQK])([a-h][1-8])(\*?)(?::([12]))?$/; // * kaje se, :2 Žár
 
 // Pozice, ve které je hráč poprvé na tahu (po případném úvodním tahu černého)
 export function build(lv) {
@@ -35,7 +35,6 @@ export function before(lv) {
       if (s.board[sq]) throw new Error('Dvě figurky na poli ' + m[2]);
       const p = { id: ++seq, t: m[1], c, pen: !!m[3] };
       if (p.t === 'R') p.heat = +(m[4] || 1);
-      if (m[5]) p.walk = true;
       s.board[sq] = p;
     }
   }
@@ -89,13 +88,7 @@ export function play(s, act) {
 // Co může udělat soupeř. Vždy aspoň jedna položka (PASS = stojí).
 export function foeActions(lv, s) {
   if (s.conclave) return movesOf(s);
-  let all = movesOf(s);
-  if (lv.foe === 'guard') { const kill = all.filter((x) => x.m.kind); if (kill.length) return kill; } // kdo může zabít, zabije
-  if (/!/.test(lv.b || '')) all = all.filter((x) => s.board[x.m.from].walk); // jinak táhne jen poutník na cestě (padne-li, ostatní stojí dál)
-  if (lv.foe === 'still') { // poutníci jdou po jednom poli vpřed a krev neprolévají; kdo nemůže, nehne se
-    const calm = all.filter((x) => !x.m.kind), step = calm.filter((x) => s.board[x.m.from].t === 'P' && Math.abs(x.m.to - x.m.from) === 8);
-    all = step.length ? step : calm.length ? calm : all;
-  }
+  const all = movesOf(s); // jako ve skutečné partii: táhnout smí kterákoliv černá figurka, řešič volí nejlepší obranu
   return all.length ? all : [PASS]; // stát smí jen ten, kdo nemá jediný tah
 }
 
