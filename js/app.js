@@ -1,15 +1,15 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=58';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=58';
-import { FX } from './fx.js?v=58';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=58';
-import { RULES_HTML } from './rules.js?v=58';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=58';
-import { MusicPlayer } from './music.js?v=58';
+import * as E from './engine.js?v=59';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=59';
+import { FX } from './fx.js?v=59';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=59';
+import { RULES_HTML } from './rules.js?v=59';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=59';
+import { MusicPlayer } from './music.js?v=59';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=58';
-import { narrate, NAME, PLAYER } from './narrate.js?v=58';
+import { LEVELS, loadModel } from './ai.js?v=59';
+import { narrate, NAME, PLAYER } from './narrate.js?v=59';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -220,7 +220,7 @@ function showLobby() {
   setupContinue();
   setupLearn();
   const kamp = store.get(KEY + 'kampan') || {};
-  import('./candles.js?v=58').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  import('./candles.js?v=59').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
 }
 
 // Rozehrané partie, ve kterých lze pokračovat (z historie v tomto prohlížeči)
@@ -1769,7 +1769,7 @@ class Game {
     const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=58', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=59', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
@@ -1796,7 +1796,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=58').then(async (A) => {
+    return import('./ai.js?v=59').then(async (A) => {
       if (!this.aiModel) {
         this.aiKind = 'material';
         this.aiModel = A.materialModel;
@@ -2169,7 +2169,7 @@ function main() {
     window.__game = g;
     g.startLocal();
   } else if (params.has('kampan')) {
-    import('./tutorial.js?v=58').then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }));
+    import('./tutorial.js?v=59').then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }));
   } else {
     showLobby();
   }
