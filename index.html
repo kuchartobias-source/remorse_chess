@@ -153,9 +153,21 @@
           <button class="btn small primary" type="submit">Odeslat</button>
         </form>
       </div>
-      <div class="panel scroll chronicle">
+      <div class="panel scroll chronicle ledger">
         <h3>Kronika</h3>
         <div class="story" id="story"></div>
+        <!-- zápis tahů patří ke kronice: pod vyprávěním, bez vlastního nadpisu -->
+        <div class="ledger-part">
+          <div class="nav-bar" id="nav-bar">
+            <button class="btn small" data-nav="first" type="button" title="Na začátek (Home)">⏮</button>
+            <button class="btn small" data-nav="prev" type="button" title="Předchozí pozice (←)">◀</button>
+            <span class="nav-pos" id="nav-pos">0 / 0</span>
+            <button class="btn small" data-nav="next" type="button" title="Další pozice (→)">▶</button>
+            <button class="btn small" data-nav="last" type="button" title="Aktuální pozice (End, Esc)">⏭</button>
+            <button class="btn small primary" id="btn-auto" type="button" hidden>▶ Přehrát</button>
+          </div>
+          <div class="moves" id="moves"><ol id="moves-list"></ol></div>
+        </div>
       </div>
       <div class="panel">
         <div class="controls">
@@ -164,18 +176,6 @@
           <button class="btn small" id="btn-draw" type="button">Nabídnout remízu</button>
           <button class="btn small" id="btn-resign" type="button">Vzdát se</button>
         </div>
-      </div>
-      <div class="panel scroll ledger">
-        <h3>Zápis tahů</h3>
-        <div class="nav-bar" id="nav-bar">
-          <button class="btn small" data-nav="first" type="button" title="Na začátek (Home)">⏮</button>
-          <button class="btn small" data-nav="prev" type="button" title="Předchozí pozice (←)">◀</button>
-          <span class="nav-pos" id="nav-pos">0 / 0</span>
-          <button class="btn small" data-nav="next" type="button" title="Další pozice (→)">▶</button>
-          <button class="btn small" data-nav="last" type="button" title="Aktuální pozice (End, Esc)">⏭</button>
-          <button class="btn small primary" id="btn-auto" type="button" hidden>▶ Přehrát</button>
-        </div>
-        <div class="moves" id="moves"><ol id="moves-list"></ol></div>
       </div>
       <div class="panel">
         <div class="status-line"><span class="dot" id="net-dot"></span><span id="net-text">—</span></div>

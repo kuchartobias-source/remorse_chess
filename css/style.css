@@ -498,6 +498,7 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
 .piece.cru.slam .cchip { animation: chipdrop .55s cubic-bezier(.3, 1.4, .5, 1); }
 
 /* Procházení pozic a historie partií */
+.ledger-part { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(110, 70, 25, .28); }
 .nav-bar { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; flex-wrap: wrap; }
 .nav-bar .btn[disabled] { opacity: .35; cursor: default; }
 .nav-pos { min-width: 64px; text-align: center; font-family: var(--font-title); font-size: 13px; color: var(--muted); }

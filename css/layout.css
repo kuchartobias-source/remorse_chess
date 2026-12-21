@@ -114,6 +114,7 @@
     overflow-y: auto; overflow-x: hidden; gap: 10px; }
   .side > * { flex: none; }
   .side .ledger { flex: 1 1 auto; min-height: 124px; display: flex; flex-direction: column; }
+  .side .ledger .ledger-part { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .side .ledger .moves { flex: 1 1 auto; min-height: 0; max-height: none; }
   .side .story { max-height: 150px; overflow-y: auto; }
   /* chat se nikdy nesmrskne pod svůj obsah (jinak přetékají tlačítka a zmizí pole pro zprávu); při nedostatku místa se posune sloupec */
