@@ -116,8 +116,9 @@
   .side .ledger { flex: 1 1 auto; min-height: 124px; display: flex; flex-direction: column; }
   .side .ledger .moves { flex: 1 1 auto; min-height: 0; max-height: none; }
   .side .story { max-height: 150px; overflow-y: auto; }
-  .side .chat { flex: 0 1 auto; min-height: 120px; display: flex; flex-direction: column; }
-  .side .chat .chat-log { flex: 1 1 auto; min-height: 36px; max-height: 120px; }
+  /* chat se nikdy nesmrskne pod svůj obsah (jinak přetékají tlačítka a zmizí pole pro zprávu); při nedostatku místa se posune sloupec */
+  .side .chat { flex: none; display: flex; flex-direction: column; }
+  .side .chat .chat-log { flex: none; min-height: 36px; max-height: 120px; }
   .side .panel.scroll { margin: 9px 0; }
 
   /* ---------- Úvod: nadpis vlevo, karty vpravo ---------- */

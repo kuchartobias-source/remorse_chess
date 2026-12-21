@@ -824,7 +824,7 @@ class BoardView {
   mark(map) {
     for (let sq = 0; sq < 64; sq++) {
       const el = this.sqEls[sq];
-      for (const cls of ['last', 'sel', 'reach', 'reach2', 'choice', 'danger', 'pre', 'captor']) el.classList.toggle(cls, !!(map[cls] && map[cls].has(sq)));
+      for (const cls of ['last', 'sel', 'reach', 'reach2', 'choice', 'danger', 'pre', 'cond', 'captor']) el.classList.toggle(cls, !!(map[cls] && map[cls].has(sq)));
     }
   }
 }
@@ -855,6 +855,8 @@ class Game {
     this.conclavePromptPly = -1;
     this.synced = mode === 'local';
     this.premove = null;
+    this.conds = [];      // podmíněné předtahy: { from, to (tah soupeře), a, rf, rt (moje odpověď) }
+    this.condPick = null; // rozdělaný podmíněný předtah: vybraný tah soupeře a pozice po něm
     this.selMode = 'play';
     this.foresees = true; // při výběru ukazovat svatozář (tah skončí rozhřešením)
     this.view = new BoardView();
@@ -1089,8 +1091,19 @@ class Game {
       this.selMoves = this.legal.filter((m) => m.from === this.sel);
     } else {
       const pc = this.premoveColor();
-      this.selMode = pc && p.c === pc && !this.canAct() ? 'pre' : 'view';
-      this.selMoves = this.selMode === 'pre' ? this.premoveTargets(this.sel) : this.ghostMoves(this.sel);
+      const waiting = pc && !this.canAct() && !this.state.conclave && this.state.turn !== pc;
+      if (waiting && this.condPick && p.c === pc) {
+        // odpověď na předpokládaný tah soupeře: přesné tahy v pozici po něm
+        this.selMode = 'condReply';
+        this.selMoves = E.legalMoves(this.condPick.st).filter((m) => m.from === this.sel);
+      } else if (waiting && p.c !== pc) {
+        // figurka soupeře: zvolím tah, na který chci mít připravenou odpověď
+        this.selMode = 'cond';
+        this.selMoves = E.legalMoves(this.state).filter((m) => m.from === this.sel);
+      } else {
+        this.selMode = pc && p.c === pc && !this.canAct() ? 'pre' : 'view';
+        this.selMoves = this.selMode === 'pre' ? this.premoveTargets(this.sel) : this.ghostMoves(this.sel);
+      }
     }
   }
 
@@ -1115,6 +1128,44 @@ class Game {
     this.renderStory();
   }
 
+  // Podmíněný předtah, krok 1: tah soupeře, na který chci odpovědět
+  pickCond(from, to) {
+    const ms = this.selMoves.filter((m) => m.from === from && m.to === to);
+    if (!ms.length) return;
+    const m = ms.find((x) => x.promo === 'Q') || ms[0];
+    let st;
+    try { st = E.applyAction(this.state, E.moveToString(m)).state; } catch (e) { return; }
+    if (st.result || st.turn !== this.me) { toast('Na tenhle tah soupeře se odpověď připravit nedá.'); return; }
+    this.condPick = { from, to, st };
+    sfx.select();
+    toast(`Když soupeř zahraje ${E.sqName(from)}–${E.sqName(to)}… Teď vyber svou figurku a kam s ní odpovíš.`, 4000);
+    this.clearSel();
+    this.renderMarks(); this.renderHints(); this.renderStory();
+  }
+
+  // Podmíněný předtah, krok 2: moje odpověď (nahradí dřívější odpověď na stejný tah)
+  setCond(from, to) {
+    const ms = this.selMoves.filter((m) => m.from === from && m.to === to);
+    const c = this.condPick;
+    if (!ms.length || !c) return;
+    const m = ms.find((x) => x.promo === 'Q') || ms[0];
+    const a = E.sqName(from) + E.sqName(to) + (m.promo ? m.promo.toLowerCase() : '');
+    this.conds = this.conds.filter((x) => !(x.from === c.from && x.to === c.to)).concat({ from: c.from, to: c.to, a, rf: from, rt: to });
+    this.condPick = null;
+    sfx.select();
+    toast(`Připraveno: když soupeř zahraje ${E.sqName(c.from)}–${E.sqName(c.to)}, odpovíš ${E.sqName(from)}–${E.sqName(to)}.`, 3500);
+    this.clearSel();
+    this.renderMarks(); this.renderHints(); this.renderStory();
+  }
+
+  cancelConds(msg) {
+    if (!this.conds.length && !this.condPick) return false;
+    this.conds = []; this.condPick = null;
+    if (msg) toast(msg);
+    this.renderMarks(); this.renderStory();
+    return true;
+  }
+
   // přesný tah předtahu, nebo jeho varianta s volbou Hranice (rozpálí se ta s nižším Žárem)
   premoveAction(a) {
     const la = E.legalActions(this.state);
@@ -1123,6 +1174,17 @@ class Game {
   }
 
   tryPremove() {
+    if (this.conds.length || this.condPick) {
+      if (this.result()) { this.conds = []; this.condPick = null; }
+      else if (this.canAct() && !this.state.conclave) {
+        // soupeř táhl: zahraje se odpověď na jeho tah, ostatní podmíněné předtahy propadnou
+        const last = this.actions[this.actions.length - 1] || '';
+        const hit = this.conds.find((x) => last.slice(0, 4) === E.sqName(x.from) + E.sqName(x.to));
+        this.conds = []; this.condPick = null;
+        if (hit) { const [f, t] = [hit.rf, hit.rt]; this.premove = { from: f, to: t, a: hit.a, cond: true }; }
+        this.renderMarks(); this.renderStory();
+      }
+    }
     const pm = this.premove;
     if (!pm || !this.canAct() || this.state.conclave) return;
     if (this.result()) { this.premove = null; return; }
@@ -1189,6 +1251,11 @@ class Game {
     }
     const map = { last, sel: new Set(this.sel >= 0 ? [this.sel] : []) };
     if (this.premove) map.pre = new Set([this.premove.from, this.premove.to]);
+    if (this.conds.length || this.condPick) {
+      map.cond = new Set();
+      for (const x of this.conds) { map.cond.add(x.from); map.cond.add(x.to); (map.pre = map.pre || new Set()).add(x.rf); map.pre.add(x.rt); }
+      if (this.condPick) { map.cond.add(this.condPick.from); map.cond.add(this.condPick.to); }
+    }
     if (this.reach) {
       const c = this.mode !== 'local' && this.me ? this.me : st.turn;
       map.reach = new Set(E.rookReachSquares(st, c));
@@ -1220,7 +1287,7 @@ class Game {
       for (const [to, m] of byTo) {
         let absolve = false;
         if (this.foresees) try { absolve = E.applyAction(this.state, E.moveToString(m)).events.some((e) => e.type === 'absolve'); } catch (e) { /* nic */ }
-        let cls = 'hint' + (this.selMode === 'play' ? '' : this.selMode === 'pre' ? ' pre' : ' ghost');
+        let cls = 'hint' + (this.selMode === 'play' ? '' : this.selMode === 'pre' || this.selMode === 'condReply' ? ' pre' : this.selMode === 'cond' ? ' cond' : ' ghost');
         let inner = '';
         if (m.kind) {
           cls += ' cap ' + (m.kind === 'penance' ? 'pen' : 'clean');
@@ -1354,7 +1421,10 @@ class Game {
       if (p) hint = this.pieceTip(p);
     }
     let extra = '';
-    if (this.premove) extra = `<div class="tip pre">Předtah: <b>${E.sqName(this.premove.from)}–${E.sqName(this.premove.to)}</b> – zruší se kliknutím na prázdné pole.</div>`;
+    const condTxt = this.conds.map((x) => `${E.sqName(x.from)}–${E.sqName(x.to)} → <b>${E.sqName(x.rf)}–${E.sqName(x.rt)}</b>`).join(', ');
+    if (this.condPick) extra = `<div class="tip pre">Když soupeř zahraje <b>${E.sqName(this.condPick.from)}–${E.sqName(this.condPick.to)}</b>, odpovíš… vyber svou figurku a cíl.</div>`;
+    else if (this.premove || this.conds.length) extra = `<div class="tip pre">${this.premove ? `Předtah: <b>${E.sqName(this.premove.from)}–${E.sqName(this.premove.to)}</b>${condTxt ? '. ' : ''}` : ''}${condTxt ? 'Když soupeř zahraje ' + condTxt : ''} – vše zruší klepnutí na prázdné pole.</div>`;
+    else if (this.sel >= 0 && this.selMode === 'cond') extra = '<div class="tip pre">Klepni, kam soupeř možná táhne, a pak vyber svou odpověď: zahraje se, jen když to opravdu udělá.</div>';
     else if (this.sel >= 0 && this.selMode === 'pre') extra = '<div class="tip pre">Není tvůj tah – klikni na cílové pole a zadáš <b>předtah</b>.</div>';
     const fresh = this.storyLen !== upto;
     this.storyLen = upto;
@@ -1686,6 +1756,8 @@ class Game {
     if (this.sel >= 0 && this.selMoves.some((m) => m.to === sq)) {
       if (this.selMode === 'play') { this.tryMove(this.sel, sq); return; }
       if (this.selMode === 'pre') { this.setPremove(this.sel, sq); return; }
+      if (this.selMode === 'cond') { this.pickCond(this.sel, sq); return; }
+      if (this.selMode === 'condReply') { this.setCond(this.sel, sq); return; }
     }
     const p = this.state.board[sq];
     if (p && this.sel >= 0 && this.selMode === 'play' && this.refuse(this.sel, sq)) return;
@@ -1693,14 +1765,16 @@ class Game {
       const again = this.sel === sq;
       this.select(sq);
       const el = this.view.els.get(p.id);
-      if (el && (this.selMode === 'play' || this.selMode === 'pre')) {
+      if (el && (this.selMode === 'play' || this.selMode === 'pre' || this.selMode === 'cond' || this.selMode === 'condReply')) {
         this.drag = { sq, el, x: e.clientX, y: e.clientY, moved: false, again, id: e.pointerId };
         try { this.view.el.setPointerCapture(e.pointerId); } catch (err) { /* nic */ }
       } else if (again) this.deselect();
       return;
     }
     if (this.sel >= 0 && this.selMode === 'play' && this.refuse(this.sel, sq)) return;
-    if (this.premove) this.cancelPremove('Předtah zrušen.');
+    const hadCond = this.cancelConds();
+    if (this.premove) this.cancelPremove('Předtahy zrušeny.');
+    else if (hadCond) toast('Podmíněné předtahy zrušeny.');
     else if (!this.canAct() && this.mode === 'online' && this.me && !this.result() && this.synced) toast('Teď je na tahu soupeř.');
     this.deselect();
   }
@@ -1726,6 +1800,8 @@ class Game {
       const sq = this.view.sqFromPoint(e.clientX, e.clientY);
       if (sq >= 0 && sq !== d.sq && this.selMoves.some((m) => m.to === sq)) {
         if (this.selMode === 'pre') this.setPremove(d.sq, sq);
+        else if (this.selMode === 'cond') this.pickCond(d.sq, sq);
+        else if (this.selMode === 'condReply') this.setCond(d.sq, sq);
         else if (this.selMode === 'play') this.tryMove(d.sq, sq);
       } else if (sq >= 0 && sq !== d.sq && this.selMode === 'play') this.refuse(d.sq, sq);
     } else if (d.again) this.deselect();
@@ -1904,6 +1980,7 @@ class Game {
       b.onclick = () => this.sendChat(q);
       $('chat-quick').appendChild(b);
     }
+    this.renderChat();
     $('chat-form').onsubmit = (e) => {
       e.preventDefault();
       const inp = $('chat-input');
