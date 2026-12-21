@@ -284,14 +284,15 @@ export const LEVELS = [
   // ==================== DEN ČTVRTÝ – POUŤ ====================
   {
     id: 'spasa', day: 4, title: 'Spása', rule: 'dvojkrok kdykoliv; proměna i v Kardinála; proměna maže hříchy',
-    w: 'Pd6 Ne8* Pg6', b: 'Pg7 Ka1', foe: 'still', moves: 2, won: noFlock, atLeast: flock, need: ['promote', 'absolve'],
-    trap: ['d6d8q', 'd6d8n'], line: ['d6d8b', 'e8g7'],
+    w: 'Pd6 Ne8* Pg6', b: 'Pg7 Kd8', foe: 'still', moves: 3, won: noFlock, atLeast: flock, need: ['promote', 'absolve'],
+    trap: ['e8f6'], line: ['d6d7', 'd7d8b', 'e8g7'],
     say: [
       { t: 'Poutník jde jen vpřed: o jedno pole, nebo rovnou o dvě, kdykoliv chce. Zabíjí šikmo vpřed.', at: ['d6'] },
       { t: 'Na poslední řadě ho čeká Spása: změní se v Inkvizitora, Kardinála nebo Misionáře a jeho vlastní hříchy jsou odpuštěny.' },
+      { t: 'Jenže na poli proměny stojí černý Papež. Zabít ho nejde, ale stát věčně nemůže, každý tah musí někam uhnout.', at: ['d8'] },
     ],
     task: 'Zabij Poutníka na g7.',
-    hint: 'Misionář na g7 dosáhne, jen se kaje. Koho potřebuje vedle sebe?',
+    hint: 'Misionář na g7 dosáhne, jen se kaje. Koho potřebuje vedle sebe? Dojdi k Papeži a počkej, až ti uvolní pole.',
     done: 'Nejmocnější volba nemusí být ta nejlepší. Vybírej toho, koho zrovna potřebuješ.',
   },
   {
@@ -322,16 +323,16 @@ export const LEVELS = [
   },
   {
     id: 'zazrak', day: 4, title: 'Zázrak na cestě', rule: 'Svedení + Spása v Kardinála + zpověď při braní; i kající se Kardinál zpovídá',
-    w: 'Pf4* Pd4 Pg4', b: 'Pe6 Pd5 Ka1', intro: 'e6e4', foe: 'still', moves: 4, won: (s) => noFlock(s) && !some(s, (p) => p.c === 'w' && p.t === 'P' && p.pen), atLeast: flock, need: ['ep', 'promote', 'absolve', 'penance'],
-    trap: ['g4g6'], line: ['f4e5', 'g4g6', 'g6g8b', 'g8d5'],
-    say: [{ t: 'Černý Poutník na e4 právě přeskočil pole e5. A nezapomeň: Kardinál zpovídá, i když se sám kaje.', at: ['e4'] }],
+    w: 'Pf4* Pd4 Pg4', b: 'Pe6 Pd5 Kd3', intro: 'e6e4', foe: 'still', moves: 5, won: (s) => noFlock(s) && !some(s, (p) => p.c === 'w' && p.t === 'P' && p.pen), atLeast: flock, need: ['ep', 'promote'],
+    trap: ['g4g6'], line: ['f4e5', 'g4g6', 'g6g8b', 'g8f7', 'f7d5'],
+    say: [{ t: 'Černý Poutník na e4 právě přeskočil pole e5. A nezapomeň: Kardinál zpovídá, i když se sám kaje.', at: ['e4'] }, { t: 'Černý Papež ti půjde naproti a bude se ti plést do cesty. Zabít ho nemusíš, jen ho obejdi.', at: ['d3'] }],
     task: 'Zbav se obou černých Poutníků a nenech svého hříšníka bez zpovědi.',
     hint: 'Svedení nepočká. Potom se ptej, kdo vyzpovídá hříšníka na e5 a odkud ten někdo přijde.',
     dead: (s) => {
       if (has(s, 'e4', 'b')) return 'Svést jde jen hned po dvojkroku. Ta chvíle minula.';
       return some(s, (p) => p.c === 'w' && p.t === 'Q' && p.pen) ? 'Inkvizitor Poutníka zajal a s červeným žetonem už nikoho nevezme. Proč, to uvidíš pátý den.' : null;
     },
-    done: 'Svedení, dvojkrok, Spása i zpověď v jediném tažení. Prostý Poutník umí víc, než se zdá.',
+    done: 'Svedení, dvojkrok i Spása v jediném tažení, a to s Papežem v patách. Prostý Poutník umí víc, než se zdá.',
   },
   // ==================== DEN PÁTÝ – INKVIZICE ====================
   {
@@ -371,10 +372,10 @@ export const LEVELS = [
   },
   {
     id: 'prepadeni', day: 5, title: 'Přepadení', rule: 'zabít Inkvizitora se žetonem je bez Pokání, i pro Poutníka',
-    w: 'Pf3 Nf6 Ph6', b: 'Qe4* Ph7 Ka1', foe: 'still', moves: 2, won: noFlock, atLeast: flock, need: ['ambush', 'penance'],
-    trap: ['f6h7', 'f6e4'], line: ['f3e4', 'f6h7'],
+    w: 'Pf3 Ne8 Ph6', b: 'Qe4* Pf7 Pf6', foe: 'still', moves: 3, won: noBlack, atLeast: blacks, need: ['ambush', 'penance'],
+    trap: ['e8f6'], line: ['f3e4', 'e4f5', 'e8f6'],
     say: [{ t: 'Černý Inkvizitor vede zajatce, proto má červený žeton. Kdo ho teď zabije, přepadne ho a nekaje se, ani prostý Poutník.', at: ['e4'] }],
-    task: 'Zabij Inkvizitora i Poutníka. Papeže nech být.',
+    task: 'Zabij Inkvizitora i oba Poutníky.',
     hint: 'Inkvizitor ti uteče, jakmile mu dáš čas. Kdo ho přepadne hned?',
     done: 'Inkvizitor se žetonem je kořist pro každého. Až povedeš zajatce ty, nenech svého Inkvizitora soupeři na dosah.',
   },
@@ -413,11 +414,11 @@ export const LEVELS = [
   },
   {
     id: 'osvobozeni', day: 6, title: 'Osvobození', rule: 'zajatý zpovědník mlčí; pád Křižáka ho uvolní ještě v témže tahu',
-    w: 'Bc7 Cf6 Nf5* Pe4', b: 'Cd5 Pe5 Ka8', foe: 'still', moves: 2, crusaded: 'wb', won: noFlock, atLeast: flock, need: ['absolve', 'freed'],
-    trap: ['e4d5'], line: ['f6d5', 'c7e5'],
+    w: 'Bc7 Cf6 Nf5* Pe4', b: 'Cd5 Pe5 Kc5', foe: 'still', moves: 3, crusaded: 'wb', won: noFlock, atLeast: flock, need: ['freed'],
+    trap: ['e4d5'], line: ['f6d5', 'd5e7', 'c7e5'],
     say: [{ t: 'Držet se dá i tvůj Kardinál. Zajatý nechodí, nezpovídá a nestane se Papežem.', at: ['c7', 'd5'] }],
     task: 'Zabij černého Křižáka i Poutníka.',
-    hint: 'Kardinál na c7 by Poutníka dosáhl, jenže je v zajetí. Kdo ho drží a kdo ho osvobodí?',
+    hint: 'Kardinál na c7 by Poutníka dosáhl, jenže je v zajetí. Kdo ho drží a kdo ho osvobodí? A vstoupí-li ti do cesty černý Papež, počkej, až uhne.',
     done: 'Zajetí skončí, jakmile Křižák padne nebo odskočí. Osvobozený Kardinál pak zase chodí, bere i zpovídá.',
   },
   {
@@ -473,20 +474,20 @@ export const LEVELS = [
   },
   {
     id: 'ocista', day: 7, title: 'Oheň a zpověď', rule: 'zkouška: upálení, Pokání a zpověď u Papeže',
-    w: 'Kg2 Rd5 Nd3* Bf4 Pe4 Pf5', b: 'Pe5 Pf6 Pg4 Ka8', foe: 'still', moves: 4, won: noFlock, atLeast: flock, need: ['burn', 'absolve'],
-    trap: ['f4e5'], line: ['d3f2', 'f2g4', 'f4e5', 'g4f6'],
-    say: [{ t: 'Tři černí Poutníci uvízli v zástupu. Kající se Misionář je zvládne, když ví, kde ho Papež vyzpovídá a kde hoří oheň.', at: ['d3'] }],
+    w: 'Kh1 Rd5 Ne3* Bf4 Pf5 Pe4', b: 'Pd6 Pg6 Ph5', foe: 'still', moves: 4, won: noBlack, atLeast: blacks, need: ['burn', 'absolve'],
+    trap: ['f4d6'], line: ['f5g6', 'e3f5', 'f4d6', 'd6h2'],
+    say: [{ t: 'Tři černí Poutníci a jeden z nich běží k proměně. Máš oheň, Papeže i kajícího se Misionáře. Kdo zabíjí, ať ví, kde mu odpustí.', at: ['h5'] }],
     task: 'Zabij všechny tři Poutníky.',
-    hint: 'Tvůj Misionář se kaje a s hříchem na duši daleko nedojde. Kdo mu odpustí, než udeří? A kde hoří oheň?',
+    hint: 'Poutník na h5 doběhne za tři tahy. Nejdřív zabíjej tam, kde ti hned odpustí, a na posledním poli ho chyť u svého Papeže.',
     done: 'Oheň očistí, Papež odpustí. Kdo má obojí po ruce, zabíjí bez konce.',
   },
   {
     id: 'zen-inkvizitora', day: 7, title: 'Žeň Inkvizitora', rule: 'zkouška: Inkvizice, Žár 2 a upalování na dálku',
-    w: 'Qe7 Rd8 Pa5* Ng1* Pa6 Pd6 Pg6', b: 'Pa7 Pd7 Pg7 Kh8', foe: 'still', moves: 4, won: noFlock, atLeast: flock, need: ['inquisition', 'heat', 'burn'],
-    trap: ['e7d7'], line: ['e7g7', 'g7e7', 'e7d7', 'd7a7'],
+    w: 'Qe7 Rd8 Pa5* Ng1* Pa6 Pd6 Pg6', b: 'Pa7 Pd7 Pg7 Ka4', foe: 'still', moves: 4, won: noFlock, atLeast: flock, need: ['inquisition', 'heat', 'burn'],
+    trap: ['e7g7'], line: ['e7d7', 'd7g7', 'g7e7', 'e7a7'],
     say: [{ t: 'Inkvizitor, Hranice a dva kající se. Na tři Poutníky máš čtyři svíčky.', at: ['e7', 'd8'] }],
     task: 'Zbav se všech tří Poutníků.',
-    hint: 'Začni tím Poutníkem, kterého Inkvizitor zajme hned. Velký oheň pak dosáhne i na ostatní.',
+    hint: 'Začni u Hranice: kdo padne vedle ní, shoří. Zajatce pak přiveď k ohni a velký oheň dosáhne dál.',
     done: 'Zajatec, který shoří, rozdmýchá oheň. A ve velkém ohni se nikdo nekaje.',
   },
   {
