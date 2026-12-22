@@ -165,7 +165,7 @@ export const LEVELS = [
   {
     id: 'obet', day: 1, title: 'Dva lovci', rule: 'kající se soupeř nikoho neohrozí; utéct se dá jen tam, kam nikdo nedosáhne',
     w: 'Ne2 Ng8', b: 'Nh5*', foe: 'guard', moves: 3, won: noBlack, atLeast: blacks, need: ['penance'],
-    line: ['g8f6', 'e2d4', 'f6e8'],
+    line: ['g8f6', 'e2d4', 'd4f5'],
     say: [{ t: 'Černý Misionář prolil krev a kaje se. Utíkat smí, ale zabít nikoho nemůže. Klepni na něj a uvidíš, kam může skočit.', at: ['h5'] }],
     task: 'Zabij černého Misionáře.',
     hint: 'Jeho fialový žeton je tvoje výhoda: klidně mu skoč pod nos. Potom mu druhým Misionářem zavři útočiště.',
@@ -289,7 +289,7 @@ export const LEVELS = [
     say: [
       { t: 'Poutník jde jen vpřed: o jedno pole, nebo rovnou o dvě, kdykoliv chce. Zabíjí šikmo vpřed.', at: ['d6'] },
       { t: 'Na poslední řadě ho čeká Spása: změní se v Inkvizitora, Kardinála nebo Misionáře a jeho vlastní hříchy jsou odpuštěny.' },
-      { t: 'Jenže na poli proměny stojí černý Papež. Zabít ho nejde, ale stát věčně nemůže, každý tah musí někam uhnout.', at: ['d8'] },
+      { t: 'Jenže na poli proměny stojí černý Papež a zabít ho nejde. Poutník na g7 je ale zablokovaný, takže táhnout musí právě Papež.', at: ['d8', 'g7'] },
     ],
     task: 'Zabij Poutníka na g7.',
     hint: 'Misionář na g7 dosáhne, jen se kaje. Koho potřebuje vedle sebe? Dojdi k Papeži a počkej, až ti uvolní pole.',
@@ -478,16 +478,16 @@ export const LEVELS = [
     trap: ['f4d6'], line: ['f5g6', 'e3f5', 'f4d6', 'd6h2'],
     say: [{ t: 'Tři černí Poutníci. Ten na h5 se žene vpřed, ale na h1 mu cestu zastoupil tvůj Papež. Máš oheň, Papeže i kajícího se Misionáře. Kdo zabíjí, ať ví, kde mu odpustí.', at: ['h5'] }],
     task: 'Zabij všechny tři Poutníky.',
-    hint: 'Poutník na h5 musí táhnout, dokud nedojde k tvému Papeži. Nejdřív zabíjej tam, kde ti hned odpustí, a toho posledního chyť vedle Papeže.',
+    hint: 'Poutník na g6 hrozí, začni u něj. Ten z h5 se zastaví až na h2 před tvým Papežem a tam na něj musí dosáhnout Kardinál.',
     done: 'Oheň očistí, Papež odpustí. Kdo má obojí po ruce, zabíjí bez konce.',
   },
   {
     id: 'zen-inkvizitora', day: 7, title: 'Žeň Inkvizitora', rule: 'zkouška: Inkvizice, Žár 2 a upalování na dálku',
-    w: 'Qe7 Rd8 Pa5* Ng1* Pa6 Pd6 Pg6', b: 'Pa7 Pd7 Pg7 Ka4', foe: 'still', moves: 4, won: noFlock, atLeast: flock, need: ['inquisition', 'heat', 'burn'],
-    trap: ['e7g7'], line: ['e7d7', 'd7g7', 'g7e7', 'e7a7'],
+    w: 'Qe7 Rd8 Pa5* Ng1* Pa6 Pd6 Pg6', b: 'Pa7 Pd7 Pg7 Kh8', foe: 'still', moves: 4, won: noFlock, atLeast: flock, need: ['inquisition', 'heat', 'burn'],
+    trap: ['e7d7'], line: ['e7g7', 'g7e7', 'e7d7', 'd7a7'],
     say: [{ t: 'Inkvizitor, Hranice a dva kající se. Na tři Poutníky máš čtyři svíčky.', at: ['e7', 'd8'] }],
     task: 'Zbav se všech tří Poutníků.',
-    hint: 'Začni u Hranice: kdo padne vedle ní, shoří. Zajatce pak přiveď k ohni a velký oheň dosáhne dál.',
+    hint: 'Začni tím Poutníkem, kterého Inkvizitor zajme hned. Velký oheň pak dosáhne i na ostatní.',
     done: 'Zajatec, který shoří, rozdmýchá oheň. A ve velkém ohni se nikdo nekaje.',
   },
   {

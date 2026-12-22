@@ -310,6 +310,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       this.why = this.beam = null;
       this.touched = true;
       this.told = tell(ev, true);
+      this.foeTold = [];
       this.after(ev);
     }
 
@@ -330,7 +331,8 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         const reply = () => {
           // padl-li hráčův Inkvizitor, rada „musí k Hranici“ už neplatí
           const lostQ = r.events.some((e) => e.type === 'capture' && e.piece.c === this.me && e.piece.t === 'Q');
-          this.told = (lostQ ? this.told.map((x) => x.replace(/ Teď musí k Hranici\.$/, '')) : this.told).concat(tell(r.events)); this.after(r.events);
+          this.foeTold = r.a === '-' ? ['Černý nemá čím táhnout, a tak stojí.'] : tell(r.events);
+          this.told = (lostQ ? this.told.map((x) => x.replace(/ Teď musí k Hranici\.$/, '')) : this.told).concat(this.foeTold); this.after(r.events);
         };
         if (r.a === '-') reply(); else soon(Math.max(450, this.view.busyMs() + 250), reply);
       });
@@ -474,7 +476,10 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
     // ---------- svitek ----------
     // Co se právě stalo, podle důležitosti: slepá ulička → proč to nejde → paprsek rady → vybraná figurka → poslední tah
     latest() {
-      if (this.state_() === 'dead') return { cls: 'dead', html: `<p>${this.fate.t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> '}<span class="k-why">${this.fate.t}</span></p>` }; // na telefonu je důvod jen na šachovnici
+      if (this.state_() === 'dead') { // čím černý odpověděl a proč to dál nejde; na telefonu je důvod jen na šachovnici
+        const foe = (this.foeTold || []).join(' ');
+        return { cls: 'dead', html: `${foe ? `<p class="k-foe">${foe}</p>` : ''}<p>${this.fate.t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> '}<span class="k-why">${this.fate.t}</span></p>` };
+      }
       if (this.why) return { cls: 'why', html: `<p>${this.why.t}</p>` };
       if (this.sel >= 0 && this.state.board[this.sel]) return { cls: 'tip', html: `<p>${this.pieceTip(this.state.board[this.sel])}</p>` };
       if (this.beam) return { cls: 'ray', html: `<p>${this.beam.t}</p>` };

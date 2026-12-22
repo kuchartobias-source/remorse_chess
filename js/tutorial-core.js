@@ -166,25 +166,47 @@ export class Solver {
   // Vítězné akce hráče v rámci `left` tahů
   winners(s, left) { return movesOf(s).filter((x) => this.leadsToWin(s, x, left)); }
 
-  // Odpověď soupeře: vyvrátí chybu, jinak se brání nejdéle; při shodě raději bere, pak táhne Papežem.
+  // Odpověď soupeře jako ve skutečné partii. Nejdřív vyvrátí chybu, jinak se brání co nejdéle. Stejně dlouhých obran bývá
+  // víc: vybere tu nejtěžší pro hráče (zbude mu nejméně vítězných tahů), potom braní, novou hrozbu a cestu blíž k boji.
   reply(s, left) {
     const opts = foeActions(this.lv, s);
     if (opts.length === 1) return opts[0];
-    let best = null;
-    for (const o of opts) {
+    const rows = opts.map((o) => {
       const r = play(s, o);
       let v;
       if (this.lost(r.state, r.events) || (r.state.result && !this.won(r.state, r.events))) v = 1000;
       else if (this.won(r.state, r.events)) v = -1;
       else if (actor(r.state) !== this.me) v = this.survives(r.state, left) ? 50 : 900;
       else { const d = this.dist(r.state, left); v = d === Infinity ? 900 : d * 10; }
-      if (o.m && o.m.kind) v += 5;
-      if (o.m && s.board[o.m.from].t === 'K') v += 2;
-      if (o.m && s.board[o.m.from].t === 'R') v -= 1;
-      if (!best || v > best.v) best = { v, o };
+      return { o, r, v };
+    });
+    const top = Math.max(...rows.map((x) => x.v)), tie = rows.filter((x) => x.v === top);
+    if (tie.length === 1) return tie[0].o;
+    const before = threats(s, s.turn);
+    for (const x of tie) {
+      const mine = actor(x.r.state) === this.me && !x.r.state.result;
+      x.key = [
+        mine && !moves(x.r.state, s.turn).length ? 1 : 0, // příště by neměl čím táhnout
+        mine && top > 0 && top < 900 ? this.winners(x.r.state, left).length : 0,
+        x.o.m && x.o.m.kind ? 0 : 1,
+        mine ? -Math.max(0, threats(x.r.state, s.turn) - before) : 0,
+        x.o.m && s.board[x.o.m.from].t === 'R' ? 1 : 0,
+        x.o.m ? nearest(x.r.state, x.o.m.to, s.turn) : 9,
+      ];
     }
-    return best.o;
+    return tie.reduce((a, b) => (less(b.key, a.key) ? b : a)).o;
   }
+}
+
+const less = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
+const moves = (s, c) => E.legalMoves({ ...s, turn: c, conclave: null, result: null }); // tahy strany c, kdyby byla na řadě
+// Kolik soupeřových figurek by strana c mohla vzít, kdyby byla na tahu
+const threats = (s, c) => new Set(moves(s, c).filter((m) => m.kind).map((m) => m.to)).size;
+// Vzdálenost pole od nejbližší soupeřovy figurky (Hranice se nepočítá)
+function nearest(s, sq, c) {
+  let d = 9;
+  s.board.forEach((p, i) => { if (p && p.c !== c && p.t !== 'R') d = Math.min(d, Math.max(Math.abs((i & 7) - (sq & 7)), Math.abs((i >> 3) - (sq >> 3)))); });
+  return d;
 }
 
 export const playerActions = movesOf;
