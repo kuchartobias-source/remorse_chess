@@ -70,7 +70,8 @@ const campaignDone = () => { const k = store.get(KEY + 'kampan') || {}; return {
 async function pastMerits() {
   const x = await loadMerits(), c = campaignDone(), whole = c.done >= c.all;
   if (!x) return;
-  const level = (desc) => +Object.keys(LEVELS).find((l) => desc.includes(`(${LEVELS[l].name})`)) || 0;
+  const old = ['Misionář', 'Kardinál', 'Inkvizitor', 'Papež']; // tak se úrovně jmenovaly do 30. 11. 2026
+  const level = (desc) => +Object.keys(LEVELS).find((l) => desc.includes(`(${LEVELS[l].name})`) || desc.includes(`(${old[l - 1]})`)) || 0;
   const n = await x.M.past(store, MERITS_KEY, store.get(KEY + 'archive') || [], level, whole ? ['sedmy'] : []);
   if (n) x.U.summary(n, { after: 900, ...MERIT_SHOW }); else if (whole) awardMerit('sedmy', 900);
 }
@@ -1011,6 +1012,7 @@ class Game {
       const fresh = x.M.record(store, MERITS_KEY, `${this.gameId}-${this.me}`, x.M.judge(hist, this.me, res, info));
       if (!fresh.length) return;
       this.fresh = [...(this.fresh || []), ...fresh];
+      this.finalMerits();
       x.U.announce(fresh, { after: Math.max(900, this.view.busyMs() + 300), ...MERIT_SHOW });
     });
   }
@@ -1740,16 +1742,17 @@ class Game {
       if (re) re.onclick = () => this.rematchNow();
       if (nx) nx.onclick = () => { location.hash = 'nahodny=1'; };
       ov.querySelector('[data-x]').onclick = () => this.closeOverlay();
-      if (this.fresh) {
-        loadMerits().then((x) => {
-          if (!x) return;
-          const div = document.createElement('div');
-          div.className = 'final-merits';
-          div.innerHTML = '<b>Nové zásluhy</b>' + x.U.names(this.fresh);
-          ov.querySelector('.row').before(div);
-        });
-      }
     }, 'final');
+    this.finalMerits();
+  }
+
+  // Zásluhy z této partie v okně s výsledkem; vyhodnocení může skončit dřív i později, než se okno otevře
+  finalMerits() {
+    const ov = this.overlayEl;
+    if (!this.fresh || !ov || !ov.classList.contains('final')) return;
+    let div = ov.querySelector('.final-merits');
+    if (!div) { div = document.createElement('div'); div.className = 'final-merits'; ov.querySelector('.row').before(div); }
+    div.innerHTML = '<b>Nové zásluhy</b>' + merits.U.names(this.fresh);
   }
 
   async rematchNow() {

@@ -494,7 +494,9 @@ t('Klatba má pevné pořadí a časový limit', () => {
     eq(num(go(zpos({ ...BASE, d2: 'wN*' }), 'e1f1', 'e8f8'), 'odpust'), 0, 'nikdo nezpovídá');
   });
   both('Hromadná zpověď', () => got(go(zpos({ ...BASE, g3: 'wP*', e3: 'wP*' }), 'e1f2'), 'zpoved'), () => got(go(zpos({ ...BASE, g3: 'wP*' }), 'e1f2'), 'zpoved'));
-  both('S čistým štítem', () => got(go(zpos({ ...BASE, e3: 'wP', d4: 'bN', d5: 'wB' }), 'e3d4'), 'stit', WON), () => got(go(zpos({ ...BASE, e3: 'wP', d4: 'bN' }), 'e3d4'), 'stit', WON));
+  { const clean = go(zpos({ ...BASE, b2: 'bN', e5: 'wB' }), 'e5b2'), shriven = go(zpos({ ...BASE, e3: 'wP', d4: 'bN', d5: 'wB' }), 'e3d4');
+    t('Zásluha S čistým štítem: ukázka opravdu končí rozhřešením v témže tahu', () => { ok(shriven[0].events.some((e) => e.type === 'absolve')); ok(!shriven[0].after.board.some((p) => p && p.c === 'w' && p.pen)); });
+    both('S čistým štítem', () => got(clean, 'stit', WON), () => got(shriven, 'stit', WON)); }
   both('S čistým štítem: krátká prohra nestačí', () => got(times(calm, 20), 'stit', LOST), () => got(times(calm, 19), 'stit', LOST));
   { const b = { ...BASE, b3: 'wP*', h4: 'wP*', c5: 'wN', d7: 'bP' };
     both('Flagelanti', () => got(go(zpos({ ...b, b5: 'wP*' }), 'c5d7'), 'flagel'), () => got(go(zpos(b), 'c5d7'), 'flagel')); }
@@ -567,6 +569,13 @@ t('Klatba má pevné pořadí a časový limit', () => {
     eq(M.total(M.read(S, 'z'), 'inkvizice'), 9);
     const f = M.record(S, 'z', 'p3', J({ inkvizice: 1 })); eq([f.length, f[0].stage], [1, 2], 'druhý stupeň na desáté');
     eq(M.record(S, 'z', 'p3', J()).length, 0); eq(M.stageOf(M.read(S, 'z'), M.byId('inkvizice')), 2, 'stupeň už neklesne');
+  });
+  t('Zásluhy: rozehrané partie se můžou střídat', () => {
+    const S = box(), ps = go(E.initialState(), 'e2e4', 'a7a6', 'e4e5', 'd7d5', 'e5d6'), burn = go(zpos({ ...BASE, b2: 'bN', e5: 'wB' }), 'e5b2');
+    const put = (id, h, r = null) => M.record(S, 'z', id, M.judge(h, 'w', r)).map((x) => x.m.id);
+    put('A', times(burn, 3)); put('B', times(burn, 4)); put('A', times(burn, 5)); put('B', times(burn, 4), WON);
+    eq(M.total(M.read(S, 'z'), 'upaleni'), 9, 'A 5 + B 4'); eq(M.total(M.read(S, 'z'), 'vyhra'), 1);
+    ok(put('A', [...times(burn, 5), ...ps], WON).includes('hrich')); eq(M.total(M.read(S, 'z'), 'vyhra'), 2); eq(M.total(M.read(S, 'z'), 'upaleni'), 9);
   });
   t('Zásluhy: staré partie se sečtou a nic se neztratí', () => {
     const S = box();

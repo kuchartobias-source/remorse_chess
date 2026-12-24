@@ -19,7 +19,7 @@ export const CHAPTERS = [
     { id: 'odpust', count: 'odpust', steps: [1, 5, 20, 50], names: ['Zpověď hodnostáře', 'Odpustky', 'Plnomocné odpustky', 'Milostivé léto'],
       text: (n) => `Papežem rozhřeš ${n} ${plural(n, 'Kardinála', 'Kardinály', 'Kardinálů')}.` },
     { id: 'zpoved', name: 'Hromadná zpověď', text: 'Jediným tahem rozhřeš dvě své figurky.' },
-    { id: 'stit', name: 'S čistým štítem', text: 'Dohraj partii, aniž by ti jediná figurka zůstala v Pokání.' },
+    { id: 'stit', name: 'S čistým štítem', text: 'Dohraj partii, ve které žádná tvá figurka nepropadne Pokání.' },
     { id: 'flagel', name: 'Flagelanti', text: 'Měj najednou čtyři figurky v Pokání.' },
     { id: 'santiago', name: 'Santiago nečeká', text: 'Za celou partii nepohni žádným Poutníkem jen o jedno pole. Brát smějí.' },
     { id: 'subito', name: 'Santo subito', text: 'Doveď Poutníka ke Spáse nejpozději svým desátým tahem.' },
@@ -32,7 +32,7 @@ export const CHAPTERS = [
     { id: 'necekala', name: 'Tohle Inkvizice nečekala', text: 'Zabij Inkvizitora uprostřed Inkvizice.' },
     { id: 'psi', name: 'Psi Páně', text: 'Inkvizitorem zabij soupeřova Inkvizitora.' },
     { id: 'david', name: 'David a Goliáš', text: 'Poutníkem zabij Inkvizitora.' },
-    { id: 'rim', name: 'Řím promluvil', text: 'Papežem upal Inkvizitora.' },
+    { id: 'rim', name: 'Řím promluvil', text: 'Papežem zabij Inkvizitora.' },
     { id: 'upaleni', count: 'upaleni', steps: [10, 50, 200, 500], names: ['Jiskra', 'Autodafé', 'Ohnivá řeka', 'Peklo na zemi'],
       text: (n) => `Upal na hranici ${n} soupeřových figurek.` },
     { id: 'marnost', name: 'Hranice marnosti', text: 'Upal v jedné partii osm figurek.' },
@@ -105,6 +105,8 @@ export function judge(hist, me, result, info = {}) {
           if (e.by.t === 'P') got.add('david');
           if (e.by.t === 'K') got.add('rim');
         }
+      } else if (e.type === 'penance') {
+        if (mine) stain = true; // i když ji zpovědník rozhřeší ještě v témže tahu
       } else if (e.type === 'absolve') {
         if (!mine) continue;
         shriven++;
