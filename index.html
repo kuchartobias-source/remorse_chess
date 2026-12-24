@@ -172,7 +172,7 @@
       <div class="panel">
         <div class="controls">
           <button class="btn small" id="btn-flip" type="button" title="Otočit šachovnici">Otočit</button>
-          <button class="btn small" id="btn-reach" type="button" title="Zvýraznit pole v dosahu Hranic (tvých i soupeřových)">Dosah hranic</button>
+          <button class="btn small" id="btn-reach" type="button" title="Zvýraznit pole v dosahu Hranic (tvých i soupeřových)">Dosah Hranic</button>
           <button class="btn small" id="btn-draw" type="button">Nabídnout remízu</button>
           <button class="btn small" id="btn-resign" type="button">Vzdát se</button>
         </div>
@@ -218,6 +218,18 @@
     <span class="rroll top" aria-hidden="true"></span><span class="rroll bot" aria-hidden="true"></span>
   </dialog>
 
-  <script type="module" src="js/app.js?v=61"></script>
+  <script>
+    // Slabé připojení může některý soubor upustit: stránka se pak sama načte znovu (nejvýš dvakrát) a teprve potom řekne, co se stalo.
+    function nenacteno() {
+      var n = 2;
+      try { n = +sessionStorage.getItem('sz-znovu') || 0; sessionStorage.setItem('sz-znovu', n + 1); } catch (e) { /* bez úložiště se to řekne rovnou */ }
+      if (n < 2) { setTimeout(function () { location.reload(); }, 900 * (n + 1)); return; }
+      var t = document.createElement('div');
+      t.className = 'toast'; t.setAttribute('role', 'alert');
+      t.textContent = 'Stránka se nenačetla celá. Zkontroluj připojení a načti ji znovu.';
+      document.body.appendChild(t);
+    }
+  </script>
+  <script type="module" src="js/app.js?v=61" onerror="nenacteno()"></script>
 </body>
 </html>

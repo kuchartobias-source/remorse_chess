@@ -131,7 +131,7 @@ a jím zajatý hodnostář (Papež či Kardinál má navíc okovy).</p>
   <span style="color:#c25200">Plamenný kruh</span> = braní bez Pokání (upálení, poprava, Křižák, Inkvizice, přepadení, Svedení).</li>
   <li>Zlatá svatozář v rohu pole = po tahu proběhne zpověď. Koruna = proměna.</li>
   <li>Pulzující oranžový kruh pod Papežem = je v dosahu soupeřovy Hranice (Ignis!). Okovy = Zajetí, Křižák, který drží, má rudý rámeček.</li>
-  <li>Tlačítko <b>Dosah hranic</b> zvýrazní pole v dosahu tvých Hranic (oranžově) a soupeřových (fialově šrafovaně).
+  <li>Tlačítko <b>Dosah Hranic</b> zvýrazní pole v dosahu tvých Hranic (oranžově) a soupeřových (fialově šrafovaně).
   U jména hráče je vidět Žár obou jeho Hranic.</li>
 </ul>
 

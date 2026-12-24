@@ -142,7 +142,12 @@ const seal = (d) => `<svg class="k-seal" viewBox="0 0 80 80"><path d="M40 4c7 0 
   + `<g transform="translate(16.5 16) scale(1.18)"><g transform="translate(.9 1)" fill="#d4606a">${SIGN[d]}</g><g fill="#560711">${SIGN[d]}</g></g></svg>`;
 
 // Zpráva o tahu; vlastní prostý tah hráč právě udělal, ten se neopakuje
-export const tell = (ev, mine = false) => narrate(ev, true).slice(mine && !ev.some((e) => e.type === 'capture' || e.type === 'conclave') ? 1 : 0);
+const NEED = / Teď musí k Hranici\.$/;
+export const tell = (ev, mine = false, s = null) => {
+  const t = narrate(ev, true).slice(mine && !ev.some((e) => e.type === 'capture' || e.type === 'conclave') ? 1 : 0), c = ev.find((e) => e.type === 'capture');
+  // v některých úlohách strana žádnou Hranici nemá a Inkvizitor nemá kam jít
+  return c && s && !s.board.some((p) => p && p.t === 'R' && p.c === c.by.c) ? t.map((x) => x.replace(NEED, '')) : t;
+};
 
 const btn = (act, long, short, cls = '') => `<button class="btn small ${cls}" type="button" data-do="${act}">${DO[act]}<span class="lg">${long}</span><span class="sm">${short}</span></button>`;
 
@@ -170,7 +175,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
   side.insertAdjacentHTML('afterbegin', `<section class="panel scroll k-word" id="k-word"><div class="k-text" id="k-text">
       <div class="god" id="k-god" aria-live="polite"></div><div class="now" id="k-now" aria-live="polite"></div>
       <p class="task" id="k-task"></p><p class="habit" id="k-habit"></p></div><div class="k-orn" id="k-orn" aria-hidden="true"></div><span class="k-dots" id="k-dots" aria-hidden="true"></span></section>
-    <div class="panel k-ctl" id="k-ctl">${btn('undo', 'Vrátit tah', 'Zpět')}${btn('reset', 'Znovu', 'Znovu')}${btn('hint', 'Rada', 'Rada')}${btn('reach', 'Dosah hranic', 'Dosah')}${btn('skip', 'Přeskočit úlohu', 'Přeskočit', 'ghost')}${btn('home', 'Na úvod', 'Úvod', 'ghost')}${btn('next', 'Dál', 'Dál', 'primary')}</div>
+    <div class="panel k-ctl" id="k-ctl">${btn('undo', 'Vrátit tah', 'Zpět')}${btn('reset', 'Znovu', 'Znovu')}${btn('hint', 'Rada', 'Rada')}${btn('reach', 'Dosah Hranic', 'Dosah')}${btn('skip', 'Přeskočit úlohu', 'Přeskočit', 'ghost')}${btn('home', 'Na úvod', 'Úvod', 'ghost')}${btn('next', 'Dál', 'Dál', 'primary')}</div>
     <nav class="panel k-days" id="k-days" aria-label="Sedm dní"><div class="k-wins">${DAYS.map((d) => `<button type="button" data-day="${d.n}" title="${cap1(d.eve)}: ${d.name}">${pane(d.n)}<b>${ROMAN[d.n]}</b></button>`).join('')}</div>
       <p class="k-dname" id="k-dname"></p><ol class="k-lvls" id="k-lvls"></ol><p class="k-motto" id="k-motto"></p></nav>`);
   const over = () => text.scrollHeight > text.clientHeight + 6; // dolní dotažnice písma řádek o pár bodů přesahují
@@ -287,7 +292,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         const wait = Math.max(1300, (this.dawnUntil || 0) - performance.now() + 600);
         setTimeout(() => {
           if (t !== this.tick) return;
-          this.told = tell(L.intro.events);
+          this.told = tell(L.intro.events, false, L.state);
           this.news = true;
           this.show(L.intro.events);
           this.aim();
@@ -309,7 +314,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       this.clearSel();
       this.why = this.beam = null;
       this.touched = true;
-      this.told = tell(ev, true);
+      this.told = tell(ev, true, this.L.state);
       this.foeTold = [];
       this.after(ev);
     }
@@ -331,8 +336,8 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         const reply = () => {
           // padl-li hráčův Inkvizitor, rada „musí k Hranici“ už neplatí
           const lostQ = r.events.some((e) => e.type === 'capture' && e.piece.c === this.me && e.piece.t === 'Q');
-          this.foeTold = r.a === '-' ? ['Černý nemá čím táhnout, a tak stojí. V opravdové partii by tím prohrál, ale o tom až šestý den.'] : tell(r.events);
-          this.told = (lostQ ? this.told.map((x) => x.replace(/ Teď musí k Hranici\.$/, '')) : this.told).concat(this.foeTold); this.after(r.events);
+          this.foeTold = r.a === '-' ? ['Černý nemá čím táhnout, a tak stojí. V opravdové partii by tím prohrál, ale o tom až šestý den.'] : tell(r.events, false, this.L.state);
+          this.told = (lostQ ? this.told.map((x) => x.replace(NEED, '')) : this.told).concat(this.foeTold); this.after(r.events);
         };
         if (r.a === '-') reply(); else soon(Math.max(450, this.view.busyMs() + 250), reply);
       });
@@ -616,9 +621,9 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         el.addEventListener('pointerdown', (e) => e.stopPropagation());
         frame.appendChild(el);
       }
-      const rows = (lo, hi) => this.state.board.filter((p, i) => p && (i >> 3) >= lo && (i >> 3) <= hi).length;
-      const topRanks = this.view.orient === 'w' ? rows(6, 7) : rows(0, 1), lowRanks = this.view.orient === 'w' ? rows(0, 1) : rows(6, 7);
-      el.classList.toggle('k-up', topRanks < lowRanks); // ne „top“: to je lišta kampaně
+      const row = (r) => this.state.board.filter((p, i) => p && (i >> 3) === r).length, w = this.view.orient === 'w';
+      const up = 3 * row(w ? 7 : 0) + row(w ? 6 : 1), low = 3 * row(w ? 0 : 7) + row(w ? 1 : 6); // pruh zakryje hlavně krajní řadu
+      el.classList.toggle('k-up', up < low); // ne „top“: to je lišta kampaně
       const t = this.fate.t, head = t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> ';
       put(el, `<p>${head}${t}</p><div class="row">${this.L.canUndo ? btn('undo', 'Vrátit tah', 'Zpět', 'primary') : ''}${btn('reset', 'Znovu', 'Znovu')}</div>`);
     }

@@ -256,6 +256,7 @@ export class Solver {
       x.key = [
         mine && !moves(x.r.state, s.turn).length ? 1 : 0, // příště by neměl čím táhnout
         mine && top > 0 && top < 900 ? this.winners(x.r.state, left).length : 0,
+        mine && top >= 900 && this.fallsNext(x.r.state) ? 1 : 0, // i na prohrané úloze se černý Papež brání, do ohně sám nevleze
         x.o.m && x.o.m.kind ? 0 : 1,
         mine ? -Math.max(0, threats(x.r.state, s.turn) - before) : 0,
         x.o.m && s.board[x.o.m.from].t === 'R' ? 1 : 0,
@@ -263,6 +264,11 @@ export class Solver {
       ];
     }
     return tie.reduce((a, b) => (less(b.key, a.key) ? b : a)).o;
+  }
+
+  // Mohl by teď hráč jediným tahem zabít soupeřova Papeže, nebo rovnou vyhrát?
+  fallsNext(s) {
+    return movesOf(s).some((x) => { const r = play(s, x); return r.events.some((e) => e.type === 'popeFall' && e.color !== this.me) || (!!r.state.result && r.state.result.winner === this.me); });
   }
 }
 

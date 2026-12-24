@@ -2213,6 +2213,7 @@ function setupSound() {
 }
 
 function main() {
+  try { sessionStorage.removeItem('sz-znovu'); } catch (e) { /* bez úložiště nevadí */ } // počítadlo pokusů o načtení z index.html
   window.__music = music;
   setupRules();
   setupFlags();
@@ -2246,7 +2247,9 @@ function main() {
     window.__game = g;
     g.startLocal();
   } else if (params.has('kampan')) {
-    import('./tutorial.js?v=61').then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }));
+    // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
+    const load = (n) => import('./tutorial.js?v=61' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();
   }

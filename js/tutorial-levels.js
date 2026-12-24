@@ -501,8 +501,8 @@ export const LEVELS = [
   },
   {
     id: 'posledni-soud', day: 7, title: 'Poslední soud', rule: 'zkouška: Inkvizice, oběť, Křížová výprava, Zajetí, poprava, Exstirpatio',
-    w: 'Kf7 Bg6 Qd2 Ne7 Rf6 Pf5', b: 'Kh8 Bg8 Pg7 Ph7 Ph6', foe: 'guard', moves: 3, crusade: true, crusaded: 'b', abjuratio: true, won: exstirpatio, last: onPope, need: ['inquisition', 'crusade', 'captive', 'execute'],
-    trap: ['f7g7', 'g6h7'], line: ['d2h6', 'g6h5', 'f7g7'],
+    w: 'Kf7 Bg6 Qd2 Ne7 Rf6 Pf5', b: 'Kh8 Bg8 Pg7 Ph7 Ch6', foe: 'guard', moves: 3, crusade: true, crusaded: 'b', abjuratio: true, won: exstirpatio, last: onPope, need: ['inquisition', 'crusade', 'captive', 'execute'],
+    trap: ['g6h7', 'g6h5'], line: ['d2h6', 'g6h5', 'f7g7'],
     say: [{ t: 'Poslední úloha. Je v ní všechno, co jsme spolu prošli.' }],
     task: 'Zabij černého Papeže tak, aby ho neměl kdo nahradit.',
     hint: 'Inkvizitor tu má dvojí poslání. Jedno splní živý, druhé mrtvý.',
@@ -563,13 +563,13 @@ export function deadText(L) {
     const sq = E.sqName(d.sq), who = `${E.NAMES[p.t]} na ${sq}`;
     const ears = s.board.some((q, i) => q && i !== d.sq && q.c === p.c && (E.CONFESSORS[p.t] || []).includes(q.t));
     if (d.why === 'token') return { t: `${who} má pořád žeton a nesmí nikoho vzít. Bez žetonu by to ještě šlo.`, at: [sq] };
-    if (d.why === 'target') return { t: `Ostatní ještě stihneš, ale na černého ${ACC[p.t]} na ${sq} už svíčky nezbydou.`, at: [sq] };
+    if (d.why === 'target') return { t: `Zbytek ještě stihneš, ale na černého ${ACC[p.t]} na ${sq} už svíčky nezbydou.`, at: [sq] };
     return { t: ears ? `${who} se kaje a ke zpovědi se včas nedostane. Kdyby byl čistý, ještě by to šlo.` : `${who} se kaje a zabít nesmí. Kdyby byl čistý, ještě by to šlo.`, at: [sq] };
   }
   if (d && d.why === 'many') return { t: 'Černých zbývá víc než svíček.' };
   if (d && d.why === 'nobody') return { t: 'Nezbyl nikdo čistý, kdo by ještě směl zabíjet.' };
   if (d && d.why === 'time') return { t: `Tudy to vede taky, ale o ${d.n === 1 ? 'jeden tah' : 'dva tahy'} delší cestou. Tolik svíček nezbývá.` };
-  return { t: 'Cíl už odtud splnit nejde.' };
+  return { t: 'Odtud už cíl včas splnit nejde.' };
 }
 
 export const PRAISE = 'A viděl, že je to dobré.';
