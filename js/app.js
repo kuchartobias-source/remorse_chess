@@ -353,10 +353,21 @@ function setupHistory() {
       });
     }
   };
+  // ✕ se nejdřív zeptá přímo v řádku partie; dotaz se vejde na její místo, takže se strana nepřeskládá
+  const unask = () => { for (const a of dlg.querySelectorAll('.hask')) { a.parentElement.classList.remove('asking'); a.remove(); } };
+  const ask = (row, id) => {
+    unask();
+    row.classList.add('asking');
+    row.insertAdjacentHTML('beforeend', '<div class="hask" role="group" aria-label="Smazat partii?"><span><b>Smazat partii?</b><small>Zmizí z Kroniky natrvalo.</small></span>'
+      + `<div class="row"><button class="btn small primary" type="button" data-erase="${escapeHTML(id)}">Smazat</button><button class="btn small ghost" type="button" data-keep>Nechat</button></div></div>`);
+    row.querySelector('[data-keep]').focus({ preventScroll: true });
+  };
   dlg.addEventListener('click', (e) => {
-    const play = e.target.closest('[data-play]'), del = e.target.closest('[data-del]');
+    const play = e.target.closest('[data-play]'), del = e.target.closest('[data-del]'), erase = e.target.closest('[data-erase]');
     if (play) location.hash = 'zaznam=' + play.dataset.play;
-    if (del) { store.set(KEY + 'archive', (store.get(KEY + 'archive') || []).filter((x) => x.id !== del.dataset.del)); render(); }
+    if (del) ask(del.closest('.hrow'), del.dataset.del);
+    else if (erase) { store.set(KEY + 'archive', (store.get(KEY + 'archive') || []).filter((x) => x.id !== erase.dataset.erase)); render(); }
+    else if (!e.target.closest('.hask') || e.target.closest('[data-keep]')) unask();
   });
   render();
   // listování jako v knize: seznam je ve sloupcích (CSS columns), každý sloupec = jedna strana.

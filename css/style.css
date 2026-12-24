@@ -512,6 +512,10 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
 .mode-replay { font-size: 14px; color: var(--gold2); text-align: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(214,171,76,.06); }
 .history .hrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .history .hrow .row { flex: none; display: flex; gap: 6px; }
+.history .hrow.asking { position: relative; }
+.history .hrow.asking > :not(.hask) { visibility: hidden; }
+.history .hask { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.history .hask small { display: block; }
 .history .hres.win { color: #9fd38a; } .history .hres.loss { color: #e48a8a; }
 
 /* Pokračovat v rozehrané hře */
