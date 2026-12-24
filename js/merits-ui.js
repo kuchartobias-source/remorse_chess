@@ -1,6 +1,6 @@
 // Schizma – Zásluhy na obrazovce: pečeti (vlastní SVG), oddíl v knize Kronika a oznámení nové zásluhy.
-import { pieceSVG } from './pieces.js?v=61';
-import * as M from './merits.js?v=61';
+import { pieceSVG } from './pieces.js?v=62';
+import * as M from './merits.js?v=62';
 
 // ---------- kresby na pečetích (střed 32,32; g = kresba, d = rytí, s = linka kresby, e = linka rytí) ----------
 // figurka se středem x, stojící na y a vysoká h (výřez bez prázdných okrajů), natočená o r stupňů, m = zrcadlově
