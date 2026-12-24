@@ -476,14 +476,15 @@ function connectPan(g, node, pan) {
   } else node.connect(g.bus);
 }
 
-// Stáhne všechny nahrávky (jen data, bez AudioContextu – jde to hned při načtení stránky)
+// Stáhne všechny nahrávky (jen data, bez AudioContextu – jde to hned při načtení stránky).
+// Jsou ve FLAC, tedy bezeztrátově v poloviční velikosti; původní WAV zůstává jako záloha pro prohlížeč, který by FLAC neuměl.
 export async function fetchSamples(base) {
-  const meta = await fetch(base + 'samples.json').then((r) => { if (!r.ok) throw new Error('samples ' + r.status); return r.json(); });
+  const meta = await fetch(base + 'samples.json?v=62').then((r) => { if (!r.ok) throw new Error('samples ' + r.status); return r.json(); });
   const jobs = [];
-  for (const [inst, list] of Object.entries(meta)) for (const e of list) jobs.push({ inst, e });
+  for (const [inst, list] of Object.entries(meta)) for (const e of list) jobs.push({ inst, e, base });
   const getOne = async (e, tries = 2) => {
     try {
-      const r = await fetch(base + e.file);
+      const r = await fetch(base + e.file, { priority: 'low' }); // hra a síť stroje mají při stahování přednost
       if (!r.ok) throw new Error(e.file + ' ' + r.status);
       return await r.arrayBuffer();
     } catch (err) {
@@ -505,8 +506,13 @@ export async function fetchSamples(base) {
 
 export async function decodeKit(ctx, jobs) {
   const banks = {};
-  await Promise.all(jobs.map(async ({ inst, e, ab }) => {
-    const buf = await new Promise((res, rej) => ctx.decodeAudioData(ab.slice(0), res, rej));
+  const decode = (ab) => new Promise((res, rej) => { const p = ctx.decodeAudioData(ab.slice(0), res, rej); if (p && p.catch) p.catch(() => {}); });
+  await Promise.all(jobs.map(async ({ inst, e, ab, base }) => {
+    const buf = await decode(ab).catch(async (err) => {
+      const r = /\.flac$/.test(e.file) && await fetch(base + e.file.replace('.flac', '.wav'));
+      if (!r || !r.ok) throw err;
+      return decode(await r.arrayBuffer());
+    });
     (banks[inst] = banks[inst] || []).push({ name: e.file, freq: e.midi == null ? null : 440 * Math.pow(2, (e.midi - 69) / 12), buf });
   }));
   for (const list of Object.values(banks)) list.sort((x, y) => (x.freq || 0) - (y.freq || 0));

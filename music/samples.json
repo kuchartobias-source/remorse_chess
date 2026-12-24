@@ -1,227 +1,227 @@
 {
  "psaltery": [
   {
-   "file": "psaltery_As3.wav",
+   "file": "psaltery_As3.flac",
    "midi": 58
   },
   {
-   "file": "psaltery_C4.wav",
+   "file": "psaltery_C4.flac",
    "midi": 60
   },
   {
-   "file": "psaltery_D4.wav",
+   "file": "psaltery_D4.flac",
    "midi": 62
   },
   {
-   "file": "psaltery_E4.wav",
+   "file": "psaltery_E4.flac",
    "midi": 64
   },
   {
-   "file": "psaltery_Fs4.wav",
+   "file": "psaltery_Fs4.flac",
    "midi": 66
   },
   {
-   "file": "psaltery_Gs4.wav",
+   "file": "psaltery_Gs4.flac",
    "midi": 68
   },
   {
-   "file": "psaltery_As4.wav",
+   "file": "psaltery_As4.flac",
    "midi": 70
   },
   {
-   "file": "psaltery_C5.wav",
+   "file": "psaltery_C5.flac",
    "midi": 72
   },
   {
-   "file": "psaltery_D5.wav",
+   "file": "psaltery_D5.flac",
    "midi": 74
   }
  ],
  "harp": [
   {
-   "file": "harp_D2.wav",
+   "file": "harp_D2.flac",
    "midi": 38
   },
   {
-   "file": "harp_As2.wav",
+   "file": "harp_As2.flac",
    "midi": 46
   },
   {
-   "file": "harp_D3.wav",
+   "file": "harp_D3.flac",
    "midi": 50
   },
   {
-   "file": "harp_E3.wav",
+   "file": "harp_E3.flac",
    "midi": 52
   },
   {
-   "file": "harp_Fs3.wav",
+   "file": "harp_Fs3.flac",
    "midi": 54
   },
   {
-   "file": "harp_Gs3.wav",
+   "file": "harp_Gs3.flac",
    "midi": 56
   },
   {
-   "file": "harp_As3.wav",
+   "file": "harp_As3.flac",
    "midi": 58
   },
   {
-   "file": "harp_C4.wav",
+   "file": "harp_C4.flac",
    "midi": 60
   },
   {
-   "file": "harp_D4.wav",
+   "file": "harp_D4.flac",
    "midi": 62
   }
  ],
  "organ": [
   {
-   "file": "organ_D2.wav",
+   "file": "organ_D2.flac",
    "midi": 38
   },
   {
-   "file": "organ_Gs2.wav",
+   "file": "organ_Gs2.flac",
    "midi": 44
   },
   {
-   "file": "organ_As2.wav",
+   "file": "organ_As2.flac",
    "midi": 46
   },
   {
-   "file": "organ_D3.wav",
+   "file": "organ_D3.flac",
    "midi": 50
   }
  ],
  "bells": [
   {
-   "file": "bells_D3.wav",
+   "file": "bells_D3.flac",
    "midi": 50
   },
   {
-   "file": "bells_D4.wav",
+   "file": "bells_D4.flac",
    "midi": 62
   },
   {
-   "file": "bells_As3.wav",
+   "file": "bells_As3.flac",
    "midi": 58
   },
   {
-   "file": "bells_Gs3.wav",
+   "file": "bells_Gs3.flac",
    "midi": 56
   }
  ],
  "drum": [
   {
-   "file": "drum_HDrumL_Hit.wav",
+   "file": "drum_HDrumL_Hit.flac",
    "midi": null
   },
   {
-   "file": "drum_HDrumL_HitMuted.wav",
+   "file": "drum_HDrumL_HitMuted.flac",
    "midi": null
   },
   {
-   "file": "drum_HDrumS_Hand.wav",
+   "file": "drum_HDrumS_Hand.flac",
    "midi": null
   }
  ],
  "bowed": [
   {
-   "file": "bowed_As3.wav",
+   "file": "bowed_As3.flac",
    "midi": 70
   },
   {
-   "file": "bowed_C4.wav",
+   "file": "bowed_C4.flac",
    "midi": 72
   },
   {
-   "file": "bowed_D4.wav",
+   "file": "bowed_D4.flac",
    "midi": 74
   },
   {
-   "file": "bowed_E4.wav",
+   "file": "bowed_E4.flac",
    "midi": 76
   },
   {
-   "file": "bowed_Fs4.wav",
+   "file": "bowed_Fs4.flac",
    "midi": 78
   },
   {
-   "file": "bowed_Gs4.wav",
+   "file": "bowed_Gs4.flac",
    "midi": 80
   },
   {
-   "file": "bowed_As4.wav",
+   "file": "bowed_As4.flac",
    "midi": 82
   },
   {
-   "file": "bowed_C5.wav",
+   "file": "bowed_C5.flac",
    "midi": 84
   },
   {
-   "file": "bowed_D5.wav",
+   "file": "bowed_D5.flac",
    "midi": 86
   },
   {
-   "file": "bowed_E5.wav",
+   "file": "bowed_E5.flac",
    "midi": 88
   },
   {
-   "file": "bowed_Fs5.wav",
+   "file": "bowed_Fs5.flac",
    "midi": 90
   }
  ],
  "recorder": [
   {
-   "file": "recorder_C3.wav",
+   "file": "recorder_C3.flac",
    "midi": 60
   },
   {
-   "file": "recorder_D3.wav",
+   "file": "recorder_D3.flac",
    "midi": 62
   },
   {
-   "file": "recorder_E3.wav",
+   "file": "recorder_E3.flac",
    "midi": 64
   },
   {
-   "file": "recorder_Fs3.wav",
+   "file": "recorder_Fs3.flac",
    "midi": 66
   },
   {
-   "file": "recorder_Gs3.wav",
+   "file": "recorder_Gs3.flac",
    "midi": 68
   },
   {
-   "file": "recorder_As3.wav",
+   "file": "recorder_As3.flac",
    "midi": 70
   },
   {
-   "file": "recorder_C4.wav",
+   "file": "recorder_C4.flac",
    "midi": 72
   },
   {
-   "file": "recorder_D4.wav",
+   "file": "recorder_D4.flac",
    "midi": 74
   },
   {
-   "file": "recorder_E4.wav",
+   "file": "recorder_E4.flac",
    "midi": 76
   },
   {
-   "file": "recorder_Fs4.wav",
+   "file": "recorder_Fs4.flac",
    "midi": 78
   },
   {
-   "file": "recorder_Gs4.wav",
+   "file": "recorder_Gs4.flac",
    "midi": 80
   },
   {
-   "file": "recorder_A4.wav",
+   "file": "recorder_A4.flac",
    "midi": 81
   },
   {
-   "file": "recorder_C5.wav",
+   "file": "recorder_C5.flac",
    "midi": 84
   }
  ]

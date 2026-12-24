@@ -117,7 +117,7 @@
   .side .ledger { flex: 1 1 auto; min-height: 124px; display: flex; flex-direction: column; }
   .side .ledger .ledger-part { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .side .ledger .moves { flex: 1 1 auto; min-height: 0; max-height: none; }
-  .side .story { min-height: 60px; max-height: 150px; overflow-y: auto; } /* dva řádky se vejdou bez posuvníku */
+  .side .story { flex: none; min-height: 60px; max-height: 150px; overflow-y: auto; } /* vyprávění má před zápisem tahů přednost, nesmí se smrsknout */
   /* chat se nikdy nesmrskne pod svůj obsah (jinak přetékají tlačítka a zmizí pole pro zprávu); při nedostatku místa se posune sloupec */
   .side .chat { flex: none; display: flex; flex-direction: column; }
   .side .chat .chat-log { flex: none; min-height: 36px; max-height: 120px; }
@@ -216,6 +216,7 @@
   .side .chat { padding-top: 10px; padding-bottom: 10px; }
   .side .chat h3 { display: none; }
   .side .chat .chat-log { max-height: 76px; }
+  .side .story { max-height: 92px; }
   .side .chat .chat-quick { flex-wrap: nowrap; justify-content: space-between; margin: 6px 0; }
   .side .chat .chat-quick .btn { padding: 3px 3px; font-size: 10.3px; letter-spacing: 0; white-space: nowrap; }
   .side > .panel:has(#net-dot) { padding-top: 6px; padding-bottom: 6px; }

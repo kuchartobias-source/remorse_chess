@@ -218,16 +218,17 @@ button { font: inherit; color: inherit; }
 /* Papež v dosahu soupeřovy Hranice – hrozí poprava */
 .sq.danger::after {
   content: ''; position: absolute; inset: 6%; border-radius: 50%; pointer-events: none;
-  box-shadow: 0 0 0 calc(var(--bs) * .005) rgba(255, 90, 20, .85), 0 0 16px rgba(255, 70, 10, .7), inset 0 0 14px rgba(255, 90, 20, .45);
+  /* tepe jen průhlednost: měnit stín v každém snímku by překreslovalo celou desku a stálo i celé jádro procesoru (platí i pro další záře) */
+  box-shadow: 0 0 0 calc(var(--bs) * .006) rgba(255, 120, 30, .95), 0 0 24px rgba(255, 80, 10, .9), inset 0 0 18px rgba(255, 110, 30, .6);
   animation: danger 1.3s ease-in-out infinite;
 }
-@keyframes danger { 50% { box-shadow: 0 0 0 calc(var(--bs) * .007) rgba(255, 150, 40, .95), 0 0 26px rgba(255, 80, 10, .9), inset 0 0 18px rgba(255, 110, 30, .6); } }
+@keyframes danger { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
 .sq.sel::after { content: ''; position: absolute; inset: 0; box-shadow: inset 0 0 0 3px var(--gold2), inset 0 0 18px rgba(243, 211, 127, .7); background: rgba(243, 211, 127, .18); }
 .sq.choice::after {
   content: ''; position: absolute; inset: 4%; border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--gold2), 0 0 22px var(--gold2); animation: pulse 1.2s ease-in-out infinite;
+  box-shadow: 0 0 0 4px var(--gold2), 0 0 30px var(--gold2); animation: pulse 1.2s ease-in-out infinite;
 }
-@keyframes pulse { 50% { box-shadow: 0 0 0 5px var(--gold2), 0 0 34px var(--gold2); } }
+@keyframes pulse { 0%, 100% { opacity: .65; transform: scale(.97); } 50% { opacity: 1; transform: none; } }
 
 /* nápovědy tahů */
 .hints { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
@@ -235,8 +236,8 @@ button { font: inherit; color: inherit; }
 .hint .dotm { width: 28%; height: 28%; border-radius: 50%; background: rgba(40, 20, 10, .38); box-shadow: 0 0 0 2px rgba(255,240,210,.12); }
 .hint.cap .ring { position: absolute; inset: 5%; border-radius: 50%; }
 .hint.pen .ring { box-shadow: inset 0 0 0 calc(var(--bs) * .007) rgba(150, 70, 215, .95), 0 0 12px rgba(150, 70, 215, .6); }
-.hint.clean .ring { box-shadow: inset 0 0 0 calc(var(--bs) * .007) rgba(255, 140, 30, .95), 0 0 14px rgba(255, 120, 20, .7); animation: flick 1s ease-in-out infinite; }
-@keyframes flick { 50% { box-shadow: inset 0 0 0 calc(var(--bs) * .007) rgba(255, 190, 60, .95), 0 0 20px rgba(255, 120, 20, .9); } }
+.hint.clean .ring { box-shadow: inset 0 0 0 calc(var(--bs) * .007) rgba(255, 165, 45, .95), 0 0 18px rgba(255, 120, 20, .85); animation: flick 1s ease-in-out infinite; }
+@keyframes flick { 0%, 100% { opacity: .72; } 50% { opacity: 1; } }
 .hint .badge { position: absolute; right: 3%; top: 3%; width: 32%; height: 32%; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
 .hint .badge .ico { width: 100%; height: 100%; }
 .hint .badge2 { position: absolute; left: 3%; top: 3%; width: 30%; height: 30%; filter: drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
@@ -443,7 +444,7 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
 
 @media (prefers-reduced-motion: reduce) {
   .piece { transition-duration: .08s; }
-  .hero-pieces .hp, .sq.reach::before, .hint.clean .ring, .sq.choice::after { animation: none; }
+  .hero-pieces .hp, .sq.reach::before, .hint.clean .ring, .sq.choice::after, .sq.danger::after, .heatbadge.lv2::after { animation: none; }
 }
 
 /* ---------- Chat ---------- */
@@ -463,11 +464,12 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
 
 /* ---------- Mód hry ---------- */
 /* Žár a Křížová výprava v panelu hráče */
-.heatbadge { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px 1px 4px; border-radius: 999px; font-size: 12px; letter-spacing: .05em; vertical-align: 2px; border: 1px solid rgba(240,122,26,.35); color: #f3c27a; background: rgba(240,122,26,.08); }
+.heatbadge { position: relative; display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px 1px 4px; border-radius: 999px; font-size: 12px; letter-spacing: .05em; vertical-align: 2px; border: 1px solid rgba(240,122,26,.35); color: #f3c27a; background: rgba(240,122,26,.08); }
 .heatbadge .ico { width: 14px; height: 14px; }
 .heatbadge small { font-size: 11px; opacity: .75; margin-left: 2px; }
-.heatbadge.lv2 { border-color: #ff8a1a; background: rgba(255,90,10,.3); color: #fff0c0; box-shadow: 0 0 10px rgba(255,110,20,.5); animation: heatpulse 1.6s ease-in-out infinite; }
-@keyframes heatpulse { 50% { box-shadow: 0 0 16px rgba(255,130,30,.8); } }
+.heatbadge.lv2 { border-color: #ff8a1a; background: rgba(255,90,10,.3); color: #fff0c0; box-shadow: 0 0 10px rgba(255,110,20,.5); }
+.heatbadge.lv2::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 16px rgba(255,130,30,.8); opacity: .5; animation: heatpulse 1.6s ease-in-out 3; }
+@keyframes heatpulse { 0%, 100% { opacity: .1; } 50% { opacity: 1; } }
 .crubadge { display: inline-block; width: 16px; height: 16px; margin-left: 5px; vertical-align: -2px; }
 .crubadge .ico { width: 100%; height: 100%; }
 
