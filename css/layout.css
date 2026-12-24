@@ -381,3 +381,38 @@ body:has(#lobby:not([hidden]))::before, body:has(#lobby:not([hidden]))::after { 
   .lobby[data-step="home"] #btn-rules2 .tome-ico, .lobby[data-step="home"] #btn-history .tome-ico { width: 88px; height: auto; aspect-ratio: 40 / 44; }
   .lobby[data-step="home"] #btn-rules2 .tome-t, .lobby[data-step="home"] #btn-history .tome-t { font-size: 24px; }
 }
+
+/* ================= Partie na telefonu naležato (a v hodně nízkém okně) ================= */
+/* šachovnice přes celou výšku vlevo, při rolování zůstává stát; hráči, chat, zápis a ovládání vpravo. Kampaň má vlastní rozvržení (tutorial.css) */
+@media (max-height: 559px) and (min-width: 600px) {
+  :root { --bs: max(230px, calc(100vh - 76px)); --bs: max(230px, calc(100dvh - 76px)); }
+  body:has(#game:not([hidden])) .top { padding-block: 4px; }
+  .game:not(.kampan) { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: 8px 14px; align-items: start; max-width: 1000px; padding: 8px 12px 12px; }
+  .game:not(.kampan) .board-col { display: contents; }
+  .game:not(.kampan) .frame { grid-area: 1 / 1 / 4 / 2; position: sticky; top: 8px; z-index: 3; padding: 6px; }
+  .game:not(.kampan) .player { grid-column: 2; min-height: 0; height: 34px; padding-block: 0; box-sizing: border-box; }
+  .game:not(.kampan) .player > div:not(.caps) { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+  .game:not(.kampan) .player .caps { flex-wrap: nowrap; }
+  .game:not(.kampan) .side { grid-area: 3 / 2; width: auto; max-width: none; }
+  .game:not(.kampan) .overlay.final { position: fixed; inset: 0; z-index: 40; overflow-y: auto; }
+}
+
+/* ================= Úvod na telefonu naležato ================= */
+/* vlevo stolec s nadpisem, vpravo Kodex, Kronika a Hrát; nic se nemusí rolovat */
+@media (max-height: 559px) and (min-width: 600px) {
+  .lobby[data-step="home"] { --lh: calc(100vh - 66px); --lh: calc(100dvh - 66px); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: 24px; align-items: center; max-width: 900px; padding-block: 4px 0; }
+  .lobby[data-step="home"] .hero { height: var(--lh); padding-top: calc(var(--lh) * .47 - 54px); }
+  .lobby[data-step="home"] .hero::before { aspect-ratio: auto; }
+  .lobby[data-step="home"] .hero h1 { font-size: clamp(36px, 6vw, 54px); }
+  .lobby[data-step="home"] .hero .hero-pieces .hp { width: 38px; height: 38px; }
+  /* další kroky: volby hry dvě a dvě, online karty vedle sebe */
+  .lobby:not([data-step="home"]) { padding-block: 6px 0; }
+  .lobby:not([data-step="home"]) .hero { display: none; }
+  .lobby:not([data-step="home"]) .cards { margin-top: 0; gap: 8px 14px; }
+  .lobby:not([data-step="home"]) .lobby-back { width: min(760px, 100%); }
+  .lobby[data-step="mode"] #lobby-modes { display: grid; grid-template-columns: 1fr 1fr; width: min(760px, 100%); }
+  .lobby[data-step="online"] .cards { grid-template-columns: repeat(2, minmax(0, 373px)); justify-content: center; align-items: start; }
+  .lobby[data-step="online"] .cards > .card[data-mode="online"] { grid-column: auto; width: 100%; }
+  .lobby .cards > .card[data-mode] { width: min(520px, 100%); padding-block: 12px; }
+  .lobby .cards > .card[data-mode] p { margin-bottom: 8px; }
+}

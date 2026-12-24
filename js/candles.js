@@ -83,7 +83,8 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () 
       s = Math.max(0.5, Math.min(1.15, (r.b - r.t) / 406));
       room = Math.min(cx - box($('btn-rules2').querySelector('.tome-t')).r, box($('btn-history').querySelector('.tome-t')).l - cx) - 6;
     } else {
-      room = lobby.offsetWidth / 2 - 2;
+      const side = box(lobby.querySelector('.cards')).l; // telefon naležato: vpravo vedle stolce jsou tlačítka
+      room = Math.min(lobby.offsetWidth / 2, cx, side > cx ? side - cx : Infinity) - 2;
       s = Math.min(0.66, room / 308, (r.b - box(lobby.querySelector('.hero .sub')).b - 2) / 182);
     }
     layer.hidden = s < 0.4;

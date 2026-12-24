@@ -207,9 +207,8 @@ export class Channel {
     // každý klient má na serveru uloženou poslední zprávu každého druhu; chat každou zvlášť
     const sub = `${obj.id || 'x'}/${obj.k}${obj.k === 'chat' ? '/' + ts.toString(36) : ''}`;
     return new Promise((resolve) => {
-      this.queue.push({ sub, body, resolve });
-      this.unsent = this.queue.length;
-      this.onStatus(this.status, this.unsent);
+      this.queue.push({ sub, body, resolve, own: obj.k !== 'hi' && obj.k !== 'here' }); // hlášení o přítomnosti se mezi neodeslané nepočítá
+      this.count();
       this.flush();
     });
   }
@@ -223,7 +222,11 @@ export class Channel {
       this.queue.shift();
       item.resolve(true);
     }
-    this.unsent = this.queue.length;
+    this.count();
+  }
+
+  count() {
+    this.unsent = this.queue.filter((x) => x.own).length;
     this.onStatus(this.status, this.unsent);
   }
 
