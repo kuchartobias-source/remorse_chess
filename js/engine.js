@@ -4,7 +4,7 @@
 //  - Pořadí na konci tahu: tah → pokání / zahájení Inkvizice → proměna ruší pokání → zpověď kajících
 //    figurek hráče na tahu → dokončení Inkvizice u Hranice (Žár) → pád Papeže (Konkláve / Exstirpatio)
 //    → Křížová výprava → zajetí → Ignis! → kontrola, zda má soupeř tah aktivní figurkou (Abjuratio).
-//  - Každá Hranice má vlastní Žár (1–3, trvalý). Dosah = čtverec o poloměru Žáru, překážky neblokují.
+//  - Každá Hranice má vlastní Žár (1–2, trvalý). Dosah = čtverec o poloměru Žáru, překážky neblokují.
 //  - Hranice se přemisťuje skokem na volné pole ve svém poloměru, nikdy nebere a nelze ji odstranit.
 //  - Inkvizitor nikdy nepropadá Pokání. Pole `pen` u Inkvizitora znamená žeton Inkvizice (probíhající
 //    proces): Inkvizitor s žetonem nesmí brát. Inkvizice se dokončí na konci tahu majitele, stojí-li
@@ -44,7 +44,7 @@ export const PROMOS = ['Q', 'B', 'N'];
 function at(f, r) { return f >= 0 && f < 8 && r >= 0 && r < 8 ? r * 8 + f : -1; }
 export const cheb = (a, b) => Math.max(Math.abs(fileOf(a) - fileOf(b)), Math.abs(rankOf(a) - rankOf(b)));
 
-// Žár Hranice (1–3)
+// Žár Hranice (1–2)
 export const MAX_HEAT = 2; // Žár má jen dvě úrovně
 export const rookHeat = (p) => (p && p.heat) || 1;
 // Inkvizitor s probíhající Inkvizicí (žeton)
@@ -323,7 +323,7 @@ function confess(state, color, events) {
   }
 }
 
-// Dokončení Inkvizice: Inkvizitor s žetonem stojí vedle své Hranice → Žár té Hranice +1 (max 3).
+// Dokončení Inkvizice: Inkvizitor s žetonem stojí vedle své Hranice → Žár té Hranice +1 (nejvýš 2).
 // `choice` = pole Hranice zvolené hráčem; jinak (jediná možnost) Hranice s nejnižším Žárem, pak nižší pole.
 function completeInquisitions(state, color, events, choice = -1) {
   const { board } = state;
