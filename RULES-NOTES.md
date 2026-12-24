@@ -12,6 +12,7 @@ Pravidla v PDF nechávají několik míst otevřených. Aplikace je vykládá ta
 3. **Sousedství při zpovědi:** Kardinál zpovídá jen vodorovně a svisle, Papež na všech 8 sousedních
    polích. Kardinál se zpovídá jen u Papeže, Poutník a Misionář u Kardinála i Papeže. Zajatý zpovědník
    nezpovídá; kající se Kardinál v Zajetí se ale smí vyzpovídat u volného Papeže.
+   Kardinál, který se sám kaje, ostatní zpovídat smí (v PDF výslovně není, potvrzeno 24. 12. 2026).
 4. **Žár je vlastností každé Hranice** (jen 1–2, trvalý). Dosah = čtverec o poloměru Žáru, překážky neblokují.
    Hranice se přemisťuje skokem jen na volné pole v tomto čtverci.
 5. **Inkvizice:** Inkvizitor bere mimo dosah vlastních Hranic → oběť je natrvalo ze hry a Inkvizitor
