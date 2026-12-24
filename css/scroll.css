@@ -39,10 +39,11 @@ dialog.rules.closing::backdrop { animation: scrollfade .5s .1s ease-in reverse b
   :root { --roll-out: 12px; --roll-h: 22px; }
   .rsheet { padding: 14px 18px 12px 14px; }
   .rules .rbody { padding-left: 12px; padding-right: 10px; overflow-x: hidden; background: var(--parch-stain) 0 0 / 760px 1300px repeat local; }
-  .rules table { table-layout: fixed; width: 100%; font-size: 14px; }
-  .rules td, .rules th { padding: 4px 3px; overflow-wrap: anywhere; hyphens: auto; letter-spacing: 0; }
+  .rules table { width: 100%; font-size: 14px; }
+  .rules td, .rules th { padding: 4px 3px; overflow-wrap: break-word; hyphens: manual; letter-spacing: 0; } /* sloupce podle nejdelšího slova, ať se slova nelámou */
   .rules .rhead h2 { font-size: 19px; }
 }
+@media (max-width: 370px) { .rules table { font-size: 12.5px; } .rules th { font-size: 10.5px; } .rules td, .rules th { padding: 4px 2px; } .rules td .mini { width: 20px; height: 20px; } }
 
 /* ---------- Svinuté konce svitku s držadly ---------- */
 .rroll {

@@ -75,9 +75,9 @@ a jím zajatý hodnostář (Papež či Kardinál má navíc okovy).</p>
   zajatec je předčasně popraven, Žár se nezvýší a útočník Pokání nepropadá.</li>
 </ul>
 <table>
-  <tr><th>Žár Hranice</th><th>Dokončených inkvizic</th><th>Žetony</th><th>Dosah a skok</th></tr>
-  <tr><td><b>1. úroveň</b></td><td>0</td><td>žádný</td><td>1 pole (3 × 3)</td></tr>
-  <tr><td><b>2. úroveň (max)</b></td><td>1</td><td>1 žeton</td><td>2 pole (5 × 5)</td></tr>
+  <tr><th>Žár Hranice</th><th>Dokon&shy;čených inkvizic</th><th>Žetony</th><th>Dosah a skok</th></tr>
+  <tr><td><b>1. úroveň</b></td><td>0</td><td>žádný</td><td>1 pole (3&nbsp;×&nbsp;3)</td></tr>
+  <tr><td><b>2. úroveň (max)</b></td><td>1</td><td>1 žeton</td><td>2 pole (5&nbsp;×&nbsp;5)</td></tr>
 </table>
 
 <h3>6. Papež a Kardinálové (imunita hierarchie)</h3>

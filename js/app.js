@@ -232,10 +232,16 @@ function showLobby() {
   };
   new ResizeObserver(tw).observe(thr); tw();
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', tw); // písmo dorazí až po vykreslení
-  $('btn-play').onclick = () => step('mode');
-  lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => { if (b.dataset.go === 'ai') warmNet(); step(b.dataset.go); }; });
   const seek = setupSeek({ $, store, KEY, sfx, unlock });
-  $('lobby-back').onclick = () => { seek.stop(); step(lobby.dataset.step === 'mode' ? 'home' : 'mode'); };
+  // Každý krok je i v historii prohlížeče: tlačítko Zpět (na telefonu gesto) vrátí o krok a neodejde ze stránky
+  const kept = () => (history.state && history.state.krok) || '';
+  const show = (st) => { if (st === 'ai') warmNet(); step(st); };
+  const go = (st) => { history.pushState({ krok: st }, ''); show(st); };
+  addEventListener('popstate', () => { if (!location.hash) { seek.stop(); show(kept() || 'home'); } });
+  if (kept()) show(kept()); // návrat z partie
+  $('btn-play').onclick = () => go('mode');
+  lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => go(b.dataset.go); });
+  $('lobby-back').onclick = () => { seek.stop(); if (kept()) history.back(); else step(lobby.dataset.step === 'mode' ? 'home' : 'mode'); };
   $('btn-ai').onclick = () => {
     const c = aiColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : aiColor;
     store.del(KEY + 'ai');
@@ -1643,6 +1649,7 @@ class Game {
     const inv = $('invite');
     const alone = this.synced && this.me && this.seats && !this.seats[other(this.me)];
     inv.hidden = !alone || this.random;
+    $('chat').hidden = !!alone && !this.chat.length; // dokud soupeř nepřijde, není si s kým psát a pozvánka má víc místa
     if (alone && this.random && s === 'online') { $('net-dot').className = 'dot warn'; $('net-text').textContent = 'Čekám, až soupeř dorazí…'; }
   }
 
