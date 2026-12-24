@@ -56,6 +56,7 @@
 .k-word.lean .say:not(.cur) { display: none; }
 .k-word.lean .say { margin-top: 0; }
 .k-word.lean[data-fit="one"] .habit { display: none; }
+.k-word.brief .now.dead > p:not(.k-foe) { display: none; }
 .k-word .task {
   margin-top: 11px; padding: 10px 0 0 24px; font-size: 19px; font-weight: 600; line-height: 1.24; color: var(--ink);
   border-top: 1px solid rgba(163, 32, 26, .4);
@@ -80,7 +81,7 @@
 .k-word .done { margin-top: 9px; font-size: 18px; line-height: 1.32; animation: fadein .6s .2s ease both; }
 .k-word .eve { margin-top: 12px; color: var(--rubric); font-size: 17.5px; font-style: italic; animation: fadein .6s .7s ease both; }
 /* málo místa: vždy jen jedna věc, listuje se klepnutím na svitek */
-.k-word[data-fit="one"] { cursor: pointer; }
+.k-word[data-fit="one"][data-st="play"] { cursor: pointer; }
 .k-word[data-fit="one"] .now { order: 1; }
 .k-word[data-fit="one"] .now:not(:empty) { margin-top: 0; border-top: 0; padding-top: 0; background-position-y: 2px; }
 .k-word[data-fit="one"][data-st="play"] .say:not(.cur), .k-word[data-fit="one"].news .god, .k-word[data-fit="one"]:not(.news) .now { display: none; }
@@ -213,6 +214,7 @@
 @media (min-width: 901px) and (min-height: 560px) and (max-height: 690px) {
   .k-dname { display: none; }
   .k-wins svg { max-height: 58px; }
+  .k-low .k-habit2 { font-size: 13.5px; }
   .k-word.tiny .say, .k-word.tiny .now { font-size: 15.5px; line-height: 1.2; }
   .k-word.tiny .task { margin-top: 7px; padding-top: 7px; font-size: 17px; }
   .k-word.tiny .now:not(:empty) { margin-top: 7px; padding-top: 6px; }
@@ -243,9 +245,9 @@
   .kampan .cnd { width: 11px; height: 26px; }
   .kampan .frame { grid-area: board; justify-self: center; padding: 6px; --fp: 6px; }
   .kampan .k-word { grid-area: word; width: calc(100% - 4px); max-width: 620px; justify-self: center; box-sizing: border-box; margin: 9px 0; padding: 9px 14px 8px; }
-  .kampan .k-word[data-fit="one"] .k-text { flex: 1 1 0; }
+  .kampan .k-word[data-fit="one"]:not([data-st="won"]) .k-text { flex: 1 1 0; }
   .kampan .k-word[data-fit="one"][data-st="play"] .task, .kampan .k-word[data-fit="one"][data-st="dead"] .task { margin-top: auto; }
-  .kampan .k-word[data-fit="one"] .k-orn { display: none; }
+  .kampan .k-word[data-fit="one"]:not([data-st="won"]) .k-orn { display: none; }
   .kampan .k-word .say, .kampan .k-word .now { font-size: 16px; line-height: 1.22; }
   .kampan .k-word .task { padding: 5px 34px 0 19px; font-size: 16.5px; line-height: 1.18; background-size: 13px 13px; background-position: 0 8px; }
   .kampan .k-word .habit { margin-top: 2px; padding-right: 34px; font-size: 14px; line-height: 1.2; }

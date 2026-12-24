@@ -104,12 +104,12 @@ export function listHTML(d, ctx = {}) {
 
 // ---------- oznámení ----------
 const queue = [];
-let shown = null, live = null;
+let shown = null, live = null, close = () => {};
 const show = (x, after) => { queue.push(x); if (!shown) setTimeout(next, after); };
 // items = [{ m, stage }], after = za kolik ms smí první přijít (až doběhnou ohlášení na šachovnici)
 export function announce(items, { after = 0, onShow = null, onOpen = null } = {}) {
   for (const { m, stage } of items) {
-    show({ onShow, onOpen, html: `${seal(m, stage)}<span class="mn-t"><small>Nová zásluha${m.steps ? ` · stupeň ${ROMAN[stage]}` : ''}</small><b>${M.titleOf(m, stage)}</b><span>${M.textOf(m, stage)}</span></span>` }, after);
+    show({ id: m.id, onShow, onOpen, html: `${seal(m, stage)}<span class="mn-t"><small>Nová zásluha${m.steps ? ` · stupeň ${ROMAN[stage]}` : ''}</small><b>${M.titleOf(m, stage)}</b><span>${M.textOf(m, stage)}</span></span>` }, after);
   }
 }
 // Zásluhy dopočítané z partií, které už v Kronice byly
@@ -139,6 +139,10 @@ function next() {
     setTimeout(() => { el.remove(); shown = null; next(); }, 420);
   };
   const t = setTimeout(away, x.long ? 9000 : queue.length > 1 ? 3400 : 5200);
-  el.onclick = () => { clearTimeout(t); away(); if (x.onOpen) x.onOpen(); };
+  close = () => { clearTimeout(t); away(); };
+  el.onclick = () => { close(); if (x.onOpen) x.onOpen(x.id); };
 }
-export const names = (items) => items.map(({ m, stage }) => `<span>${seal(m, stage)}${M.titleOf(m, stage)}</span>`).join('');
+// Otevřelo se okno s výsledkem, kde jsou všechny zásluhy z partie: oznámení by je jen opakovala a na telefonu zakrývala nadpis
+export function hush() { queue.length = 0; if (shown) close(); }
+// Seznam do okna s výsledkem; klepnutí otevře zásluhu v knize
+export const names = (items) => items.map(({ m, stage }, i) => `<button type="button" data-id="${m.id}" title="${M.textOf(m, stage)}" style="--i:${i}">${seal(m, stage)}<span>${M.titleOf(m, stage)}</span></button>`).join('');

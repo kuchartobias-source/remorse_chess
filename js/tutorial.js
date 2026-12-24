@@ -534,11 +534,12 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       for (const [el, h] of keep) put(el, h || '');
     }
 
-    // Když se text nevejde: nejdřív se složí to, co hráč už četl, pak se zmenší písmo
+    // Když se text nevejde: nejdřív se složí to, co hráč už četl, pak se zmenší písmo a nakonec zůstane důvod slepé uličky jen na šachovnici
     squeeze() {
-      word.classList.remove('tiny', 'lean');
+      word.classList.remove('tiny', 'lean', 'brief');
       if (over()) word.classList.add('lean');
       if (over()) word.classList.add('tiny');
+      if (over() && this.state_() === 'dead') word.classList.add('brief');
     }
 
     turnPage() {

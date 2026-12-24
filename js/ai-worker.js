@@ -28,6 +28,7 @@ function ensureModel(bases) {
       for (let i = 0; i < bases.length; i++) {
         try { return { model: await loadModel(bases[i]), kind: i === 0 ? 'net' : 'net-fallback' }; } catch (e) { /* další */ }
       }
+      delete models[key]; // síť se nestáhla: teď stačí materiál, příště se zkusí znovu
       return { model: materialModel, kind: 'material' };
     })();
   }
@@ -53,3 +54,5 @@ self.onmessage = async (ev) => {
     self.postMessage({ id, ok: false, error: String(e && e.message || e) });
   }
 };
+
+self.postMessage({ alive: true }); // aplikace ví, že počítá tady, a nechá mě přemýšlet i na pomalém telefonu

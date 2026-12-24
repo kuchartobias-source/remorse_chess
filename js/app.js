@@ -61,8 +61,8 @@ const loadMerits = () => {
   if (!meritMods) meritMods = Promise.all([import('./merits.js?v=62'), import('./merits-ui.js?v=62')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
-let openBook = () => {}; // openBook('partie' | 'zasluhy'), nastaví setupHistory
-const MERIT_SHOW = { onShow: () => sfx.seal(), onOpen: () => openBook('zasluhy') };
+let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
+const MERIT_SHOW = { onShow: () => sfx.seal(), onOpen: (id) => openBook('zasluhy', id) };
 const awardMerit = (id, after = 0) => loadMerits().then((x) => { if (x) x.U.announce(x.M.award(store, MERITS_KEY, id), { after, ...MERIT_SHOW }); });
 const campaignDone = () => { const k = store.get(KEY + 'kampan') || {}; return { done: (k.done || []).length, all: k.all || CAMPAIGN }; };
 
@@ -426,11 +426,20 @@ function setupHistory() {
     setTimeout(done, 1200);
   };
   $('bk-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-part]'); if (b) turnTo(b.dataset.part); });
-  openBook = (p) => {
+  openBook = (p, id = '') => {
     if (dlg.open) { turnTo(p); return; }
     part = p; spread = 0;
     dlg.classList.toggle('solo', $('lobby').hidden); // ve hře jen Zásluhy: přehrát jinou partii by znamenalo odejít z rozehrané
-    render(); openScroll(dlg); setTimeout(show, 0);
+    render(); openScroll(dlg);
+    setTimeout(() => {
+      show();
+      const row = id && list.querySelector(`[data-merit="${id}"]`);
+      if (!row) return;
+      const c = Math.round((row.offsetLeft - (row.offsetParent === list ? 0 : list.offsetLeft)) / colW()); // strana (sloupec), na které zásluha je
+      spread = single() ? c : Math.ceil(c / 2);
+      show();
+      dlg.querySelectorAll(`[data-merit="${id}"]`).forEach((r) => r.classList.add('look'));
+    }, 0);
   };
   $('btn-history').onclick = () => openBook('partie');
   $('btn-merits').onclick = () => openBook('zasluhy');
@@ -745,7 +754,7 @@ class BoardView {
           break;
         case 'heat': {
           Q.push({ ms: 1800, run: () => {
-            this.fx.proclaim({ title: `ŽÁR ${'I'.repeat(e.level)}`, sub: `Hranice teď sahá do ${e.level} ${e.level > 1 ? 'polí' : 'pole'} a skáče dál`, cls: 'heat', icon: ICON.heat, ms: 1800 });
+            this.fx.proclaim({ title: `ŽÁR ${'I'.repeat(e.level)}`, sub: `Hranice teď sahá na ${e.level} pole a skáče dál`, cls: 'heat', icon: ICON.heat, ms: 1800 });
             sfx.heat(0, e.level);
             e.rooks.forEach((sq, i) => {
               later(200 + i * 180, () => {
@@ -1012,8 +1021,9 @@ class Game {
       const fresh = x.M.record(store, MERITS_KEY, `${this.gameId}-${this.me}`, x.M.judge(hist, this.me, res, info));
       if (!fresh.length) return;
       this.fresh = [...(this.fresh || []), ...fresh];
-      this.finalMerits();
-      x.U.announce(fresh, { after: Math.max(900, this.view.busyMs() + 300), ...MERIT_SHOW });
+      // na konci partie je ukáže okno s výsledkem; samostatně se ohlásí, jen když ho hráč mezitím zavřel
+      if (res && !this.finalClosed) this.finalMerits();
+      else x.U.announce(fresh, { after: Math.max(900, this.view.busyMs() + 300), ...MERIT_SHOW });
     });
   }
 
@@ -1488,8 +1498,10 @@ class Game {
     const lastEntry = entries[entries.length - 1];
     const cell = (e) => (e ? `<span class="mv${e.ply === shownPly ? ' last' : ''}" data-ply="${e.ply}">${e.html.join(', ')}</span>` : '<span class="mv">…</span>');
     $('moves-list').innerHTML = rows.map((r) => `<li>${cell(r.w)}${r.b ? cell(r.b) : '<span></span>'}</li>`).join('');
-    const box = $('moves');
-    box.scrollTop = box.scrollHeight;
+    // zápis je odrolovaný na poslední tah; kdo se dívá zpátky, vidí právě ukázaný tah
+    const box = $('moves'), cur = this.viewPly == null ? null : box.querySelector('.mv.last');
+    if (cur) box.scrollTop += cur.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - cur.offsetHeight) / 2;
+    else box.scrollTop = this.viewPly === 0 ? 0 : box.scrollHeight;
   }
 
   narrate(evs) { return narrate(evs); }
@@ -1668,7 +1680,9 @@ class Game {
   }
 
   closeOverlay() {
-    if (this.overlayEl) { this.overlayEl.remove(); this.overlayEl = null; }
+    if (!this.overlayEl) return;
+    if (this.overlayEl.classList.contains('final')) this.finalClosed = true;
+    this.overlayEl.remove(); this.overlayEl = null;
   }
 
   confirm(title, text, ok, cb) {
@@ -1750,9 +1764,16 @@ class Game {
   finalMerits() {
     const ov = this.overlayEl;
     if (!this.fresh || !ov || !ov.classList.contains('final')) return;
+    merits.U.hush();
     let div = ov.querySelector('.final-merits');
-    if (!div) { div = document.createElement('div'); div.className = 'final-merits'; ov.querySelector('.row').before(div); }
+    if (!div) {
+      div = document.createElement('div');
+      ov.querySelector('.row').before(div);
+      div.onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) openBook('zasluhy', b.dataset.id); };
+    }
+    div.className = 'final-merits' + (this.fresh.length > 3 ? ' many' : '');
     div.innerHTML = '<b>Nové zásluhy</b>' + merits.U.names(this.fresh);
+    setTimeout(() => { if (div.isConnected) sfx.seal(); }, 700); // až dozní fanfára
   }
 
   async rematchNow() {
@@ -1971,9 +1992,11 @@ class Game {
     // ?model=<jméno> zkusí síť specialisty z models/<jméno>/ (jinak, i při chybě, hlavní model/)
     const alt = (new URLSearchParams(location.search).get('model') || '').replace(/[^a-z0-9_-]/gi, '');
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
+    this.workerOk = false; // ozval se už pracovník?
     try {
       this.worker = new Worker(new URL('./ai-worker.js?v=62', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
+        this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
         if (cb) { this.aiWait.delete(e.data.id); cb(e.data); }
       };
@@ -1982,7 +2005,7 @@ class Game {
       this.worker = null;
     }
     this.aiCall({ type: 'load' }).then((r) => {
-      if (r.ok && r.kind !== 'net') toast('Neuronová síť pro Schizma se ještě učí – stroj zatím hraje jen podle materiálu.', 5000);
+      if (r.ok && r.kind === 'material') toast('Síť stroje se nepodařilo stáhnout. Než se to povede, hraje stroj jen podle hodnoty figurek.', 5000);
     });
   }
 
@@ -1990,9 +2013,17 @@ class Game {
   aiCall(msg) {
     const id = ++this.aiReq;
     const payload = { ...msg, id, actions: this.actions.slice(), level: this.ai.level, bases: this.aiBases, aiColor: this.ai.color };
-    if (this.worker) {
-      const viaWorker = new Promise((res) => { this.aiWait.set(id, res); this.worker.postMessage(payload); });
-      const fallback = new Promise((res) => setTimeout(() => res(null), 20000));
+    const w = this.worker;
+    if (w) {
+      const viaWorker = new Promise((res) => { this.aiWait.set(id, res); w.postMessage(payload); });
+      // Hlavní vlákno zaskočí, jen když pracovník spadl nebo se do 20 s vůbec neozval. Jinak se čeká: slabý telefon přemýšlí déle a síť se může dlouho stahovat.
+      const t0 = Date.now(), fallback = new Promise((res) => {
+        const look = () => {
+          if (this.worker !== w || (!this.workerOk && Date.now() - t0 > 20000)) res(null);
+          else if (this.aiWait.has(id)) setTimeout(look, 500);
+        };
+        setTimeout(look, 500);
+      });
       return Promise.race([viaWorker, fallback]).then((r) => {
         if (r) return r;
         this.worker = null;
@@ -2000,16 +2031,14 @@ class Game {
       });
     }
     return import('./ai.js?v=62').then(async (A) => {
-      if (!this.aiModel) {
-        this.aiKind = 'material';
-        this.aiModel = A.materialModel;
-        for (let i = 0; i < this.aiBases.length; i++) {
-          try { this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; break; } catch (e) { /* další */ }
-        }
+      let model = this.aiModel; // nestažená síť se příště zkusí znovu
+      for (let i = 0; i < this.aiBases.length && !model; i++) {
+        try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
       }
+      if (!model) { model = A.materialModel; this.aiKind = 'material'; }
       if (msg.type === 'load') return { ok: true, kind: this.aiKind };
-      if (msg.type === 'move') return { ok: true, action: A.chooseAction(this.aiModel, this.state, this.ai.level) };
-      if (msg.type === 'draw') return { ok: true, accept: A.acceptsDraw(this.aiModel, this.state, this.ai.color) };
+      if (msg.type === 'move') return { ok: true, action: A.chooseAction(model, this.state, this.ai.level) };
+      if (msg.type === 'draw') return { ok: true, accept: A.acceptsDraw(model, this.state, this.ai.color) };
       return { ok: false };
     });
   }
@@ -2101,7 +2130,6 @@ class Game {
     this.net.connect();
   }
 
-  // Celý seznam akcí (~5 znaků na tah) – i partie o 600 půltazích se vejde do limitu zprávy ntfy (4 kB)
   setupChat() {
     $('chat').hidden = false;
     const quick = ['Dobrý tah!', 'Kaj se!', 'Ignis!', 'Deus vult!', 'ViniKAJÍCNĚ!'];
@@ -2156,6 +2184,7 @@ class Game {
     log.scrollTop = log.scrollHeight;
   }
 
+  // Celý seznam akcí (~5 znaků na tah): i partie o 600 půltazích má jen 3 kB
   statePayload() {
     return { o: 0, a: this.actions.join(' ') };
   }

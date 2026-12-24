@@ -82,12 +82,23 @@
 /* nové zásluhy v závěru partie */
 .final-merits { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0 0 12px; font-size: 15px; line-height: 1.15; }
 .final-merits > b { flex-basis: 100%; }
-.final-merits > span { display: inline-flex; align-items: center; gap: 6px; }
-.final-merits .seal { width: 34px; height: 34px; }
+.final-merits > button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.final-merits > button:hover span { color: var(--rubric); text-decoration: underline; text-underline-offset: 3px; }
+.final-merits .seal { flex: none; width: 34px; height: 34px; animation: meritstamp .45s calc(.6s + var(--i, 0) * .11s) cubic-bezier(.3, 1.5, .5, 1) both; }
+.mrow.look { animation: meritlook 2.6s .5s ease-out; }
+@keyframes meritlook { 25% { background-color: rgba(168, 112, 30, .34); } }
 
-@media (max-width: 900px) { .merit-note { right: 12px; top: 58px; } }
+@media (max-width: 900px) {
+  .merit-note { right: 12px; top: 58px; }
+  /* na telefonu napřed tlačítka, zásluhy až pod nimi, při větším počtu ve dvou sloupcích */
+  .overlay.final .box { display: flex; flex-direction: column; }
+  .overlay.final .final-merits { order: 1; margin: 16px 0 0; }
+  .final-merits.many { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .final-merits.many > b { grid-column: 1 / -1; }
+  .final-merits.many .seal { width: 28px; height: 28px; }
+}
 @media (max-width: 720px) { .bk-tabs { left: 22px; } }
-@media (prefers-reduced-motion: reduce) { .merit-note, .merit-note.off, .merit-note .seal { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .merit-note, .merit-note.off, .merit-note .seal, .final-merits .seal, .mrow.look { animation: none; } }
 
 /* list s titulní stranou nového oddílu, záložky ve hře nejsou */
 .bk-leaf > .lf-title { left: 0; right: auto; top: 0; bottom: 0; width: var(--pw); }
