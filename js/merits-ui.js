@@ -1,6 +1,6 @@
 // Schizma – Zásluhy na obrazovce: pečeti (vlastní SVG), oddíl v knize Kronika a oznámení nové zásluhy.
-import { pieceSVG } from './pieces.js?v=64';
-import * as M from './merits.js?v=64';
+import { pieceSVG } from './pieces.js?v=65';
+import * as M from './merits.js?v=65';
 
 // ---------- kresby na pečetích (střed 32,32; g = kresba, d = rytí, s = linka kresby, e = linka rytí) ----------
 // figurka se středem x, stojící na y a vysoká h (výřez bez prázdných okrajů), natočená o r stupňů, m = zrcadlově
@@ -99,7 +99,7 @@ function row(d, m, ctx) {
 // Celý oddíl do sloupců knihy
 export function listHTML(d, ctx = {}) {
   return M.CHAPTERS.map((c) => `<h3 class="mch">${c.title}</h3>` + c.list.map((m) => row(d, m, ctx)).join('')).join('')
-    + '<p class="note mnote">Zásluhy přinášejí partie online a proti stroji. Výhra vzdáním a remíza se počítají až od dvacátého tahu. Ukládá se jen v tomto prohlížeči.</p>';
+    + '<p class="note mnote">Zásluhy přinášejí jen partie s náhodným hráčem, kromě Zápasu s andělem, výuky a skrytých zásluh. Výhra vzdáním a remíza se počítají až od dvacátého tahu. Ukládá se jen v tomto prohlížeči.</p>';
 }
 
 // ---------- oznámení ----------

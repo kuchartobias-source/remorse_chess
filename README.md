@@ -23,7 +23,7 @@ V online hře je i **chat** (s rychlými frázemi). K dispozici je také režim 
 a **Proti stroji** – soupeřem je neuronová síť, která se hru naučila sama hraním proti sobě
 (čtyři úrovně: Anděl, Archanděl, Cherubín, Serafín; výpočet běží přímo v prohlížeči). Pravidla naučí kampaň **Naučit se hrát**.
 
-Za zvláštní kousky v partiích online a proti stroji se rozdávají **Zásluhy** (achievementy). Najdeš je v **Kronice**
+Za zvláštní kousky v partiích s náhodným hráčem se rozdávají **Zásluhy** (achievementy). Najdeš je v **Kronice**
 vedle odehraných partií; ukládají se jen v prohlížeči hráče.
 
 ## Technika

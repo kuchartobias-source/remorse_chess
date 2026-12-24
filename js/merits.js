@@ -1,7 +1,7 @@
 // Schizma – Zásluhy (achievementy): seznam, vyhodnocení partie a uložení v tomto prohlížeči. Bez DOM.
 // Partie se vždy vyhodnotí celá od prvního tahu a výsledek se uloží pod jejím číslem, takže obnovená stránka,
 // znovu otevřená hra ani opravený průběh online partie nic nezapočítají dvakrát.
-import * as E from './engine.js?v=64';
+import * as E from './engine.js?v=65';
 
 // 1 Kardinála, 2–4 Kardinály, 5 a víc Kardinálů
 const plural = (n, one, few, many) => (n === 1 ? one : n < 5 ? few : many);
@@ -81,6 +81,7 @@ const throne = (c) => START.board.findIndex((p) => p && p.t === 'K' && p.c === c
 
 // Co partie přinesla hráči `me`. hist = [{ a, color, events, after }] od prvního tahu, result = výsledek nebo null,
 // info = { level: síla stroje, random: soupeř z náhodného hledání }
+// Zásluhy přináší jen partie s náhodným hráčem; jedinou výjimkou je Zápas s andělem, který se svádí se strojem.
 export function judge(hist, me, result, info = {}) {
   const foe = E.other(me), got = new Set(), kinds = new Set();
   const n = { odpust: 0, inkvizice: 0, upaleni: 0, vyprava: 0, vyhra: 0, andel: 0 };
@@ -175,7 +176,8 @@ export function judge(hist, me, result, info = {}) {
       if (last.board.filter((p) => p && p.c === me && p.t !== 'K' && p.t !== 'R').length <= 2) got.add('hrstka');
     }
   }
-  return { got, kinds, n };
+  if (!info.random) return { got: new Set(), kinds: new Set(), n: { odpust: 0, inkvizice: 0, upaleni: 0, vyprava: 0, vyhra: 0, andel: n.andel }, counts: false };
+  return { got, kinds, n, counts: true };
 }
 
 // ---------- uložení ----------
@@ -217,7 +219,8 @@ function settle(d, got, when) {
 
 export function record(store, key, gameId, j, when = Date.now()) {
   const d = read(store, key);
-  if (SUMS.some((k) => j.n[k]) || d.games[gameId]) d.games[gameId] = { n: SUMS.map((k) => j.n[k]), u: when };
+  // counts = false: partie se nesčítá a dřívější zápis o ní (z doby, kdy se počítaly všechny) zůstává
+  if (j.counts !== false && (SUMS.some((k) => j.n[k]) || d.games[gameId])) d.games[gameId] = { n: SUMS.map((k) => j.n[k]), u: when };
   d.andel = Math.max(d.andel, j.n.andel);
   for (const k of j.kinds) if (!d.kinds.includes(k)) d.kinds += k;
   const all = Object.keys(d.games);
