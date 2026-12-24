@@ -9,27 +9,35 @@ Původní nápad na tuto šachovou variantu (Remorse Chess) má [@bardelo_bardal
 
 ## Jak hrát ve dvou
 
-1. Na úvodní stránce zvol barvu a klikni na **Založit online hru**.
+**S náhodným hráčem:** na úvodní stránce zvol **Hrát → Online → Hrát s náhodným hráčem** a počkej. Jakmile na totéž
+klikne někdo jiný na svém zařízení, hra vás spojí sama a barvy určí los.
+
+**S přítelem:**
+
+1. Zvol **Hrát → Online**, vyber barvu a klikni na **Založit online hru**.
 2. Zkopíruj odkaz z panelu **Pozvi soupeře** a pošli ho soupeři.
 3. Soupeř odkaz otevře, klikne na **Hrát za …** a můžete hrát. Každý hraje na svém zařízení.
 
 Rozehranou hru lze kdykoliv znovu otevřít stejným odkazem (aplikace si pamatuje, za kterou barvu hraješ).
 V online hře je i **chat** (s rychlými frázemi). K dispozici je také režim **Na jednom zařízení**
-a **Proti stroji** – soupeřem je neuronová síť, která se hru učí sama hraním proti sobě
-(čtyři úrovně: Misionář, Kardinál, Inkvizitor, Papež – hledají 1 až 4 půltahy dopředu; výpočet běží přímo v prohlížeči). Dokud není síť pro
-Schizma hotová, hraje průběžně natrénovaná verze.
+a **Proti stroji** – soupeřem je neuronová síť, která se hru naučila sama hraním proti sobě
+(čtyři úrovně: Anděl, Archanděl, Cherubín, Serafín; výpočet běží přímo v prohlížeči). Pravidla naučí kampaň **Naučit se hrát**.
+
+Za zvláštní kousky v partiích online a proti stroji se rozdávají **Zásluhy** (achievementy). Najdeš je v **Kronice**
+vedle odehraných partií; ukládají se jen v prohlížeči hráče.
 
 ## Technika
 
 - Čistý HTML/CSS/JavaScript bez buildu, hostováno na GitHub Pages.
 - Pravidla: `js/engine.js` (bez závislostí), testy v `tests.html` (otevři v prohlížeči přes lokální server,
   např. `python -m http.server`).
-- Tahy mezi hráči putují přes veřejný relay [ntfy.sh](https://ntfy.sh) – posílají se jen tahy, barva hráče a zprávy z chatu
-  pod náhodným 12znakovým názvem místnosti, žádná jména ani osobní údaje. Server zprávy drží asi 12 hodin;
-  rozehraná partie je navíc uložená v prohlížeči obou hráčů. Bezplatný limit ntfy.sh je 250 zpráv denně na IP adresu (počítají se tahy i zprávy v chatu).
+- Tahy mezi hráči putují přes dva veřejné servery MQTT (HiveMQ a EMQX, `js/net.js`) – posílají se jen tahy, barva hráče a zprávy
+  z chatu pod náhodným 12znakovým názvem místnosti, žádná jména ani osobní údaje. Servery drží poslední stav místnosti,
+  rozehraná partie je navíc uložená v prohlížeči obou hráčů. Hledání náhodného hráče běží ve společném kanálu a jeho zprávy se neukládají.
+- Zásluhy: `js/merits.js` je počítá z průběhu partie (bez závislosti na vzhledu), `js/merits-ui.js` kreslí pečeti a seznam.
 - Výklad nejasných míst pravidel je v [RULES-NOTES.md](RULES-NOTES.md).
 - Síť pro hru proti stroji: `model/net.bin` (MLP 1826 → 192 → 64 → 1, váhy float32; vstup zahrnuje i pole v dosahu Hranic) a `js/ai.js`
-  (kódování pozice včetně úrovně Žáru, hodnocení, prohledávání 1–2 půltahů); počítá se ve Web Workeru.
+  (kódování pozice včetně úrovně Žáru, hodnocení, prohledávání 1–4 půltahů); počítá se ve Web Workeru.
 
 Grafika figurek i animace jsou vlastní tvorba (SVG + CSS). Zvukové efekty se syntetizují přímo
 v prohlížeči (WebAudio). Hudba na pozadí je vlastní instrumentální skladba v dórském modu na D, kterou hrají skutečné
