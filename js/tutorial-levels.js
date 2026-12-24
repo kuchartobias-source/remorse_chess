@@ -6,8 +6,8 @@
 // Texty: say = slova Boha (at = pole, na která světlo ukáže), task = úkol, hint = slovní postrčení, done = co si odnést,
 //   dead = vlastní důvod slepé uličky (text, nebo funkce stavu; null → obecný důvod spočítaný z pozice),
 //   noHalo = svatozář (zpověď po tahu) se při výběru neukáže, protože by úlohu prozradila.
-import * as E from './engine.js?v=62';
-import { whyNot, diagnose, Solver } from './tutorial-core.js?v=62';
+import * as E from './engine.js?v=63';
+import { whyNot, diagnose, Solver } from './tutorial-core.js?v=63';
 
 // ---------- cíle ----------
 const at = (s, sq) => s.board[E.sqIndex(sq)];

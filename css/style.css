@@ -228,7 +228,7 @@ button { font: inherit; color: inherit; }
   content: ''; position: absolute; inset: 4%; border-radius: 50%;
   box-shadow: 0 0 0 4px var(--gold2), 0 0 30px var(--gold2); animation: pulse 1.2s ease-in-out infinite;
 }
-@keyframes pulse { 0%, 100% { opacity: .65; transform: scale(.97); } 50% { opacity: 1; transform: none; } }
+@keyframes pulse { 0%, 100% { opacity: .82; transform: scale(.95); } 50% { opacity: 1; transform: none; } }
 
 /* nápovědy tahů */
 .hints { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
@@ -516,6 +516,13 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
 .history .hrow.asking > :not(.hask) { visibility: hidden; }
 .history .hask { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .history .hask small { display: block; }
+@media (max-width: 340px) { /* nejužší telefony: tlačítka pod textem, jinak se na stranu vejde jediná partie */
+  .history .hrow, .history .hask { flex-wrap: wrap; gap: 5px 10px; }
+  .history .hrow { padding: 8px 0; }
+  .history .hask { align-content: center; }
+  .history .hinfo, .history .hask > span { flex: 1 0 100%; }
+  .history .hrow .row { margin-left: auto; }
+}
 .history .hres.win { color: #9fd38a; } .history .hres.loss { color: #e48a8a; }
 
 /* Pokračovat v rozehrané hře */

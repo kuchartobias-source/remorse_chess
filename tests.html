@@ -419,9 +419,9 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 
 // ---------- Kampaň: každá úloha jde dohrát vzorovým řešením a pasti nevyhrávají ----------
 {
-  const C = await import('./js/tutorial-core.js?v=62');
-  const { LEVELS } = await import('./js/tutorial-levels.js?v=62');
-  const appSrc = await (await fetch('./js/app.js?v=62')).text();
+  const C = await import('./js/tutorial-core.js?v=63');
+  const { LEVELS } = await import('./js/tutorial-levels.js?v=63');
+  const appSrc = await (await fetch('./js/app.js?v=63')).text();
   t('Kampaň: počet úloh souhlasí s hlavní stránkou', () => eq(+(appSrc.match(/const CAMPAIGN = (\d+)/) || [])[1], LEVELS.length, 'CAMPAIGN v app.js'));
   t('Kampaň: černý po tahu bílého táhne (stojí jen ten, kdo nemá tah)', () => {
     for (const lv of LEVELS) {
@@ -449,7 +449,7 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 }
 
 // ---------- Úvod: zvon, kniha, svíce ----------
-const { rite } = await import('./js/candles.js?v=62');
+const { rite } = await import('./js/candles.js?v=63');
 t('Klatba má pevné pořadí a časový limit', () => {
   const run = (...w) => { const c = rite(); return w.map(c).indexOf(true); };
   eq(run('zvon', 'kniha', 'svice'), 2, 'správné pořadí');
@@ -464,7 +464,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- Zásluhy: ke každé jedna partie, která ji přinese, a jedna, která těsně ne ----------
 {
-  const M = await import('./js/merits.js?v=62');
+  const M = await import('./js/merits.js?v=63');
   // figurky dostanou čísla původních (ze základního postavení); co je navíc, přišlo ze Spásy
   const zpos = (map, turn = 'w', extra = {}) => {
     const s = E.initialState(), left = s.board.filter(Boolean); let id = 200;
@@ -613,7 +613,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- náhodný soupeř: seznamka nad napodobenou sítí (dva servery, zpoždění, ztráty), časy zkrácené ----------
 {
-  const { Matchmaker } = await import('./js/net.js?v=62');
+  const { Matchmaker } = await import('./js/net.js?v=63');
   const T = { beat: 100, again: 28, wait: 170, fresh: 360, snub: 240 }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const net = ({ lag = 25, loss = 0 } = {}) => {
     const all = [];
