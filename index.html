@@ -222,7 +222,7 @@
     // Slabé připojení může některý soubor upustit: stránka se pak sama načte znovu (nejvýš dvakrát) a teprve potom řekne, co se stalo.
     function nenacteno() {
       var n = 2;
-      try { n = +sessionStorage.getItem('sz-znovu') || 0; sessionStorage.setItem('sz-znovu', n + 1); } catch (e) { /* bez úložiště se to řekne rovnou */ }
+      try { var k = +sessionStorage.getItem('sz-znovu') || 0; sessionStorage.setItem('sz-znovu', k + 1); n = k; } catch (e) { /* bez počítadla by se načítalo donekonečna, řekne se to rovnou */ }
       if (n < 2) { setTimeout(function () { location.reload(); }, 900 * (n + 1)); return; }
       var t = document.createElement('div');
       t.className = 'toast'; t.setAttribute('role', 'alert');
