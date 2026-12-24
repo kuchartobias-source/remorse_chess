@@ -970,20 +970,21 @@ class Game {
     return !!this.me && this.state.turn === this.me;
   }
 
-  // Přepočítá stav a historii z this.actions (neplatný konec zahodí)
+  // Přepočítá stav a historii z this.actions (neplatný konec zahodí); tahy, které už spočítané jsou, nechá být
   rebuild() {
-    let s = E.initialState();
-    const hist = [];
-    const good = [];
-    for (const a of this.actions) {
+    const old = this.hist, L = this.actions;
+    let k = 0;
+    while (k < old.length && k < L.length && old[k].a === L[k]) k++;
+    const hist = old.slice(0, k);
+    let s = k ? hist[k - 1].after : E.initialState();
+    for (; k < L.length; k++) {
       try {
-        const r = E.applyAction(s, a);
-        hist.push({ a, color: s.turn, events: r.events, after: r.state });
+        const r = E.applyAction(s, L[k]);
+        hist.push({ a: L[k], color: s.turn, events: r.events, after: r.state });
         s = r.state;
-        good.push(a);
       } catch (e) { break; }
     }
-    this.actions = good;
+    this.actions = hist.map((h) => h.a);
     this.state = s;
     this.hist = hist;
   }
@@ -1488,22 +1489,31 @@ class Game {
     return s;
   }
 
+  // Řádky, které už v zápisu stojí, se nekreslí znovu: v dlouhé partii by jinak každý tah trval stovky milisekund
   renderMoves() {
     const entries = [];
     this.hist.forEach((h, i) => {
+      if (!h.html) h.html = this.moveHTML(h);
       const last = entries[entries.length - 1];
-      if (last && last.color === h.color) { last.html.push(this.moveHTML(h)); last.ply = i + 1; } else entries.push({ color: h.color, html: [this.moveHTML(h)], ply: i + 1 });
+      if (last && last.color === h.color) { last.html += ', ' + h.html; last.ply = i + 1; } else entries.push({ color: h.color, html: h.html, ply: i + 1 });
     });
-    const shownPly = this.viewPly == null ? this.hist.length : this.viewPly;
-    const rows = [];
+    const pairs = [];
     for (const e of entries) {
-      const cur = rows[rows.length - 1];
+      const cur = pairs[pairs.length - 1];
       if (e.color === 'b' && cur && !cur.b) cur.b = e;
-      else rows.push(e.color === 'w' ? { w: e } : { w: null, b: e });
+      else pairs.push(e.color === 'w' ? { w: e } : { w: null, b: e });
     }
-    const lastEntry = entries[entries.length - 1];
-    const cell = (e) => (e ? `<span class="mv${e.ply === shownPly ? ' last' : ''}" data-ply="${e.ply}">${e.html.join(', ')}</span>` : '<span class="mv">…</span>');
-    $('moves-list').innerHTML = rows.map((r) => `<li>${cell(r.w)}${r.b ? cell(r.b) : '<span></span>'}</li>`).join('');
+    const cell = (e) => (e ? `<span class="mv" data-ply="${e.ply}">${e.html}</span>` : '<span class="mv">…</span>');
+    const rows = pairs.map((r, i) => `<li data-n="${i + 1}">${cell(r.w)}${r.b ? cell(r.b) : '<span></span>'}</li>`);
+    const list = $('moves-list'), old = this.moveRows || [];
+    let k = 0;
+    while (k < rows.length && rows[k] === old[k]) k++;
+    if (!old.length) list.textContent = '';
+    while (list.children.length > k) list.lastElementChild.remove();
+    if (k < rows.length) list.insertAdjacentHTML('beforeend', rows.slice(k).join(''));
+    this.moveRows = rows;
+    const was = list.querySelector('.last'), now = list.querySelector(`[data-ply="${this.viewPly == null ? this.hist.length : this.viewPly}"]`);
+    if (was !== now) { if (was) was.classList.remove('last'); if (now) now.classList.add('last'); }
     // zápis je odrolovaný na poslední tah; kdo se dívá zpátky, vidí právě ukázaný tah
     const box = $('moves'), cur = this.viewPly == null ? null : box.querySelector('.mv.last');
     if (cur) box.scrollTop += cur.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - cur.offsetHeight) / 2;
@@ -1649,7 +1659,8 @@ class Game {
     const inv = $('invite');
     const alone = this.synced && this.me && this.seats && !this.seats[other(this.me)];
     inv.hidden = !alone || this.random;
-    $('chat').hidden = !!alone && !this.chat.length; // dokud soupeř nepřijde, není si s kým psát a pozvánka má víc místa
+    const chat = $('chat'), hide = !!alone && !this.chat.length; // dokud soupeř nepřijde, není si s kým psát a pozvánka má víc místa
+    if (chat.hidden !== hide) { chat.hidden = hide; $('chat-log').scrollTop = 1e6; } // skrytý prvek rolovat nejde, tak až teď
     if (alone && this.random && s === 'online') { $('net-dot').className = 'dot warn'; $('net-text').textContent = 'Čekám, až soupeř dorazí…'; }
   }
 
@@ -1756,7 +1767,7 @@ class Game {
     if (this.me && r.winner) me = r.winner === this.me ? '<p><b>Vítězíš! Tvé svědomí je čisté.</b></p>' : '<p><b>Prohráváš. Čas na pokání.</b></p>';
     const canRematch = this.mode === 'local' || !!this.me;
     this.openOverlay(`<div class="box"><h2>${title}</h2><p>${this.resultText(r)}</p>${me}<div class="row">`
-      + (canRematch ? `<button class="btn primary" data-re>${this.rematch ? 'Přijmout odvetu' : 'Odveta'}</button>` : '')
+      + (canRematch ? `<button class="btn primary" data-re>Odveta</button>` : '')
       + (this.random && this.me ? '<button class="btn" data-next>Další soupeř</button>' : '')
       + '<button class="btn" data-x>Prohlédnout desku</button></div></div>', (ov) => {
       const re = ov.querySelector('[data-re]'), nx = ov.querySelector('[data-next]');
@@ -1765,6 +1776,15 @@ class Game {
       ov.querySelector('[data-x]').onclick = () => this.closeOverlay();
     }, 'final');
     this.finalMerits();
+    this.finalRematch();
+  }
+
+  // Výzva k odvetě v okně s výsledkem: pruh vedle desky je pod ním schovaný
+  finalRematch() {
+    const ov = this.overlayEl, re = this.rematch && ov && ov.classList.contains('final') && ov.querySelector('[data-re]');
+    if (!re) return;
+    re.textContent = 'Přijmout odvetu';
+    if (!ov.querySelector('.final-re')) re.closest('.row').insertAdjacentHTML('beforebegin', `<p class="final-re">Soupeř tě vyzývá k <b>odvetě</b>, budeš hrát za ${SIDE[this.rematch.c]}.</p>`);
   }
 
   // Zásluhy z této partie v okně s výsledkem; vyhodnocení může skončit dřív i později, než se okno otevře
@@ -2300,7 +2320,11 @@ class Game {
         break;
       }
       case 'rematch':
-        if (!mine && c && typeof m.room === 'string' && ROOM_RE.test(m.room)) this.rematch = { room: m.room, c: other(c) };
+        if (!mine && c && typeof m.room === 'string' && ROOM_RE.test(m.room)) {
+          this.rematch = { room: m.room, c: other(c) };
+          this.finalRematch();
+          if (!fromHistory) { sfx.notify(); if (document.hidden) document.title = '● Odveta – Schizma'; }
+        }
         break;
       default: break;
     }
