@@ -1101,6 +1101,7 @@ class Game {
       b.onclick = () => { if (this.autoTimer) this.stopAuto(); this.navigate(b.dataset.nav); };
     });
     $('btn-auto').onclick = () => (this.autoTimer ? this.stopAuto() : this.startAuto());
+    if (window.ResizeObserver) new ResizeObserver(() => this.showMove()).observe($('moves')); // i po změně velikosti okna je vidět poslední tah
     $('moves-list').addEventListener('click', (e) => {
       const el = e.target.closest('[data-ply]');
       if (el) { if (this.autoTimer) this.stopAuto(); this.showPly(+el.dataset.ply); }
@@ -1514,7 +1515,11 @@ class Game {
     this.moveRows = rows;
     const was = list.querySelector('.last'), now = list.querySelector(`[data-ply="${this.viewPly == null ? this.hist.length : this.viewPly}"]`);
     if (was !== now) { if (was) was.classList.remove('last'); if (now) now.classList.add('last'); }
-    // zápis je odrolovaný na poslední tah; kdo se dívá zpátky, vidí právě ukázaný tah
+    this.showMove();
+  }
+
+  // zápis je odrolovaný na poslední tah; kdo se dívá zpátky, vidí právě ukázaný tah
+  showMove() {
     const box = $('moves'), cur = this.viewPly == null ? null : box.querySelector('.mv.last');
     if (cur) box.scrollTop += cur.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - cur.offsetHeight) / 2;
     else box.scrollTop = this.viewPly === 0 ? 0 : box.scrollHeight;

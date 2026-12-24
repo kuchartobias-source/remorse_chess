@@ -213,6 +213,9 @@
   background: radial-gradient(ellipse at 50% 60%, rgba(255, 140, 30, .38), rgba(255, 90, 10, .12) 55%, transparent 72%); animation: rglow 1.8s steps(9) infinite alternate; }
 .piece.rook[data-heat="2"]::before { left: -8%; right: -8%; top: 8%; bottom: -6%; background: radial-gradient(ellipse at 50% 62%, rgba(255, 150, 40, .62), rgba(255, 80, 10, .26) 50%, transparent 72%); animation-duration: 1.1s; }
 @keyframes rglow { from { opacity: .7; } to { opacity: 1; } }
+/* pod otevřenou knihou a pod oknem nad deskou plameny stojí: rozmazané pozadí by se jinak přepočítávalo v každém snímku */
+body:has(dialog[open]) > main :is(.rflame i, .rfront i, .rembers b, .rembers u, .hp, .cd-fl), .board-col:has(.overlay) :is(.rflame i, .rfront i, .rembers b, .rembers u),
+body:has(dialog[open]) > main :is(.piece.rook:not(.die), .sq.reach)::before, .board-col:has(.overlay) :is(.piece.rook:not(.die), .sq.reach)::before { animation-play-state: paused; }
 .piece.rook.die::before, .piece.rook.die .rflame, .piece.rook.die .rfront, .piece.rook.die .rembers { animation: quenchflame .5s ease-in forwards; }
 /* Hranice při skoku nese plameny s sebou */
 .piece.moving.leap .rflame, .piece.moving.leap .rfront, .piece.moving.leap .rembers { animation: leapfx .52s cubic-bezier(.3, .6, .4, 1); }

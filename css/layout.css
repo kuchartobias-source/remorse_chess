@@ -211,17 +211,17 @@
 @media (min-width: 1700px) { .flag.l2, .flag.r2 { display: block; } }
 @media (min-width: 901px) and (min-height: 1070px) { .game { align-items: center; } } /* vysoký monitor: deska už neroste, a tak stojí uprostřed */
 /* okno běžného notebooku: chat zabere méně místa a stav připojení se ukáže, jen když něco vázne; jinak by na zápis tahů žádné nezbylo */
-@media (min-width: 901px) and (min-height: 560px) and (max-height: 740px) {
+@media (min-width: 901px) and (min-height: 560px) and (max-height: 820px) {
   .side { gap: 7px; }
   .side .chat { padding-top: 10px; padding-bottom: 10px; }
   .side .chat h3 { display: none; }
   .side .chat .chat-log { max-height: 76px; }
-  .side .story { max-height: 92px; }
   .side .chat .chat-quick { flex-wrap: nowrap; justify-content: space-between; margin: 6px 0; }
   .side .chat .chat-quick .btn { padding: 3px 3px; font-size: 10.3px; letter-spacing: 0; white-space: nowrap; }
   .side > .panel:has(#net-dot) { padding-top: 6px; padding-bottom: 6px; }
   .side > .panel:has(#net-dot.ok) { display: none; }
 }
+@media (min-width: 901px) and (min-height: 560px) and (max-height: 700px) { .side .story { max-height: 92px; } }
 .flag:hover { animation: bsway 1.8s ease-in-out infinite; opacity: .8; }
 @keyframes bsway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(2.2deg); } 70% { transform: rotate(-2.2deg); } }
 /* utržení uprostřed: horní polovina zůstane viset s roztřepeným okrajem, dolní spadne */
