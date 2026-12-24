@@ -11,7 +11,7 @@
 //   crusade, abjuratio   zapnou Křížovou výpravu / Abjuratio (jinak vypnuto, protože strany nejsou úplné)
 //   last(s, m)  volitelný rychlý filtr: může tah m splnit cíl? (zrychluje řešič v posledním tahu)
 //   atLeast(s)  volitelný odhad zdola: kolik tahů je na cíl nejméně potřeba (zrychluje řešič)
-import * as E from './engine.js?v=63';
+import * as E from './engine.js?v=64';
 
 let seq = 1000; // id figurek jsou pro každé sestavení nová, deska si je nesplete s minulou úlohou
 
@@ -370,7 +370,7 @@ export function diagnose(L) {
   if (left > 0 && S.lv.atLeast && S.lv.atLeast(s) > 1) {
     for (let i = 0; i < 64; i++) {
       const p = s.board[i];
-      if (!p || p.c === S.me || p.t === 'R') continue;
+      if (!p || p.c === S.me || p.t === 'R' || p.t === 'K') continue; // Papež cílem není; bez něj by černému jen došly tahy
       const t = E.cloneState(s);
       t.board[i] = null;
       if (S.ask(() => S.can(t, left), false)) return { why: 'target', sq: i };

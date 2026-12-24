@@ -1,6 +1,6 @@
 // Schizma – hledání náhodného soupeře na úvodní stránce (karta „Náhodný hráč“ v kroku Online)
-import { Matchmaker } from './net.js?v=63';
-import { pieceSVG } from './pieces.js?v=63';
+import { Matchmaker } from './net.js?v=64';
+import { pieceSVG } from './pieces.js?v=64';
 
 const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const LONELY = 45000; // po téhle době bez soupeře se ukáže rada

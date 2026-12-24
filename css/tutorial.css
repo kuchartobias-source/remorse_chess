@@ -91,6 +91,8 @@
 .k-dots i { width: 6px; height: 6px; transform: rotate(45deg); border: 1px solid var(--rubric); }
 .k-dots i.on { background: var(--rubric); }
 .k-dots b { margin-left: 2px; font-size: 13px; line-height: 1; }
+.k-dots em { font: italic 13.5px/1 var(--font-text); letter-spacing: .01em; }
+@media (max-width: 345px) { .k-dots em { display: none; } } /* na nejužším telefonu by popisek vjel do úkolu */
 /* pod textem tiskařská vineta se znamením dne; splněnou úlohu tu stvrdí pečeť */
 .k-orn { flex: 1 1 0; min-height: 0; display: grid; place-items: end center; container: orn / size; color: var(--rubric); }
 .k-tail, .k-seal { display: none; grid-area: 1 / 1; }
@@ -251,6 +253,7 @@
   .kampan .k-word .say, .kampan .k-word .now { font-size: 16px; line-height: 1.22; }
   .kampan .k-word .task { padding: 5px 34px 0 19px; font-size: 16.5px; line-height: 1.18; background-size: 13px 13px; background-position: 0 8px; }
   .kampan .k-word .habit { margin-top: 2px; padding-right: 34px; font-size: 14px; line-height: 1.2; }
+  .kampan .k-word[data-fit="one"] .habit { padding-right: 104px; } /* vedle stojí „číst dál“ */
   .kampan .k-word[data-st="won"] .say { font-size: 17px; }
   .kampan .k-word .done { margin-top: 4px; font-size: 16px; line-height: 1.24; }
   .kampan .k-word .eve { margin-top: 5px; font-size: 16px; }

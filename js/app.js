@@ -1,16 +1,16 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=63';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=63';
-import { FX } from './fx.js?v=63';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=63';
-import { setupSeek } from './seek.js?v=63';
-import { RULES_HTML } from './rules.js?v=63';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=63';
-import { MusicPlayer } from './music.js?v=63';
+import * as E from './engine.js?v=64';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=64';
+import { FX } from './fx.js?v=64';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=64';
+import { setupSeek } from './seek.js?v=64';
+import { RULES_HTML } from './rules.js?v=64';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=64';
+import { MusicPlayer } from './music.js?v=64';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=63';
-import { narrate, NAME, PLAYER } from './narrate.js?v=63';
+import { LEVELS, loadModel } from './ai.js?v=64';
+import { narrate, NAME, PLAYER } from './narrate.js?v=64';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -26,6 +26,8 @@ const KEY = 'sz2-';
 const CAMPAIGN = 39; // počet úloh kampaně (hlídá test)
 const inqWord = (n) => (n >= 1 && n <= 4 ? 'inkvizice' : 'inkvizic');
 const mini = (t, c) => `<span class="mini ${c}">${pieceSVG(t)}</span>`;
+// Znamení druhu braní: v rohu cílového pole i v zápisu tahů (Svedení žádné nemá)
+const CAP_ICON = { penance: ICON.blood, burn: ICON.fire, execute: ICON.fire, crusade: ICON.sword, inquisition: ICON.seal, ambush: ICON.sword };
 const params = new URLSearchParams(location.hash.slice(1));
 
 const INFO = {
@@ -58,7 +60,7 @@ function toast(msg, ms = 3200) {
 const MERITS_KEY = KEY + 'zasluhy';
 let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
 const loadMerits = () => {
-  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=63'), import('./merits-ui.js?v=63')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=64'), import('./merits-ui.js?v=64')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
 let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
@@ -250,7 +252,7 @@ function showLobby() {
   setupContinue();
   setupLearn();
   const kamp = store.get(KEY + 'kampan') || {};
-  import('./candles.js?v=63').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN), secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  import('./candles.js?v=64').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN), secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
   // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
   if (params.has('nahodny')) { history.replaceState(null, '', location.pathname + location.search); step('online'); seek.start(); }
@@ -1419,7 +1421,7 @@ class Game {
         if (m.kind) {
           cls += ' cap ' + (m.kind === 'penance' ? 'pen' : 'clean');
           inner += '<div class="ring"></div>';
-          const ic = { penance: ICON.blood, burn: ICON.fire, execute: ICON.fire, crusade: ICON.sword }[m.kind];
+          const ic = CAP_ICON[m.kind];
           if (ic) inner += `<div class="badge">${ic}</div>`;
         } else inner += '<div class="dotm"></div>';
         if (absolve) inner += `<div class="badge2">${ICON.halo}</div>`;
@@ -1486,7 +1488,7 @@ class Game {
     const mv = h.events.find((e) => e.type === 'move');
     const cap = h.events.find((e) => e.type === 'capture');
     let s = `${mini(mv.piece.t, mv.piece.c)}${E.sqName(mv.from)}${cap ? '×' : '–'}${E.sqName(mv.to)}`;
-    if (cap) s += { penance: ICON.blood, burn: ICON.fire, execute: ICON.fire, crusade: ICON.sword, inquisition: ICON.seal, ambush: ICON.sword, ep: '' }[cap.kind] || '';
+    if (cap) s += CAP_ICON[cap.kind] || '';
     const pr = h.events.find((e) => e.type === 'promote');
     if (pr) {
       const cr = h.events.find((e) => e.type === 'crusade' && e.ids.includes(pr.id));
@@ -2037,7 +2039,7 @@ class Game {
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     this.workerOk = false; // ozval se už pracovník?
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=63', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=64', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
@@ -2073,7 +2075,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=63').then(async (A) => {
+    return import('./ai.js?v=64').then(async (A) => {
       let model = this.aiModel; // nestažená síť se příště zkusí znovu
       for (let i = 0; i < this.aiBases.length && !model; i++) {
         try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
@@ -2474,7 +2476,7 @@ function main() {
     g.startLocal();
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
-    const load = (n) => import('./tutorial.js?v=63' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    const load = (n) => import('./tutorial.js?v=64' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
     load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();

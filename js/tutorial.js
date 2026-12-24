@@ -1,9 +1,9 @@
 // Schizma – obrazovka kampaně „Sedm dní“: Bůh, kužel světla, provází hráče úlohami na skutečné šachovnici.
 // Logika úloh je v tutorial-core.js, texty a pozice v tutorial-levels.js; tady je jen to, co je vidět.
-import * as E from './engine.js?v=63';
-import { Lesson } from './tutorial-core.js?v=63';
-import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=63';
-import { narrate, NAME, cap1 } from './narrate.js?v=63';
+import * as E from './engine.js?v=64';
+import { Lesson } from './tutorial-core.js?v=64';
+import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=64';
+import { narrate, NAME, cap1 } from './narrate.js?v=64';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const ACCENT = /^[ČĎĚŇŘŠŤŽÁÉÍÓÚŮÝ]/; // iniciála s háčkem potřebuje nad písmenem víc místa
@@ -163,7 +163,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
   await new Promise((res) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = new URL('../css/tutorial.css?v=63', import.meta.url).href;
+    l.href = new URL('../css/tutorial.css?v=64', import.meta.url).href;
     l.onload = l.onerror = res;
     document.head.appendChild(l);
   });
@@ -314,6 +314,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       this.clearSel();
       this.why = this.beam = null;
       this.touched = true;
+      if (this.mode === 'all') this.page = this.lines().length - 1; // když se svitek musí složit, zůstane poslední odstavec: v něm je pravidlo úlohy
       this.told = tell(ev, true, this.L.state);
       this.foeTold = [];
       this.after(ev);
@@ -452,7 +453,20 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
 
     onDown(e) {
       if (this.L.status === 'won' && !this.settled) { this.view.flush(); this.settle(); return; }
+      if (this.state.conclave && this.canAct() && this.unfit(e)) return;
       super.onDown(e);
+    }
+
+    // Konkláve: klepnutí na někoho, koho zvolit nejde. Důvod řekne svitek slovy, která hráč už zná.
+    unfit(e) {
+      const sq = this.view.sqFromPoint(e.clientX, e.clientY), p = sq >= 0 ? this.state.board[sq] : null;
+      if (!p || this.state.conclave.options.includes(sq)) return false;
+      const own = p.c === this.state.conclave.color && p.t === 'B';
+      this.why = { t: own && p.pen ? `Kardinál na ${E.sqName(sq)} se kaje. Papežem se smí stát jen čistý.` : 'Teď je Konkláve: klepni na jednoho z osvětlených Kardinálů.', to: sq };
+      this.news = true;
+      sfx.error();
+      this.renderStory();
+      return true;
     }
 
     // Tah, který nejde: místo mlčení důvod (druhé klepnutí na totéž pole výběr zruší, nebo vybere soupeřovu figurku)
@@ -513,9 +527,9 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       }
       put($('k-task'), lv.task);
       put($('k-habit'), habitOf(lv));
-      const pages = lines.length + (n ? 1 : 0);
+      const pages = lines.length + (n ? 1 : 0), cur = news ? lines.length : this.page;
       put($('k-dots'), st === 'play' && this.mode === 'one' && pages > 1
-        ? Array.from({ length: pages }, (x, i) => `<i${(news ? i === lines.length : i === this.page) ? ' class="on"' : ''}></i>`).join('') + '<b>❯</b>' : '');
+        ? Array.from({ length: pages }, (x, i) => `<i${i === cur ? ' class="on"' : ''}></i>`).join('') + `<b>${cur + 1 < lines.length ? '<em>číst dál</em> ' : ''}❯</b>` : '');
       this.squeeze();
     }
 
@@ -622,7 +636,8 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         el.addEventListener('pointerdown', (e) => e.stopPropagation());
         frame.appendChild(el);
       }
-      const row = (r) => this.state.board.filter((p, i) => p && (i >> 3) === r).length, w = this.view.orient === 'w';
+      const talk = (this.fate.at || []).map(E.sqIndex); // o kom důvod mluví, toho pruh nesmí zakrýt
+      const row = (r) => this.state.board.filter((p, i) => p && (i >> 3) === r).length + 9 * talk.filter((i) => (i >> 3) === r).length, w = this.view.orient === 'w';
       const up = 3 * row(w ? 7 : 0) + row(w ? 6 : 1), low = 3 * row(w ? 0 : 7) + row(w ? 1 : 6); // pruh zakryje hlavně krajní řadu
       el.classList.toggle('k-up', up < low); // ne „top“: to je lišta kampaně
       const t = this.fate.t, head = t.startsWith('Svíčky') ? '' : '<b>Slepá ulička.</b> ';

@@ -1,5 +1,5 @@
 // Text pravidel zobrazený v aplikaci
-import { pieceSVG, ICON } from './pieces.js?v=63';
+import { pieceSVG, ICON } from './pieces.js?v=64';
 
 const m = (t) => `<span class="mini w">${pieceSVG(t)}</span><span class="mini b">${pieceSVG(t)}</span>`;
 
@@ -129,6 +129,8 @@ a jím zajatý hodnostář (Papež či Kardinál má navíc okovy).</p>
 <ul>
   <li>Tečka = tah na volné pole. <span style="color:#7b3cb8">Fialový kruh</span> = Krveprolití s Pokáním.
   <span style="color:#c25200">Plamenný kruh</span> = braní bez Pokání (upálení, poprava, Křižák, Inkvizice, přepadení, Svedení).</li>
+  <li>Znamení v rohu kruhu: ${ICON.blood} útočník propadne Pokání, ${ICON.fire} oběť shoří, ${ICON.seal} začne Inkvizice, ${ICON.sword} zabíjí Křižák, nebo jde
+  o přepadení.</li>
   <li>Zlatá svatozář v rohu pole = po tahu proběhne zpověď. Koruna = proměna.</li>
   <li>Pulzující oranžový kruh pod Papežem = je v dosahu soupeřovy Hranice (Ignis!). Okovy = Zajetí, Křižák, který drží, má rudý rámeček.</li>
   <li>Tlačítko <b>Dosah Hranic</b> zvýrazní pole v dosahu tvých Hranic (oranžově) a soupeřových (fialově šrafovaně).
@@ -138,7 +140,7 @@ a jím zajatý hodnostář (Papež či Kardinál má navíc okovy).</p>
 <h3>Výklad nejasných míst</h3>
 <ul class="note">
   <li>Zpověď, dokončení Inkvizice i Zajetí se posuzují v pozici na konci tahu. Zpovídají se jen figurky hráče, který táhl;
-  zajatý kající se Kardinál se smí vyzpovídat u volného Papeže.</li>
+  zajatý kající se Kardinál se smí vyzpovídat u volného Papeže. Kardinál, který se sám kaje, ostatní zpovídat smí.</li>
   <li>Nového Papeže volí poražená strana jako svou první akci (před vlastním tahem). Remíza je možná výhradně dohodou hráčů.</li>
   <li>Volbu Hranice při dokončení Inkvizice nabídne aplikace jen tehdy, když mohou růst obě Hranice; Hranice s maximálním
   Žárem se volby neúčastní.</li>
