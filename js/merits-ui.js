@@ -104,7 +104,7 @@ export function listHTML(d, ctx = {}) {
 
 // ---------- oznámení ----------
 const queue = [];
-let shown = null;
+let shown = null, live = null;
 const show = (x, after) => { queue.push(x); if (!shown) setTimeout(next, after); };
 // items = [{ m, stage }], after = za kolik ms smí první přijít (až doběhnou ohlášení na šachovnici)
 export function announce(items, { after = 0, onShow = null, onOpen = null } = {}) {
@@ -123,9 +123,13 @@ function next() {
   shown = el;
   el.type = 'button';
   el.className = 'merit-note';
-  el.setAttribute('role', 'status');
   el.innerHTML = x.html;
-  document.body.appendChild(el);
+  if (!live) { // oblast, jejíž změny přečte odečítač obrazovky
+    live = document.createElement('div');
+    live.setAttribute('role', 'status');
+    document.body.appendChild(live);
+  }
+  live.appendChild(el);
   if (x.onShow) x.onShow();
   let gone = false;
   const away = () => {

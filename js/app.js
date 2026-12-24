@@ -252,7 +252,7 @@ function showLobby() {
 // Rozehrané partie, ve kterých lze pokračovat (z historie v tomto prohlížeči)
 function resumeHash(x) {
   if (x.res) return null;
-  if (x.kind === 'online') return ROOM_RE.test(x.id) ? 'hra=' + x.id : null;
+  if (x.kind === 'online') return ROOM_RE.test(x.id) && store.get(KEY + 'rnd-' + x.id) !== 'opuštěná' ? 'hra=' + x.id : null;
   if (x.kind === 'ai') {
     const s = store.get(KEY + 'ai');
     return s && s.id === x.id && !s.ext ? `stroj=${other(s.color)}&uroven=${s.level}` : null;
@@ -1598,7 +1598,10 @@ class Game {
     if (act === 'accept' && this.offer) this.net.send({ k: 'accept', id: this.cid, c: this.me, n: this.offer.n });
     if (act === 'decline' && this.offer) { this.net.send({ k: 'decline', id: this.cid, c: this.me, n: this.offer.n }); this.offer = null; this.refreshPanels(); }
     if (act === 'rematch-yes' && this.rematch) this.rematchNow();
-    if (act === 'next') location.hash = 'nahodny=1';
+    if (act === 'next') {
+      if (!this.result()) store.set(KEY + 'rnd-' + this.room, 'opuštěná'); // úvod ji už nebude nabízet k pokračování
+      location.hash = 'nahodny=1';
+    }
     if (act === 'seat-w' || act === 'seat-b') {
       const c = act.slice(5);
       const taken = this.seats && this.seats[c];
