@@ -110,13 +110,14 @@ export class Solver {
     try { return f(this); } catch (e) { if (e.message !== OVERFLOW) throw e; this.over = true; return fallback; }
   }
 
-  won(s, ev) { return !!this.lv.won(s, ev); }
+  // Splněno je i tehdy, když hráč rovnou vyhraje partii (Exstirpatio nebo Abjuratio): přímou výhru úloha nikdy neodmítne
+  won(s, ev) { return !!this.lv.won(s, ev) || (!!s.result && s.result.winner === this.me); }
   lost(s, ev) { return !!(this.lv.lost && this.lv.lost(s, ev)); }
 
   // Dokáže hráč (je na řadě) splnit cíl nejvýš `left` tahy proti jakékoli odpovědi soupeře?
   can(s, left) {
     if (left <= 0 && !s.conclave) return false;
-    if (this.lv.atLeast && this.lv.atLeast(s) > left) return false;
+    if (this.lv.atLeast && this.lv.atLeast(s) > left && !this.shortcut(s, left)) return false;
     const k = left + '/' + keyOf(s);
     const hit = this.memo.get(k);
     if (hit !== undefined) return hit;
@@ -132,13 +133,80 @@ export class Solver {
   leadsToWin(s, x, left) {
     const cost = x.m ? 1 : 0;
     if (cost > left) return false;
-    if (left === 1 && x.m && this.lv.last && !this.lv.last(s, x.m)) return false;
+    if (left === 1 && x.m && !this.decides(s, x.m)) return false;
     if (++this.nodes > LIMIT_NODES) throw new Error(OVERFLOW);
     const r = play(s, x);
     if (this.lost(r.state, r.events)) return false;
     if (this.lv.when !== 'reply' && this.won(r.state, r.events)) return true;
     if (r.state.result) return false;
     return this.survives(r.state, left - cost);
+  }
+
+  // Dala by se partie vyhrát dřív, než hráč splní úkol? Jen nutné podmínky: kdyby si řešič nebyl jistý, odpoví ano a hledá dál.
+  shortcut(s, left) {
+    const me = this.me, foe = E.other(me), k = E.popeSquare(s, foe), abj = !(s.opts && s.opts.noAbjuratio), m = left - 1; // m = tahy před rozhodujícím
+    if (k < 0) return abj;
+    if (left === 1) return E.inRookReach(s, me, k) || this.squeezable(s);
+    let mine = 9; // za kolik tahů může nejdřív stoupnout Žár: braní a návrat Inkvizitora (s žetonem jen návrat), Poutník by musel nejdřív dorůst
+    for (const p of s.board) if (p && p.c === me) mine = Math.min(mine, p.t === 'Q' ? (p.pen ? 1 : 2) : p.t === 'P' ? 3 : 9);
+    for (let i = 0; i < 64; i++) { // Upálení: dojde Hranice k Papeži včas, i kdyby jí šel naproti?
+      const p = s.board[i];
+      if (!p || p.c !== me) continue;
+      if (p.t === 'C' || (p.t === 'N' && !(s.opts && s.opts.noCrusade))) { if (abj) return true; } // Křižák umí Papeže znehybnit
+      if (p.t === 'P' && abj && s.crusade[me] && this.growsIn(s, i, k, left)) return true; // i ten, který teprve doroste
+      if (p.t !== 'R') continue;
+      const h = E.rookHeat(p), d = E.cheb(i, k);
+      if (d <= h + m * (h + 1) || (h < E.MAX_HEAT && m >= mine && d <= E.MAX_HEAT * (1 + m - mine) + m)) return true;
+    }
+    if (!abj) return false;
+    if (left > 2) return true;
+    // Abjuratio dvěma tahy bez Křižáka: Papeže je třeba obestavět. Každý tah zaplní jedno pole a to, ze kterého odešel, je volné.
+    let safe = 0;
+    for (const t of moves(s, foe)) {
+      if (t.from !== k || t.kind) continue;
+      let free = 0;
+      for (let j = 0; j < 64; j++) if (j !== k && !s.board[j] && j !== t.to && E.cheb(j, t.to) === 1) free++;
+      if (free > 1 && ++safe > 1) return false; // dvě úniková pole jedním tahem nezavře
+    }
+    return true;
+  }
+
+  // Mohl by Poutník z pole i dorůst do `left` tahů v Křižáka, který drží Papeže (na poli k, nebo o krok vedle)?
+  growsIn(s, i, k, left) {
+    const up = this.me === 'w' ? 8 : -8, far = this.me === 'w' ? 7 - (i >> 3) : i >> 3; // kolik řad zbývá
+    if (far > 2 * left) return false;
+    if (left > 2) return true;
+    const foes = s.board.some((p) => p && p.c !== this.me && 'NCBQ'.includes(p.t)); // ti by mohli vstoupit do cesty a nechat se vzít
+    for (const df of [-1, 0, 1]) {
+      const f = (i & 7) + df, v = f >= 0 && f < 8 ? s.board[i + up + df] : null;
+      if (f < 0 || f > 7 || (df && !foes && !(v && v.c !== this.me))) continue;
+      const q = i - (i & 7) + f + up * far; // tady by dorostl
+      for (let y = 0; y < 64; y++) if (E.cheb(y, k) <= 1 && knight(q, y)) return true;
+    }
+    return false;
+  }
+
+  // Poslední svíčka: může ještě tenhle tah splnit úkol, zabít Papeže, nebo vzít soupeři všechny tahy? (levné síto před zahráním tahu)
+  decides(s, m) {
+    const { last, atLeast } = this.lv, v = s.board[m.to];
+    return (!(last && !last(s, m)) && !(atLeast && atLeast(s) > 1)) || (!!v && v.t === 'K') || this.squeezable(s);
+  }
+
+  // Může jediný tah vzít soupeři všechny tahy (Abjuratio)? Levná nutná podmínka: Papeže a Kardinály umí znehybnit Křižák,
+  // každého jiného je potřeba zabít nebo mu zastavit jediné pole, kam smí.
+  squeezable(s) {
+    if (s.opts && s.opts.noAbjuratio) return false;
+    if (this.sqFor === s) return this.sqVal;
+    const grown = s.crusade[this.me] ? moves(s, this.me).filter((m) => m.promo).map((m) => m.to) : [], pope = E.popeSquare(s, E.other(this.me)); // Poutník může v Křižáka dorůst
+    const have = s.board.some((p) => p && p.c === this.me && p.t === 'C'), holdsPope = have || grown.some((q) => knight(q, pope)), holds = have || grown.length > 0, to = new Map();
+    for (const m of moves(s, E.other(this.me))) if (s.board[m.from].t !== 'R') to.set(m.from, [...(to.get(m.from) || []), m.to]);
+    let men = 0, ok = true;
+    for (const [from, list] of to) {
+      const t = s.board[from].t;
+      if (t === 'K' ? !holdsPope && list.length > 1 : t !== 'B' || !holds) { if (t === 'K') ok = false; else men++; }
+    }
+    this.sqFor = s;
+    return (this.sqVal = ok && men < 4); // zabít, zastavit a odejít z pole, kam mířili nejvýš dva Poutníci
   }
 
   // Po tahu hráče: cíl zůstává splnitelný po KAŽDÉ odpovědi soupeře
@@ -198,6 +266,7 @@ export class Solver {
   }
 }
 
+const knight = (a, b) => { const x = Math.abs((a & 7) - (b & 7)), y = Math.abs((a >> 3) - (b >> 3)); return b >= 0 && x * y === 2; };
 const less = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i]; return false; };
 const moves = (s, c) => E.legalMoves({ ...s, turn: c, conclave: null, result: null }); // tahy strany c, kdyby byla na řadě
 // Kolik soupeřových figurek by strana c mohla vzít, kdyby byla na tahu

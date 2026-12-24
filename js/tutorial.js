@@ -331,7 +331,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
         const reply = () => {
           // padl-li hráčův Inkvizitor, rada „musí k Hranici“ už neplatí
           const lostQ = r.events.some((e) => e.type === 'capture' && e.piece.c === this.me && e.piece.t === 'Q');
-          this.foeTold = r.a === '-' ? ['Černý nemá čím táhnout, a tak stojí.'] : tell(r.events);
+          this.foeTold = r.a === '-' ? ['Černý nemá čím táhnout, a tak stojí. V opravdové partii by tím prohrál, ale o tom až šestý den.'] : tell(r.events);
           this.told = (lostQ ? this.told.map((x) => x.replace(/ Teď musí k Hranici\.$/, '')) : this.told).concat(this.foeTold); this.after(r.events);
         };
         if (r.a === '-') reply(); else soon(Math.max(450, this.view.busyMs() + 250), reply);
