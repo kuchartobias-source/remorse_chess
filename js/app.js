@@ -1766,21 +1766,19 @@ class Game {
       location.reload();
       return;
     }
+    const enter = (room, c) => {
+      store.set(KEY + 'seat-' + room, c);
+      if (this.random) store.set(KEY + 'rnd-' + room, true);
+      location.hash = 'hra=' + room;
+    };
     // Soupeř už odvetu navrhl → připojíme se k jeho místnosti, nezakládáme novou
-    if (this.rematch) {
-      store.set(KEY + 'seat-' + this.rematch.room, this.rematch.c);
-      if (this.random) store.set(KEY + 'rnd-' + this.rematch.room, true);
-      location.hash = 'hra=' + this.rematch.room;
-      return;
-    }
-    const room = newRoomId();
-    const c = other(this.me);
-    store.set(KEY + 'seat-' + room, c);
-    if (this.random) store.set(KEY + 'rnd-' + room, true);
+    if (this.rematch) { enter(this.rematch.room, this.rematch.c); return; }
+    const room = newRoomId(), c = other(this.me), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     this.closeOverlay();
     toast('Zakládám odvetu…');
-    await Promise.race([this.net.send({ k: 'rematch', id: this.cid, c, room }), new Promise((r) => setTimeout(r, 8000))]);
-    location.hash = 'hra=' + room;
+    await Promise.race([this.net.send({ k: 'rematch', id: this.cid, c, room }), wait(8000)]);
+    await wait(700); // klikli na odvetu oba naráz? Sejdou se v místnosti s menším číslem.
+    enter(this.rematch && this.rematch.room < room ? this.rematch.room : room, c);
   }
 
   // ---------- ovládání ----------
