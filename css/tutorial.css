@@ -57,6 +57,7 @@
 .k-word.lean .say { margin-top: 0; }
 .k-word.lean[data-fit="one"] .habit { display: none; }
 .k-word.brief .now.dead > p:not(.k-foe) { display: none; }
+.k-word.brief.news[data-st="play"][data-fit="one"] .task, .k-word.brief[data-st="won"] .eve { display: none; }
 .k-word .task {
   margin-top: 11px; padding: 10px 0 0 24px; font-size: 19px; font-weight: 600; line-height: 1.24; color: var(--ink);
   border-top: 1px solid rgba(163, 32, 26, .4);
@@ -92,7 +93,6 @@
 .k-dots i.on { background: var(--rubric); }
 .k-dots b { margin-left: 2px; font-size: 13px; line-height: 1; }
 .k-dots em { font: italic 13.5px/1 var(--font-text); letter-spacing: .01em; }
-@media (max-width: 345px) { .k-dots em { display: none; } } /* na nejužším telefonu by popisek vjel do úkolu */
 /* pod textem tiskařská vineta se znamením dne; splněnou úlohu tu stvrdí pečeť */
 .k-orn { flex: 1 1 0; min-height: 0; display: grid; place-items: end center; container: orn / size; color: var(--rubric); }
 .k-tail, .k-seal { display: none; grid-area: 1 / 1; }
@@ -315,3 +315,9 @@
   .now.dead .k-why { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .frame > .k-fate { animation: none; } }
+
+/* Nejužší telefony: popisek „číst dál“ by vjel do úkolu, stačí šipka */
+@media (max-width: 345px) {
+  .k-dots em { display: none; }
+  .kampan .k-word[data-fit="one"] .habit { padding-right: 34px; }
+}

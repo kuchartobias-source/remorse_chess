@@ -526,7 +526,7 @@ export const LEVELS = [
     task: 'Zabij černého Papeže tak, aby ho neměl kdo nahradit.',
     hint: 'Inkvizitor tu má dvojí poslání. Jedno splní živý, druhé mrtvý.',
     dead: heirDead,
-    done: 'Krev, oheň, zajatec, oběť, kříž i stolec. Víc se od nikoho nežádá. Teď tě čeká celá hra: Hranice v rozích, Papež uprostřed, začínají bílí. Rošáda tu není, zbytek najdeš nahoře v Pravidlech.',
+    done: 'Krev, oheň, zajatec, oběť, kříž i stolec. Teď tě čeká celá hra: Hranice v rozích, Papež uprostřed. Rošáda tu není, zbytek najdeš nahoře v Pravidlech.',
   },
 ];
 
