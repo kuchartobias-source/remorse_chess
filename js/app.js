@@ -2161,6 +2161,10 @@ class Game {
     this.net.send({ k: 's', id: this.cid, ...this.statePayload() });
   }
 
+  hereAmI() {
+    if (this.me && this.synced) this.net.send({ k: 'here', id: this.cid, c: this.me, ...this.statePayload() });
+  }
+
   announce() {
     this.lose();
     this.net.send({ k: 'hi', id: this.cid, c: this.me, ...this.statePayload() });
@@ -2197,6 +2201,7 @@ class Game {
 
   onMsg(m, fromHistory) {
     if (m.k === '_synced') { this.onSynced(); return; }
+    if (m.k === '_alive') { this.hereAmI(); return; }
     if (m.k === '_version') { if (!this.oldVersion) { this.oldVersion = true; if (!fromHistory) this.renderBanners(); } return; }
     const mine = m.id === this.cid;
     const c = m.c === 'w' || m.c === 'b' ? m.c : null;
@@ -2204,9 +2209,8 @@ class Game {
     const fromOpp = !mine && !fromHistory && !!this.me && !!m.id && m.id === this.seats[other(this.me)];
     if (fromOpp && m.k !== 'gone') this.opp.seen = true;
     switch (m.k) {
-      case 'gone':
-        if (mine && this.me && this.synced) this.net.send({ k: 'here', id: this.cid, c: this.me, ...this.statePayload() }); // spadlo jen jedno ze dvou spojení
-        else if (fromOpp) this.lose();
+      case 'gone': // ohlašuje server za toho, komu spadlo spojení; když slyším sebe, jsem dávno připojený znovu
+        if (mine) this.hereAmI(); else if (fromOpp) this.lose();
         break;
       case 'hi':
         if (c) this.seats[c] = m.id || '?';
@@ -2215,7 +2219,7 @@ class Game {
           if (c && this.me && c === this.me) this.seatClash = true;
           if (this.me && this.synced && !this.replied.has(m.mid || m.id)) { // odpovíme na každý příchod, i po obnovení stránky
             this.replied.add(m.mid || m.id);
-            this.net.send({ k: 'here', id: this.cid, c: this.me, ...this.statePayload() });
+            this.hereAmI();
           }
         }
         break;

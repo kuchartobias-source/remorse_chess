@@ -61,7 +61,8 @@ class Link {
     ws.onclose = () => {
       clearInterval(this.ping);
       if (this.ws !== ws) return;
-      this.ready = false; this.onState();
+      const was = this.ready;
+      this.ready = false; this.onState(false, was);
       this.retry();
     };
     ws.onerror = () => { try { ws.close(); } catch (e) { /* nic */ } };
@@ -128,7 +129,7 @@ export class Channel {
     this.pending = null; // historie sbíraná po přihlášení k odběru
     this.seq = 0;
     const will = id ? () => ({ sub: id + '/gone', body: JSON.stringify({ app: APP, k: 'gone', id, mid: id + '-g' + newRoomId().slice(0, 6) }) }) : null;
-    this.links = BROKERS.map((u) => new Link(u, this.topic, (t) => this.incoming(t), (sub) => this.linkState(sub), will));
+    this.links = BROKERS.map((u) => new Link(u, this.topic, (t) => this.incoming(t), (sub, was) => this.linkState(sub, was), will));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !this.closed) this.catchUp();
     });
@@ -152,7 +153,7 @@ export class Channel {
   }
 
   // Server se (znovu) přihlásil k odběru: chvíli sbíráme uloženou historii, pak ji předáme seřazenou
-  linkState(subscribed) {
+  linkState(subscribed, was) {
     if (this.closed) return;
     if (subscribed) {
       if (!this.pending) {
@@ -162,6 +163,9 @@ export class Channel {
       this.flush();
     } else if (!this.links.some((l) => l.ready)) {
       this.setStatus('reconnecting');
+    } else if (was) {
+      // spadlo jen jedno spojení, jeho server mě ale soupeři ohlásil jako ztraceného: chvíli nato se ozvu druhým
+      setTimeout(() => { if (!this.closed) this.onMessage({ k: '_alive' }, true); }, 1500);
     }
   }
 
