@@ -267,6 +267,14 @@ export const sfx = {
     bell(587.33, { delay, dur: 1.5, gain: 0.1 });
     bell(783.99, { delay: delay + 0.22, dur: 2, gain: 0.09 });
   },
+  // Zásluha: pečetidlo dopadne do vosku a zazní zvonek
+  seal(delay = 0.32) {
+    if (!ok()) return;
+    tone({ f: 150, f2: 60, delay, dur: 0.18, gain: 0.45 });
+    noise({ delay, dur: 0.09, gain: 0.22, type: 'lowpass', f: 700, attack: 0.002 });
+    bell(1174.66, { delay: delay + 0.14, dur: 1.4, gain: 0.06 });
+    bell(1567.98, { delay: delay + 0.28, dur: 1.7, gain: 0.05 });
+  },
   win() { if (ok()) { chord([261.63, 329.63, 392, 523.25], { dur: 2.8, gain: 0.07, attack: 0.08, type: 'square', lp: 2200 }); bell(523.25, { delay: 0.1, dur: 2, gain: 0.08 }); } },
   lose() { if (ok()) { chord([130.81, 261.63, 311.13, 392], { dur: 3.2, gain: 0.07, attack: 0.1, type: 'square', lp: 1300 }); bell(65.4, { delay: 0.2, dur: 4, gain: 0.35 }); } },
   draw() { if (ok()) chord([196, 293.66, 392], { dur: 2.4, gain: 0.06, attack: 0.12, type: 'square', lp: 1500 }); },

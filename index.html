@@ -18,6 +18,8 @@
   <link rel="stylesheet" href="css/layout.css?v=61">
   <link rel="stylesheet" href="css/scroll.css?v=61">
   <link rel="stylesheet" href="css/frames.css?v=61">
+  <link rel="stylesheet" href="css/merits.css?v=61">
+  <link rel="stylesheet" href="css/seek.css?v=61">
   <link rel="modulepreload" href="js/app.js?v=61">
   <link rel="modulepreload" href="js/engine.js?v=61">
   <link rel="modulepreload" href="js/pieces.js?v=61">
@@ -46,6 +48,7 @@
     <nav>
       <button class="btn small ghost icon" id="btn-music" type="button" aria-label="Hudba"></button>
       <button class="btn small ghost icon" id="btn-sound" type="button" aria-label="Zvuk"></button>
+      <button class="btn small ghost" id="btn-merits" type="button" title="Zásluhy (achievementy)" aria-label="Zásluhy"><svg class="mico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.300 14L6 22.500L9.600 20.700L12 23L14.400 20.700L18 22.500L15.700 14Z" fill="currentColor" opacity=".55"/><circle cx="12" cy="9" r="7.600" fill="currentColor"/><circle cx="12" cy="9" r="5.400" fill="none" stroke="#1b1013" stroke-width="1.100"/><path d="M11 5.600H13V8H15.400V10H13V12.600H11V10H8.600V8H11Z" fill="#1b1013"/></svg><span class="mword">Zásluhy</span></button>
       <button class="btn small ghost" id="btn-rules" type="button">Pravidla</button>
       <button class="btn small ghost" id="btn-new" type="button" hidden>Nová hra</button>
     </nav>
@@ -64,7 +67,7 @@
       <div class="card modes" id="lobby-modes">
         <button class="tome mode" id="btn-learn" type="button"><svg class="tome-ico" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="lg-learn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6dc" stop-opacity=".95"/><stop offset="1" stop-color="#e9c877" stop-opacity=".45"/></linearGradient></defs><path d="M19.5 1.5h5L39 36.5H5z" fill="url(#lg-learn)"/><ellipse cx="22" cy="36.5" rx="17" ry="5" fill="#f6e7bf"/><g stroke="#3a2208" stroke-width=".9" stroke-linejoin="round"><path d="M14.5 37.5c0-6.5 2.5-8 3-13.5h9c.5 5.5 3 7 3 13.5z" fill="#7a1712"/><path d="M22 12.5c-4.6 0-6.6 4-6.6 8.3 0 2.100.6 4 1.4 5.2h10.4c.8-1.2 1.4-3.100 1.4-5.2 0-4.3-2-8.3-6.6-8.3z" fill="#8f1c28"/><path d="M22 16.2c-2.4 0-3.6 2-3.6 4.2s1.4 3.700 3.6 3.700 3.6-1.5 3.6-3.700-1.2-4.2-3.6-4.2z" fill="#2a1208"/><path d="M33.2 13.5V37.5" stroke="#3a2208" stroke-width="2.6" fill="none"/><path d="M33.2 13.5V37.5" stroke="#e3bb5c" stroke-width="1.4" fill="none"/><circle cx="33.2" cy="12.5" r="2.2" fill="#e3bb5c"/></g></svg><span class="tome-t">Naučit se hrát</span><span class="tome-s" id="learn-s">kampaň o sedmi dnech</span></button>
         <span class="tome-div" aria-hidden="true"></span>
-        <button class="tome mode" data-go="online" type="button"><svg class="tome-ico" viewBox="0 0 44 44" aria-hidden="true"><g stroke="#5a3a12" stroke-width=".9" stroke-linejoin="round"><rect x="5" y="11" width="34" height="23" rx="1.5" fill="#efdcb2"/><path d="M5 12l17 12 17-12" fill="none"/><path d="M5 34l12-10M39 34L27 24" fill="none" opacity=".6"/></g><circle cx="22" cy="26" r="5.2" fill="#a3201a" stroke="#6e0f0c" stroke-width=".8"/><path d="M22 23v6M19.2 26h5.6" stroke="#f0c9a0" stroke-width="1.1"/><path d="M19 30.5l-2 5 3-1.5 2 2 .5-4.5z" fill="#a3201a"/></svg><span class="tome-t">Online</span><span class="tome-s">s přítelem přes odkaz</span></button>
+        <button class="tome mode" data-go="online" type="button"><svg class="tome-ico" viewBox="0 0 44 44" aria-hidden="true"><g stroke="#5a3a12" stroke-width=".9" stroke-linejoin="round"><rect x="5" y="11" width="34" height="23" rx="1.5" fill="#efdcb2"/><path d="M5 12l17 12 17-12" fill="none"/><path d="M5 34l12-10M39 34L27 24" fill="none" opacity=".6"/></g><circle cx="22" cy="26" r="5.2" fill="#a3201a" stroke="#6e0f0c" stroke-width=".8"/><path d="M22 23v6M19.2 26h5.6" stroke="#f0c9a0" stroke-width="1.1"/><path d="M19 30.5l-2 5 3-1.5 2 2 .5-4.5z" fill="#a3201a"/></svg><span class="tome-t">Online</span><span class="tome-s">s přítelem i s náhodným hráčem</span></button>
         <span class="tome-div" aria-hidden="true"></span>
         <button class="tome mode" data-go="ai" type="button"><svg class="tome-ico" viewBox="0 0 44 44" aria-hidden="true"><ellipse cx="22" cy="8" rx="7.5" ry="2.6" fill="none" stroke="#e3bb5c" stroke-width="1.8"/><g fill="#f3ead8" stroke="#6b5a3e" stroke-width=".8" stroke-linejoin="round"><path d="M20 18C13 10 5 11 2 16c4 0 6 2 6 2-3 0-5 2-5 4 3-1 6 0 6 0-2 1-3 3-3 5 4-2 9-3 14-5z"/><path d="M24 18c7-8 15-7 18-2-4 0-6 2-6 2 3 0 5 2 5 4-3-1-6 0-6 0 2 1 3 3 3 5-4-2-9-3-14-5z"/></g><circle cx="22" cy="16" r="3.6" fill="#f3ead8" stroke="#6b5a3e" stroke-width=".8"/><path d="M18.5 21h7l2 17h-11z" fill="#e8dcc0" stroke="#6b5a3e" stroke-width=".8"/></svg><span class="tome-t">Proti stroji</span><span class="tome-s">neuronová síť</span></button>
         <span class="tome-div" aria-hidden="true"></span>
@@ -75,6 +78,17 @@
         <h2>Pokračovat ve hře</h2>
         <p>Rozehrané partie v tomto prohlížeči.</p>
         <div class="continue-list" id="continue-list"></div>
+      </div>
+      <div class="card" data-mode="online" id="random-card">
+        <h2>Náhodný hráč</h2>
+        <p>Klikni a počkej, až klikne i někdo jiný. Hra vás spojí sama a barvy určí los.</p>
+        <div class="seek" id="seek" hidden>
+          <div class="seek-road" aria-hidden="true"><span class="sk hp w"></span><span class="sk hp b"></span></div>
+          <b id="seek-text"></b>
+          <span class="seek-hint" id="seek-hint" hidden>Zatím nikdo jiný nehledá. Nech stránku otevřenou, nebo pošli odkaz příteli.</span>
+        </div>
+        <p class="seek-note" id="seek-note" role="status" hidden></p>
+        <button class="btn primary" id="btn-random" type="button">Hrát s náhodným hráčem</button>
       </div>
       <div class="card" data-mode="online">
         <h2>Online hra s přítelem</h2>
@@ -185,18 +199,19 @@
 
   <footer class="foot">Schizma · varianta šachu · původní nápad: <a href="https://www.instagram.com/bardelo_bardalini/" target="_blank" rel="noopener">@bardelo_bardalini</a> · grafika, aplikace a hudba vlastní tvorby · nahrávky nástrojů: <a href="music/CREDITS.md">VCSL (CC0)</a></footer>
 
-  <dialog class="book history" id="history" aria-label="Kronika partií">
+  <dialog class="book history" id="history" aria-label="Kronika">
     <div class="bk">
+      <div class="bk-tabs" id="bk-tabs" role="tablist"><button class="bk-tab" data-part="partie" type="button" role="tab" aria-selected="true">Partie</button><button class="bk-tab" data-part="zasluhy" type="button" role="tab" aria-selected="false">Zásluhy</button></div>
       <div class="bk-page bk-right">
         <button class="bk-x" id="history-close" type="button" aria-label="Zavřít">✕</button>
-        <h2 class="bk-mtitle">Kronika partií</h2>
+        <h2 class="bk-mtitle" id="bk-mtitle">Kronika partií</h2>
         <div class="bk-view"><div class="bk-list" id="history-body"></div></div>
         <button class="bk-arrow next" id="bk-next" type="button" aria-label="Další list">❯</button>
         <button class="bk-arrow prev m" id="bk-prev-m" type="button" aria-label="Předchozí list">❮</button>
       </div>
       <div class="bk-cover">
         <div class="bk-front"></div>
-        <div class="bk-back"><div class="bk-page bk-left"><div class="bk-titlepage"><span class="bk-orn" aria-hidden="true"></span><h2>Kronika<br>partií</h2><span class="bk-sub">Liber chronicorum Schismatis</span><span class="bk-orn" aria-hidden="true"></span></div></div></div>
+        <div class="bk-back"><div class="bk-page bk-left"><div class="bk-titlepage"><span class="bk-orn" aria-hidden="true"></span><h2>Kronika<br>partií</h2><span class="bk-sub">Liber chronicorum Schismatis</span><span class="bk-rank" hidden></span><span class="bk-orn" aria-hidden="true"></span></div></div></div>
       </div>
       <div class="bk-page bk-lcont"><div class="bk-view"><div class="bk-list" id="history-body2"></div></div><button class="bk-arrow prev" id="bk-prev" type="button" aria-label="Předchozí list">❮</button></div>
     </div>

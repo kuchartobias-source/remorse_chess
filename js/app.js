@@ -3,6 +3,7 @@ import * as E from './engine.js?v=61';
 import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=61';
 import { FX } from './fx.js?v=61';
 import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=61';
+import { setupSeek } from './seek.js?v=61';
 import { RULES_HTML } from './rules.js?v=61';
 import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=61';
 import { MusicPlayer } from './music.js?v=61';
@@ -50,6 +51,28 @@ function toast(msg, ms = 3200) {
   t.textContent = msg;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.remove(), ms);
+}
+
+// ---------------- Zásluhy (achievementy) ----------------
+// Moduly se stahují až po spuštění stránky; když se nestáhnou, hra běží dál bez nich.
+const MERITS_KEY = KEY + 'zasluhy';
+let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
+const loadMerits = () => {
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=61'), import('./merits-ui.js?v=61')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  return meritMods;
+};
+let openBook = () => {}; // openBook('partie' | 'zasluhy'), nastaví setupHistory
+const MERIT_SHOW = { onShow: () => sfx.seal(), onOpen: () => openBook('zasluhy') };
+const awardMerit = (id, after = 0) => loadMerits().then((x) => { if (x) x.U.announce(x.M.award(store, MERITS_KEY, id), { after, ...MERIT_SHOW }); });
+const campaignDone = () => { const k = store.get(KEY + 'kampan') || {}; return { done: (k.done || []).length, all: k.all || CAMPAIGN }; };
+
+// Na úvodu: poprvé se dopočítají partie, které už v Kronice jsou; dokončená výuka se kontroluje pokaždé
+async function pastMerits() {
+  const x = await loadMerits(), c = campaignDone(), whole = c.done >= c.all;
+  if (!x) return;
+  const level = (desc) => +Object.keys(LEVELS).find((l) => desc.includes(`(${LEVELS[l].name})`)) || 0;
+  const n = await x.M.past(store, MERITS_KEY, store.get(KEY + 'archive') || [], level, whole ? ['sedmy'] : []);
+  if (n) x.U.summary(n, { after: 900, ...MERIT_SHOW }); else if (whole) awardMerit('sedmy', 900);
 }
 
 // ---------------- Svitky (Kodex a Kronika) ----------------
@@ -210,17 +233,20 @@ function showLobby() {
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', tw); // písmo dorazí až po vykreslení
   $('btn-play').onclick = () => step('mode');
   lobby.querySelectorAll('#lobby-modes [data-go]').forEach((b) => { b.onclick = () => { if (b.dataset.go === 'ai') warmNet(); step(b.dataset.go); }; });
-  $('lobby-back').onclick = () => step(lobby.dataset.step === 'mode' ? 'home' : 'mode');
+  const seek = setupSeek({ $, store, KEY, sfx, unlock });
+  $('lobby-back').onclick = () => { seek.stop(); step(lobby.dataset.step === 'mode' ? 'home' : 'mode'); };
   $('btn-ai').onclick = () => {
     const c = aiColor === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : aiColor;
     store.del(KEY + 'ai');
     location.hash = `stroj=${c}&uroven=${aiLevel}`;
   };
-  setupHistory();
   setupContinue();
   setupLearn();
   const kamp = store.get(KEY + 'kampan') || {};
-  import('./candles.js?v=61').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  import('./candles.js?v=61').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN), secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  setTimeout(pastMerits, 600);
+  // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
+  if (params.has('nahodny')) { history.replaceState(null, '', location.pathname + location.search); step('online'); seek.start(); }
 }
 
 // Rozehrané partie, ve kterých lze pokračovat (z historie v tomto prohlížeči)
@@ -278,32 +304,56 @@ function historyResult(x) {
   return why ? `${who} · ${why}` : who;
 }
 
+const PARTS = {
+  partie: { title: 'Kronika<br>partií', head: 'Kronika partií', sub: 'Liber chronicorum Schismatis' },
+  zasluhy: { title: 'Zásluhy', head: 'Zásluhy', sub: 'Thesaurus meritorum' },
+};
 function setupHistory() {
-  const dlg = $('history');
-  const render = () => {
-    const list = store.get(KEY + 'archive') || [];
-    $('history-count').textContent = list.length ? `Uložených partií: ${list.length}` : 'Zatím žádné odehrané partie.';
-    $('history-body').innerHTML = list.length ? list.map((x) => {
+  const dlg = $('history'), list = $('history-body'), list2 = $('history-body2');
+  let part = 'partie', spread = 0, cols = 1, turning = false;
+  // titulní strana oddílu p v prvku el (levá strana knihy nebo rub otáčeného listu)
+  const titlePage = (el, p) => {
+    el.querySelector('h2').innerHTML = PARTS[p].title;
+    el.querySelector('.bk-sub').textContent = PARTS[p].sub;
+    const rank = el.querySelector('.bk-rank'), d = p === 'zasluhy' && merits ? merits.M.read(store, MERITS_KEY) : null;
+    rank.hidden = !d;
+    if (d) rank.innerHTML = `Hodnost: <b>${merits.U.career(d)}</b><br>${merits.U.countOf(d)} zásluh`;
+  };
+  const tabs = (p) => $('bk-tabs').querySelectorAll('[data-part]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.part === p)));
+  const content = (p) => {
+    if (p === 'zasluhy') return merits ? merits.U.listHTML(merits.M.read(store, MERITS_KEY), campaignDone()) : '<p class="note">Listuji…</p>';
+    const games = store.get(KEY + 'archive') || [];
+    if (!games.length) return '<p class="note">Odehrané partie se ukládají jen v tomto prohlížeči.</p>';
+    return games.map((x) => {
       const side = x.me ? ` · ${x.me === 'w' ? 'bílé' : 'černé'}` : '';
       const res = historyResult(x);
       const cls = x.res && x.me ? (x.res.winner === x.me ? 'win' : x.res.winner ? 'loss' : '') : '';
       return `<div class="hrow"><div class="hinfo"><b>${escapeHTML(x.desc)}</b>${side}<br><small>${fmtDate(x.t)} · ${x.a.length} půltahů · <span class="hres ${cls}">${res}</span></small></div>`
         + `<div class="row"><button class="btn small primary" data-play="${escapeHTML(x.id)}">Přehrát</button><button class="btn small ghost" data-del="${escapeHTML(x.id)}" title="Smazat záznam">✕</button></div></div>`;
-    }).join('') : '<p class="note">Odehrané partie se ukládají jen v tomto prohlížeči.</p>';
-    $('history-body2').innerHTML = $('history-body').innerHTML;
-    dlg.querySelectorAll('.bk-list [data-play]').forEach((b) => { b.onclick = () => { location.hash = 'zaznam=' + b.dataset.play; }; });
-    dlg.querySelectorAll('.bk-list [data-del]').forEach((b) => {
-      b.onclick = () => {
-        store.set(KEY + 'archive', (store.get(KEY + 'archive') || []).filter((x) => x.id !== b.dataset.del));
-        render();
-      };
-    });
+    }).join('');
   };
+  const render = () => {
+    const n = (store.get(KEY + 'archive') || []).length;
+    $('history-count').textContent = n ? `Uložených partií: ${n}` : 'Zatím žádné odehrané partie.';
+    list.innerHTML = list2.innerHTML = content(part);
+    titlePage(dlg.querySelector('.bk-left'), part);
+    tabs(part);
+    $('bk-mtitle').textContent = PARTS[part].head + (part === 'zasluhy' && merits ? ` · ${merits.U.countOf(merits.M.read(store, MERITS_KEY))}` : '');
+    if (part === 'zasluhy' && !merits) {
+      loadMerits().then((x) => {
+        if (part !== 'zasluhy' || turning) return;
+        if (x) render(); else list.innerHTML = list2.innerHTML = '<p class="note">Zásluhy se nepodařilo načíst. Zkontroluj připojení a otevři je znovu.</p>';
+      });
+    }
+  };
+  dlg.addEventListener('click', (e) => {
+    const play = e.target.closest('[data-play]'), del = e.target.closest('[data-del]');
+    if (play) location.hash = 'zaznam=' + play.dataset.play;
+    if (del) { store.set(KEY + 'archive', (store.get(KEY + 'archive') || []).filter((x) => x.id !== del.dataset.del)); render(); }
+  });
   render();
   // listování jako v knize: seznam je ve sloupcích (CSS columns), každý sloupec = jedna strana.
   // Dvoustrana s: vlevo strana 2s-1 (u s = 0 titulní list), vpravo strana 2s; list se otáčí kolem hřbetu.
-  const list = $('history-body'), list2 = $('history-body2');
-  let spread = 0, cols = 1, turning = false;
   const single = () => matchMedia('(max-width: 720px)').matches;
   const colW = () => parseFloat(getComputedStyle(list).width) + 40;
   const at = (el, c) => { el.style.transform = `translateX(${-Math.max(0, c) * colW()}px)`; el.style.visibility = c >= 0 && c < cols ? '' : 'hidden'; };
@@ -351,9 +401,38 @@ function setupHistory() {
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { turn(1); e.preventDefault(); e.stopPropagation(); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { turn(-1); e.preventDefault(); e.stopPropagation(); }
   });
-  new MutationObserver(() => setTimeout(show, 0)).observe(list, { childList: true });
+  new MutationObserver(() => setTimeout(() => { if (!turning) show(); }, 0)).observe(list, { childList: true });
   addEventListener('resize', () => { if (dlg.open) show(); });
-  $('btn-history').onclick = () => { spread = 0; render(); openScroll(dlg); setTimeout(show, 0); };
+  // Jiný oddíl: ze zásluh se listuje zpátky, do zásluh dopředu; titulní strana oddílu je na rubu otáčeného listu
+  const turnTo = (p) => {
+    if (p === part || turning) return;
+    const fwd = p === 'zasluhy', R = dlg.querySelector('.bk-right'), L = dlg.querySelector('.bk-lcont'), T = dlg.querySelector('.bk-left');
+    if (single() || calmMotion()) { part = p; spread = 0; render(); show(); return; }
+    const leaf = document.createElement('div');
+    leaf.className = 'bk-leaf ' + (fwd ? 'fwd' : 'back');
+    const title = (q) => { const f = face(T, 0, 'lf-back'); f.classList.add('lf-title'); titlePage(f, q); return f; };
+    const first = (q) => { const f = face(R, 0, 'lf-front'), l = f.querySelector('.bk-list'); l.innerHTML = content(q); l.style.visibility = ''; return f; };
+    if (fwd) leaf.append(face(R, 2 * spread, 'lf-front'), title(p));
+    else leaf.append(first(p), spread ? face(L, 2 * spread - 1, 'lf-back') : title(part));
+    turning = true;
+    dlg.querySelector('.bk').append(leaf);
+    tabs(p);
+    $('bk-next').hidden = $('bk-prev').hidden = true;
+    // pod listem je hned vidět strana, kterou otočení odkryje
+    if (fwd) { list.innerHTML = content(p); at(list, 0); } else { titlePage(T, p); dlg.classList.remove('has-left'); }
+    const done = () => { if (!leaf.isConnected) return; part = p; spread = 0; render(); show(); leaf.remove(); turning = false; };
+    leaf.addEventListener('animationend', done, { once: true });
+    setTimeout(done, 1200);
+  };
+  $('bk-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-part]'); if (b) turnTo(b.dataset.part); });
+  openBook = (p) => {
+    if (dlg.open) { turnTo(p); return; }
+    part = p; spread = 0;
+    dlg.classList.toggle('solo', $('lobby').hidden); // ve hře jen Zásluhy: přehrát jinou partii by znamenalo odejít z rozehrané
+    render(); openScroll(dlg); setTimeout(show, 0);
+  };
+  $('btn-history').onclick = () => openBook('partie');
+  $('btn-merits').onclick = () => openBook('zasluhy');
   setupScroll(dlg, $('history-close'));
 }
 
@@ -902,7 +981,7 @@ class Game {
     this.clearSel();
     this.refresh(r.events);
     this.persist();
-    if (this.mode === 'online') this.sendState();
+    if (this.mode === 'online') { this.sendState(); if (this.random) this.waitMove(); }
     if (this.ai) this.aiTurn(r.events);
     if (this.mode === 'local' && this.autoFlip && !this.result()) {
       const ply = this.state.ply;
@@ -917,6 +996,23 @@ class Game {
     else if (this.mode === 'local') store.set(KEY + 'local', { a: this.actions, ext: this.ext, flip: this.autoFlip, id: this.gameId });
     else store.set(KEY + 'game-' + this.room, { a: this.actions, ext: this.ext });
     this.archive();
+    this.judge();
+  }
+
+  // Zásluhy: po každé změně se partie vyhodnotí znovu od prvního tahu (jen online a proti stroji, kde má hráč svou barvu)
+  judge() {
+    if (!this.me || this.replay || (this.mode !== 'online' && !this.ai)) return;
+    const res = this.result(), sign = `${this.me} ${this.actions.join(' ')} ${res ? res.reason : ''}`;
+    if (sign === this.judged) return; // totéž už se vyhodnotilo
+    this.judged = sign;
+    const hist = this.hist.slice(), info = { level: this.ai ? this.ai.level : 0, random: !!this.random };
+    loadMerits().then((x) => {
+      if (!x) { this.judged = ''; return; }
+      const fresh = x.M.record(store, MERITS_KEY, `${this.gameId}-${this.me}`, x.M.judge(hist, this.me, res, info));
+      if (!fresh.length) return;
+      this.fresh = [...(this.fresh || []), ...fresh];
+      x.U.announce(fresh, { after: Math.max(900, this.view.busyMs() + 300), ...MERIT_SHOW });
+    });
   }
 
   // Uloží partii do historie v tomto prohlížeči (nejvýš 60 posledních partií)
@@ -926,7 +1022,7 @@ class Game {
     const i = list.findIndex((x) => x.id === this.gameId);
     const old = i >= 0 ? list[i] : null;
     const kind = this.ai ? 'ai' : this.mode;
-    const desc = this.ai ? `Proti stroji (${LEVELS[this.ai.level].name})` : this.mode === 'online' ? 'Online' : 'Na jednom zařízení';
+    const desc = this.ai ? `Proti stroji (${LEVELS[this.ai.level].name})` : this.random ? 'S náhodným hráčem' : this.mode === 'online' ? 'Online' : 'Na jednom zařízení';
     const entry = {
       id: this.gameId, kind, desc, me: this.me || null, t: old ? old.t : Date.now(), u: Date.now(),
       a: this.actions.slice(), ext: this.ext || null, res: this.result() ? { ...this.result() } : null,
@@ -1321,7 +1417,16 @@ class Game {
     if (!this.synced) return 'načítám…';
     if (!this.seats || !this.seats[c]) return this.me ? 'čeká se na soupeře…' : 'volné místo';
     if (this.opp && this.opp.seen) return 've hře';
-    return 'připojen';
+    return this.missing() > 12000 ? 'není ve hře' : 'připojen';
+  }
+
+  // Jak dlouho (ms) o soupeři nevím. Na „hi“ odpoví „here“; když odejde, řekne to za něj server zprávou „gone“.
+  waitMove() { this.waits = Date.now(); clearTimeout(this.waitTimer); this.waitTimer = setTimeout(() => this.refreshPanels(), 90100); } // od kdy čekám na soupeřův tah
+  missing() { return this.me && !this.opp.seen && this.opp.lost ? Date.now() - this.opp.lost : 0; }
+  lose() {
+    this.opp = { seen: false, lost: Date.now() };
+    (this.oppTimers || []).forEach(clearTimeout);
+    this.oppTimers = [12100, 15100, 25100].map((ms) => setTimeout(() => this.refreshPanels(), ms));
   }
 
   renderPlayers() {
@@ -1471,6 +1576,12 @@ class Game {
       if (this.rematch && this.me) {
         b.push(`<div class="banner">Soupeř tě vyzývá k <b>odvetě</b> – budeš hrát za ${SIDE[this.rematch.c]}.<div class="row"><button class="btn small primary" data-act="rematch-yes">Přijmout odvetu</button></div></div>`);
       }
+      if (this.random && this.me && this.synced && !this.result()) {
+        const here = this.seats[other(this.me)], gap = this.missing();
+        const idle = here && this.actions.length < 2 && this.state.turn !== this.me && Date.now() - this.waits > 90000;
+        const msg = !here && gap > 15000 ? 'Soupeř nedorazil.' : here && gap > 25000 ? 'Soupeř odešel. Můžeš na něj počkat, nebo hledat dalšího.' : idle ? 'Soupeř zatím netáhl.' : '';
+        if (msg) b.push(`<div class="banner">${msg}<div class="row"><button class="btn small primary" data-act="next">Hledat dalšího soupeře</button></div></div>`);
+      }
       if (this.oldVersion) b.push('<div class="banner warn">Do místnosti přišla zpráva ze starší verze hry (jiná pravidla). Obnovte prosím oba stránku (Ctrl+F5); starou rozehranou partii nelze dohrát – založte novou.</div>');
       if (this.seatClash) b.push('<div class="banner warn">Za tvou barvu je přihlášeno ještě jiné okno nebo zařízení. Hraj prosím jen z jednoho.</div>');
       if (this.synced && !this.me && !this.overlayEl) {
@@ -1486,10 +1597,8 @@ class Game {
   onBanner(act) {
     if (act === 'accept' && this.offer) this.net.send({ k: 'accept', id: this.cid, c: this.me, n: this.offer.n });
     if (act === 'decline' && this.offer) { this.net.send({ k: 'decline', id: this.cid, c: this.me, n: this.offer.n }); this.offer = null; this.refreshPanels(); }
-    if (act === 'rematch-yes' && this.rematch) {
-      store.set(KEY + 'seat-' + this.rematch.room, this.rematch.c);
-      location.hash = 'hra=' + this.rematch.room;
-    }
+    if (act === 'rematch-yes' && this.rematch) this.rematchNow();
+    if (act === 'next') location.hash = 'nahodny=1';
     if (act === 'seat-w' || act === 'seat-b') {
       const c = act.slice(5);
       const taken = this.seats && this.seats[c];
@@ -1515,8 +1624,9 @@ class Game {
     $('net-dot').className = 'dot ' + txt[0];
     $('net-text').textContent = txt[1] + (this.unsent ? ` (neodesláno: ${this.unsent})` : '');
     const inv = $('invite');
-    const showInvite = this.synced && this.me && this.seats && !this.seats[other(this.me)];
-    inv.hidden = !showInvite;
+    const alone = this.synced && this.me && this.seats && !this.seats[other(this.me)];
+    inv.hidden = !alone || this.random;
+    if (alone && this.random && s === 'online') { $('net-dot').className = 'dot warn'; $('net-text').textContent = 'Čekám, až soupeř dorazí…'; }
   }
 
   // ---------- výzvy a překryvy ----------
@@ -1621,10 +1731,21 @@ class Game {
     const canRematch = this.mode === 'local' || !!this.me;
     this.openOverlay(`<div class="box"><h2>${title}</h2><p>${this.resultText(r)}</p>${me}<div class="row">`
       + (canRematch ? `<button class="btn primary" data-re>${this.rematch ? 'Přijmout odvetu' : 'Odveta'}</button>` : '')
+      + (this.random && this.me ? '<button class="btn" data-next>Další soupeř</button>' : '')
       + '<button class="btn" data-x>Prohlédnout desku</button></div></div>', (ov) => {
-      const re = ov.querySelector('[data-re]');
+      const re = ov.querySelector('[data-re]'), nx = ov.querySelector('[data-next]');
       if (re) re.onclick = () => this.rematchNow();
+      if (nx) nx.onclick = () => { location.hash = 'nahodny=1'; };
       ov.querySelector('[data-x]').onclick = () => this.closeOverlay();
+      if (this.fresh) {
+        loadMerits().then((x) => {
+          if (!x) return;
+          const div = document.createElement('div');
+          div.className = 'final-merits';
+          div.innerHTML = '<b>Nové zásluhy</b>' + x.U.names(this.fresh);
+          ov.querySelector('.row').before(div);
+        });
+      }
     }, 'final');
   }
 
@@ -1642,12 +1763,14 @@ class Game {
     // Soupeř už odvetu navrhl → připojíme se k jeho místnosti, nezakládáme novou
     if (this.rematch) {
       store.set(KEY + 'seat-' + this.rematch.room, this.rematch.c);
+      if (this.random) store.set(KEY + 'rnd-' + this.rematch.room, true);
       location.hash = 'hra=' + this.rematch.room;
       return;
     }
     const room = newRoomId();
     const c = other(this.me);
     store.set(KEY + 'seat-' + room, c);
+    if (this.random) store.set(KEY + 'rnd-' + room, true);
     this.closeOverlay();
     toast('Zakládám odvetu…');
     await Promise.race([this.net.send({ k: 'rematch', id: this.cid, c, room }), new Promise((r) => setTimeout(r, 8000))]);
@@ -1938,7 +2061,8 @@ class Game {
     this.cid = clientId();
     this.server = { actions: [], state: E.initialState() };
     this.seats = { w: null, b: null };
-    this.opp = { seen: false };
+    this.opp = { seen: false, lost: 0 };
+    this.random = params.has('nahodny') || !!store.get(KEY + 'rnd-' + this.room); // soupeř z hledání náhodného hráče
     this.offer = null;
     this.rematch = null;
     this.replied = new Set();
@@ -1957,12 +2081,18 @@ class Game {
     const seat = store.get(KEY + 'seat-' + this.room);
     if (urlSeat === 'w' || urlSeat === 'b') { this.me = urlSeat; store.set(KEY + 'seat-' + this.room, urlSeat); }
     else if (seat === 'w' || seat === 'b') this.me = seat;
+    if (params.has('nahodny')) {
+      store.set(KEY + 'rnd-' + this.room, true);
+      // adresa zůstane bez barvy: komu ji hráč pošle, ten se jen dívá (bez úložiště by se ale barva po obnovení ztratila)
+      if (store.get(KEY + 'seat-' + this.room) === this.me) history.replaceState(null, '', '#hra=' + this.room);
+    }
     this.view.setOrient(this.me === 'b' ? 'b' : 'w');
     this.refresh();
 
     this.net = new Channel(this.room, {
       onMessage: (m, h) => this.onMsg(m, h),
-      onStatus: (s, u) => { this.netStatus = s; this.unsent = u; this.renderNet(); },
+      onStatus: (s, u) => { if (s === 'reconnecting' || s === 'offline') this.dropped = true; this.netStatus = s; this.unsent = u; this.renderNet(); },
+      id: this.cid,
     });
     this.net.connect();
   }
@@ -2032,6 +2162,7 @@ class Game {
   }
 
   announce() {
+    this.lose();
     this.net.send({ k: 'hi', id: this.cid, c: this.me, ...this.statePayload() });
   }
 
@@ -2070,7 +2201,13 @@ class Game {
     const mine = m.id === this.cid;
     const c = m.c === 'w' || m.c === 'b' ? m.c : null;
     if (typeof m.a === 'string') this.mergeServer(Number.isInteger(m.o) ? m.o : 0, m.a);
+    const fromOpp = !mine && !fromHistory && !!this.me && !!m.id && m.id === this.seats[other(this.me)];
+    if (fromOpp && m.k !== 'gone') this.opp.seen = true;
     switch (m.k) {
+      case 'gone':
+        if (mine && this.me && this.synced) this.net.send({ k: 'here', id: this.cid, c: this.me, ...this.statePayload() }); // spadlo jen jedno ze dvou spojení
+        else if (fromOpp) this.lose();
+        break;
       case 'hi':
         if (c) this.seats[c] = m.id || '?';
         if (!mine && !fromHistory) {
@@ -2131,11 +2268,15 @@ class Game {
     this.synced = true;
     this.reconcile(false);
     if (first) {
+      if (this.random) this.waitMove();
       if (this.me) this.announce();
       else this.askSeat();
+    } else if (this.me && this.dropped) {
+      this.announce(); // po výpadku se ohlásit znovu a zjistit, jestli je tu soupeř
     } else if (this.me && this.actions.length > this.server.actions.length) {
       this.sendState();
     }
+    this.dropped = false;
   }
 
   askSeat() {
@@ -2220,6 +2361,7 @@ function main() {
   setupSound();
   addEventListener('hashchange', () => location.reload());
   $('home-link').onclick = (e) => { e.preventDefault(); location.hash = ''; if (!location.hash) location.reload(); };
+  if (!params.has('kampan')) { setupHistory(); setTimeout(loadMerits, 2500); } // moduly zásluh budou připravené dřív, než je hra potřebuje
   const room = params.get('hra');
   if (room && ROOM_RE.test(room)) {
     $('game').hidden = false;

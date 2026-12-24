@@ -38,8 +38,9 @@ const packet = (head, body) => {
 };
 
 class Link {
-  constructor(url, topic, onPublish, onState) {
+  constructor(url, topic, onPublish, onState, will = null) {
     this.url = url; this.topic = topic; this.onPublish = onPublish; this.onState = onState;
+    this.will = will; // poslední vůle { sub, body }: rozešle ji server, když spojení spadne nebo hráč zavře stránku
     this.ws = null; this.ready = false; this.buf = new Uint8Array(0); this.ping = null; this.closed = false;
   }
 
@@ -52,8 +53,9 @@ class Link {
     ws.binaryType = 'arraybuffer';
     this.ws = ws;
     ws.onopen = () => {
-      const id = 'sz' + newRoomId().slice(0, 10);
-      ws.send(packet(0x10, [...str('MQTT'), 4, 0x02, 0, 30, ...str(id)]));
+      const id = 'sz' + newRoomId().slice(0, 10), w = this.will && this.will();
+      // 90 s bez zprávy server snese: stránce na pozadí prohlížeč pouští časovače (a tedy ohlášení níž) jen jednou za minutu
+      ws.send(packet(0x10, [...str('MQTT'), 4, w ? 0x06 : 0x02, 0, 90, ...str(id), ...(w ? [...str(this.topic + w.sub), ...str(w.body)] : [])]));
     };
     ws.onmessage = (e) => this.feed(new Uint8Array(e.data));
     ws.onclose = () => {
@@ -114,7 +116,7 @@ class Link {
 }
 
 export class Channel {
-  constructor(room, { onMessage, onStatus }) {
+  constructor(room, { onMessage, onStatus, id = null }) {
     this.topic = 'schizma-sachy/' + room + '/';
     this.onMessage = onMessage;
     this.onStatus = onStatus || (() => {});
@@ -125,11 +127,14 @@ export class Channel {
     this.unsent = 0;
     this.pending = null; // historie sbíraná po přihlášení k odběru
     this.seq = 0;
-    this.links = BROKERS.map((u) => new Link(u, this.topic, (t) => this.incoming(t), (sub) => this.linkState(sub)));
+    const will = id ? () => ({ sub: id + '/gone', body: JSON.stringify({ app: APP, k: 'gone', id, mid: id + '-g' + newRoomId().slice(0, 6) }) }) : null;
+    this.links = BROKERS.map((u) => new Link(u, this.topic, (t) => this.incoming(t), (sub) => this.linkState(sub), will));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !this.closed) this.catchUp();
     });
     window.addEventListener('online', () => this.catchUp());
+    // odchod ze stránky: spojení se zavře hned, aby server poslední vůli rozeslal bez čekání (při návratu se otevře znovu)
+    window.addEventListener('pagehide', () => { for (const l of this.links) if (l.ws) l.ws.close(); });
   }
 
   setStatus(s) { this.status = s; this.onStatus(s, this.unsent); }
@@ -221,5 +226,144 @@ export class Channel {
   close() {
     this.closed = true;
     for (const l of this.links) l.close();
+  }
+}
+
+// ---------- náhodný soupeř ----------
+// Kdo hledá, hlásí se ve společném kanálu; tyhle zprávy server neukládá, takže po nikom nezůstane stopa.
+// Z dvojice nabízí vždy ten s nižším číslem: nabídka (místnost a barva) → přijetí → potvrzení. Do hry se odchází až
+// po potvrzení a každé čekání má svůj čas, po kterém se hledá dál. Stáří ohlášení se měří podle vlastních hodin.
+const POOL = 'schizma-sachy/nahodny-' + APP + (/^(localhost|127\.|\[::1\])/.test(location.hostname) ? '-zkouska' : '') + '/';
+// beat = jak často se hlásím, again = po jaké době opakovat přijetí, na které nepřišlo potvrzení, wait = nejdelší čekání na odpověď,
+// fresh = jak starému ohlášení ještě věřit, snub = jak dlouho vynechat toho, kdo neodpověděl
+const TIMES = { beat: 2500, again: 600, wait: 4000, fresh: 9000, snub: 6000 };
+
+export class Matchmaker {
+  // onMatch({ room, color }) se zavolá jednou; onStatus('connecting' | 'online' | 'offline')
+  constructor({ onMatch, onStatus = () => {}, links = null, times = TIMES }) {
+    this.id = newRoomId(); this.T = times;
+    this.onMatch = onMatch; this.onStatus = onStatus;
+    this.state = 'seek'; // seek → offer (nabízím) nebo answer (přijal jsem nabídku) → done
+    this.peers = new Map(); this.snub = new Map(); this.seen = new Set();
+    this.peer = this.room = this.color = null; this.until = 0; this.seq = 0; this.said = 0; this.closed = false;
+    this.links = links ? links(this) : BROKERS.map((u) => new Link(u, POOL, (t) => this.incoming(t), () => this.linkState()));
+    this.wake = () => { if (document.visibilityState === 'visible') this.reopen(); };
+    this.leave = () => { if (this.state !== 'done') this.say('bye'); }; // zavřená stránka nemá zdržovat ostatní
+  }
+
+  start() {
+    this.onStatus('connecting');
+    this.reopen();
+    this.timer = setInterval(() => this.beat(), this.T.beat);
+    this.late = setTimeout(() => { if (!this.closed && !this.links.some((l) => l.ready)) this.onStatus('offline'); }, 10000);
+    document.addEventListener('visibilitychange', this.wake);
+    window.addEventListener('online', this.wake);
+    window.addEventListener('pagehide', this.leave);
+  }
+
+  stop() {
+    if (this.closed) return;
+    this.leave();
+    this.closed = true;
+    clearInterval(this.timer); clearTimeout(this.late); clearTimeout(this.waiting); clearInterval(this.again);
+    document.removeEventListener('visibilitychange', this.wake);
+    window.removeEventListener('online', this.wake);
+    window.removeEventListener('pagehide', this.leave);
+    for (const l of this.links) l.close();
+  }
+
+  reopen() { if (!this.closed) for (const l of this.links) l.open(); }
+
+  linkState() {
+    if (this.closed) return;
+    const on = this.links.some((l) => l.ready);
+    this.onStatus(on ? 'online' : 'connecting');
+    if (on) this.beat();
+  }
+
+  say(k, to = null, more = {}) {
+    if (k === 'seek') this.said = Date.now();
+    const body = JSON.stringify({ app: APP, k, id: this.id, ...(to ? { to } : {}), ...more, mid: this.id + '-' + (this.seq++).toString(36) });
+    for (const l of this.links) l.publish(k, body, false);
+  }
+
+  beat() {
+    if (this.closed || this.state === 'done') return;
+    this.expire();
+    const now = Date.now();
+    for (const m of [this.peers, this.snub]) for (const [id, t] of m) if (now - t > 30000) m.delete(id);
+    if (this.state !== 'seek') return;
+    this.say('seek');
+    this.offer();
+  }
+
+  // čekání, kterému vypršel čas (kontroluje se i při každé zprávě: časovače stránky na pozadí se opožďují)
+  expire() {
+    if (this.until && Date.now() >= this.until) { this.snub.set(this.peer, Date.now()); this.free(); }
+  }
+
+  engage(state, peer, room, color) {
+    Object.assign(this, { state, peer, room, color, until: Date.now() + this.T.wait });
+    clearTimeout(this.waiting);
+    this.waiting = setTimeout(() => { if (!this.closed) { this.expire(); this.offer(); } }, this.T.wait + 30);
+  }
+
+  free() {
+    clearTimeout(this.waiting); clearInterval(this.again);
+    Object.assign(this, { state: 'seek', peer: null, room: null, color: null, until: 0 });
+  }
+
+  offer() {
+    if (this.closed || this.state !== 'seek') return;
+    const now = Date.now(), who = [...this.peers].filter(([id, t]) => id > this.id && now - t < this.T.fresh && now - (this.snub.get(id) || 0) > this.T.snub).map(([id]) => id);
+    if (!who.length) return;
+    const to = who[Math.floor(Math.random() * who.length)], c = Math.random() < 0.5 ? 'w' : 'b';
+    this.engage('offer', to, newRoomId(), c);
+    this.say('offer', to, { room: this.room, c: c === 'w' ? 'b' : 'w' });
+  }
+
+  done() {
+    clearTimeout(this.waiting); clearInterval(this.again); clearInterval(this.timer);
+    this.state = 'done'; this.until = 0;
+    this.onMatch({ room: this.room, color: this.color });
+  }
+
+  incoming(text) {
+    if (this.closed) return;
+    let m;
+    try { m = JSON.parse(text); } catch (e) { return; }
+    if (!m || typeof m !== 'object' || m.app !== APP || !ROOM_RE.test(m.id) || m.id === this.id || typeof m.mid !== 'string' || this.seen.has(m.mid)) return;
+    if (this.seen.size > 5000) this.seen.clear(); // hledat se dá i hodiny
+    this.seen.add(m.mid);
+    this.expire();
+    const { k, id } = m, busy = () => this.say('busy', id, { room: m.room });
+    if (k === 'bye') {
+      this.peers.delete(id);
+      if (this.peer === id && this.state !== 'done') { this.free(); this.offer(); }
+      return;
+    }
+    if (k === 'seek') {
+      this.peers.set(id, Date.now());
+      if (this.state !== 'seek') return;
+      if (id > this.id) this.offer(); else if (Date.now() - this.said > this.T.beat * 0.3) this.say('seek'); // ať o mně nabízející ví hned
+      return;
+    }
+    if (m.to !== this.id || !ROOM_RE.test(m.room)) return;
+    const same = this.peer === id && this.room === m.room;
+    if (k === 'offer') {
+      if (this.state !== 'seek' || (m.c !== 'w' && m.c !== 'b')) { busy(); return; }
+      this.engage('answer', id, m.room, m.c);
+      this.say('accept', id, { room: m.room });
+      clearInterval(this.again);
+      this.again = setInterval(() => this.say('accept', id, { room: m.room }), this.T.again);
+    } else if (k === 'accept') {
+      if (!same || (this.state !== 'offer' && this.state !== 'done')) { busy(); return; }
+      this.say('confirm', id, { room: m.room });
+      if (this.state === 'offer') this.done();
+    } else if (k === 'confirm') {
+      if (same && this.state === 'answer') this.done();
+    } else if (k === 'busy') {
+      if (same && (this.state === 'offer' || this.state === 'answer')) { this.snub.set(id, Date.now()); this.free(); this.offer(); }
+    }
   }
 }

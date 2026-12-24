@@ -428,7 +428,7 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
   .brand b { font-size: 16px; }
   .top nav .btn { padding: 6px 10px; font-size: 12px; }
 }
-@media (max-width: 350px) { .top:has(#btn-new:not([hidden])) .brand b { display: none; } } /* nejužší telefony: místo názvu jen znak */
+@media (max-width: 480px) { .top:has(#btn-new:not([hidden])) .brand b { display: none; } } /* telefony ve hře: místo názvu jen znak, lišta má pět tlačítek */
 @media (max-width: 420px) {
   :root { --bs: calc(100vw - 32px - 12px); }
   .brand svg { width: 24px; height: 24px; }
@@ -438,6 +438,7 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
   .frame { padding: 6px; }
   body { font-size: 17px; }
 }
+@media (max-width: 350px) { .top nav { gap: 2px; } .top nav .btn { padding-inline: 5px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .piece { transition-duration: .08s; }

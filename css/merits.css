@@ -1,0 +1,100 @@
+/* Schizma – Zásluhy: pečeti, oddíl v knize Kronika a oznámení nové zásluhy. Vše CSS a vlastní SVG. */
+
+/* ---------- pečeť ---------- */
+.seal { --g: #f3cf98; --d: #7d1013; display: block; width: 56px; height: 56px; overflow: visible; flex: none; }
+.seal .sw { fill: #b11d21; stroke: #5b090b; stroke-width: 1; }
+.seal .sr { fill: #98161a; stroke: #6a0c0f; stroke-width: 1.4; }
+.seal .sh { fill: none; stroke: #f0a99a; stroke-width: 1.7; stroke-linecap: round; opacity: .7; }
+.seal.gold { --g: #5d3506; --d: #eec76a; }
+.seal.gold .sw { fill: #d9a840; stroke: #6d4710; }
+.seal.gold .sr { fill: #e8bd5c; stroke: #a87a26; }
+.seal.gold .sh { stroke: #fff1c2; opacity: .9; }
+.seal.dark { --g: #e9d3a4; --d: #1a1016; }
+.seal.dark .sw { fill: #382431; stroke: #120a10; }
+.seal.dark .sr { fill: #291a24; stroke: #150c12; }
+.seal.dark .sh { stroke: #a98ba0; }
+.seal.none { --g: #a58858; --d: #ead7ac; }
+.seal.none .sw { fill: none; stroke: none; }
+.seal.none .sr { fill: rgba(120, 80, 30, .07); stroke: #a58858; stroke-width: 1.2; stroke-dasharray: 3 2.6; }
+.seal.none .sg { opacity: .55; }
+.seal .g, .seal .pb, .seal .pt { fill: var(--g); }
+.seal .d, .seal .pd { fill: var(--d); }
+.seal .pb { stroke: var(--d); stroke-width: 2.6; stroke-linejoin: round; }
+.seal .pt { stroke: var(--d); stroke-width: 2.6; stroke-linejoin: round; }
+.seal .ps { fill: none; stroke: var(--d); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.seal .pl { fill: none; stroke: var(--d); stroke-width: 2.6; stroke-linecap: round; }
+.seal .s { fill: none; stroke: var(--g); stroke-width: 2; stroke-linecap: round; }
+.seal .e { fill: none; stroke: var(--d); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.seal .k { fill: none; stroke: var(--d); stroke-width: 9; }
+.seal .c { fill: none; stroke: var(--g); stroke-width: 2; }
+
+/* ---------- záložky knihy ---------- */
+.bk-tabs { position: absolute; left: calc(50% + 34px); bottom: 100%; z-index: 0; display: flex; gap: 8px; margin-bottom: 11px; }
+.bk-tab {
+  border: 1px solid #1d0503; border-bottom: 0; padding: 6px 14px 5px; cursor: pointer; font-family: var(--font-title); font-size: 13px; letter-spacing: .05em; line-height: 1.2; color: #e9d3a4;
+  background: linear-gradient(90deg, rgba(0, 0, 0, .28), transparent 14%, transparent 86%, rgba(0, 0, 0, .28)), #5b1511; border-radius: 3px 3px 0 0; transform-origin: 50% 100%; transition: padding-top .2s, color .2s;
+}
+.bk-tab + .bk-tab { background-color: #17413a; }
+.bk-tab:hover { color: #fff3d6; padding-top: 9px; }
+.bk-tab[aria-selected="true"] { color: #fff3d6; padding-top: 11px; }
+
+/* ---------- oddíl Zásluhy ---------- */
+.bk-list .mch { break-after: avoid; margin: 0; padding: 4px 0 5px; font-family: var(--font-title); font-weight: 700; font-size: 17px; letter-spacing: .05em; color: var(--rubric); border-bottom: 1px solid rgba(163, 32, 26, .45); }
+.bk-list .mrow { display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 7px 0; min-height: 0; color: #6b5433; }
+.bk-list .mrow.on { color: #2e1d10; }
+.mrow .seal { width: 52px; height: 52px; }
+.mtx { flex: 1 1 auto; min-width: 0; }
+.mhd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mhd b { font-size: 17px; line-height: 1.15; }
+.mst { flex: none; font-family: var(--font-title); font-size: 13px; color: #8b2a1c; white-space: nowrap; }
+.mst small { font-size: 11px; color: #7a6040; font-family: inherit; }
+.mrow:not(.on) .mst { color: #8d7450; }
+.mgo { font-size: 15px; line-height: 1.2; }
+.mex { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.mbar { flex: 1 1 auto; height: 6px; border: 1px solid rgba(110, 70, 25, .6); border-radius: 1px; background: rgba(110, 70, 25, .12); overflow: hidden; }
+.mbar i { display: block; height: 100%; background: linear-gradient(180deg, #b92a24, #861713); }
+.mnum { flex: none; font-size: 13px; line-height: 1; }
+.mkinds { display: flex; gap: 6px; }
+.mkinds span { width: 24px; height: 24px; opacity: .28; filter: grayscale(1); --pb: #f6ecd3; --pt: #c79a3c; --pd: #2a1a12; --pl: #3a2817; }
+.mkinds span.on { opacity: 1; filter: none; }
+.mkinds .pc { width: 100%; height: 100%; overflow: visible; }
+.mnote { break-inside: avoid; margin: 10px 0 0; font-size: 14px; line-height: 1.25; font-style: italic; color: #6b5433; }
+.bk-rank { font-family: var(--font-title); font-size: 17px; letter-spacing: .04em; color: #4a3014; }
+.bk-rank b { color: var(--rubric); }
+
+/* ---------- oznámení ---------- */
+.merit-note {
+  position: fixed; z-index: 60; top: calc(var(--top-h, 50px) + 12px); right: 18px; width: min(360px, calc(100vw - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer;
+  padding: 10px 14px 10px 10px; border: 1px solid #3a1f08; border-radius: 2px; color: #2e1d10; font: inherit;
+  background: var(--parch-fine), var(--parch-base); box-shadow: inset 0 0 18px rgba(120, 70, 20, .35), 0 0 0 1px #c79a3c, 0 10px 26px rgba(0, 0, 0, .6);
+  animation: meritin .45s cubic-bezier(.2, .9, .3, 1) both;
+}
+.merit-note.off { animation: meritout .4s ease-in both; }
+.merit-note .seal { width: 60px; height: 60px; animation: meritstamp .5s .25s cubic-bezier(.3, 1.5, .5, 1) both; }
+.mn-t { display: flex; flex-direction: column; min-width: 0; }
+.mn-t small { font-size: 13px; line-height: 1.2; color: #7a4a1e; }
+.mn-t b { font-family: var(--font-title); font-size: 18px; line-height: 1.2; letter-spacing: .03em; color: #8b1a14; }
+.mn-t > span { font-size: 15px; line-height: 1.2; }
+@keyframes meritin { from { transform: translateY(-18px); opacity: 0; } }
+@keyframes meritout { to { transform: translateY(-14px); opacity: 0; } }
+@keyframes meritstamp { from { transform: scale(1.7) rotate(-14deg); opacity: 0; } }
+
+/* nové zásluhy v závěru partie */
+.final-merits { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin: 0 0 12px; font-size: 15px; line-height: 1.15; }
+.final-merits > b { flex-basis: 100%; }
+.final-merits > span { display: inline-flex; align-items: center; gap: 6px; }
+.final-merits .seal { width: 34px; height: 34px; }
+
+@media (max-width: 900px) { .merit-note { right: 12px; top: 58px; } }
+@media (max-width: 720px) { .bk-tabs { left: 22px; } }
+@media (prefers-reduced-motion: reduce) { .merit-note, .merit-note.off, .merit-note .seal { animation: none; } }
+
+/* list s titulní stranou nového oddílu, záložky ve hře nejsou */
+.bk-leaf > .lf-title { left: 0; right: auto; top: 0; bottom: 0; width: var(--pw); }
+dialog.book.solo .bk-tabs { display: none; }
+.v-kampani #btn-merits { display: none; }
+.mico { display: none; width: 18px; height: 18px; }
+@media (max-width: 640px) { .mico { display: block; } .mword { display: none; } }
+
+/* nad knihou zbývá místo na záložky i v nízkém okně */
+#history { --ph: min(560px, calc(100vh - 92px), calc(100dvh - 92px)); }

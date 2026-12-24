@@ -45,7 +45,7 @@ const paschal = () => `<svg viewBox="0 0 34 ${PASCHAL}">${WICK}
 // Výšky svícnů zleva doprava, v jednotkách obrázku stolce vysokého 406; ke stolci stoupají
 const ROW = [70, 95, 120, 120, 95, 70];
 
-export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
+export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () => {} }) {
   const lobby = $('lobby'), title = lobby.querySelector('.hero h1'), name = title.textContent;
   if (!document.querySelector('link[href*="candles.css"]')) {
     const l = document.createElement('link');
@@ -147,6 +147,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
     await wait(1100);
     await relight();
     busy = false;
+    secret('teneb');
   }
 
   // Klatba: Papež vyloučí hráče, vzdoropapež Papeže, a nadpis se rozštěpí
@@ -161,6 +162,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh }) {
     await untilTouched();
     await relight();
     busy = false;
+    secret('klatba');
   }
   function split(on) {
     title.classList.toggle('schism', on);

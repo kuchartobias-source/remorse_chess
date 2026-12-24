@@ -43,6 +43,7 @@
 @keyframes cd-rome { from { transform: none; } }
 @keyframes cd-avig { from { transform: none; } }
 
+.candles:not(.set) { display: none; } /* dokud se nezměří místo (úvod se může otevřít rovnou na hledání soupeře) */
 @media (min-width: 901px) and (min-height: 560px) {
   .lobby:not([data-step="home"]) .candles { z-index: -1; opacity: .55; }
   .lobby:not([data-step="home"]) .cd-hit { pointer-events: none; }

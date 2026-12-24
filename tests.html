@@ -462,6 +462,200 @@ t('Klatba má pevné pořadí a časový limit', () => {
   c('zvon'); now = 900; c('kniha'); now = 1100; eq(c('svice'), false, 'po limitu nic');
 });
 
+// ---------- Zásluhy: ke každé jedna partie, která ji přinese, a jedna, která těsně ne ----------
+{
+  const M = await import('./js/merits.js?v=61');
+  // figurky dostanou čísla původních (ze základního postavení); co je navíc, přišlo ze Spásy
+  const zpos = (map, turn = 'w', extra = {}) => {
+    const s = E.initialState(), left = s.board.filter(Boolean); let id = 200;
+    s.board = Array(64).fill(null);
+    for (const [sq, code] of Object.entries(map)) {
+      const c = code[0], T = code[1], k = code.includes('+') ? -1 : left.findIndex((p) => p.c === c && p.t === T);
+      const pc = { id: k < 0 ? ++id : left.splice(k, 1)[0].id, c, t: T, pen: code.includes('*') };
+      if (T === 'R') pc.heat = +(code.match(/\d/) || [1])[0];
+      s.board[E.sqIndex(sq)] = pc;
+    }
+    return Object.assign(s, { turn }, extra);
+  };
+  const go = (s, ...as) => as.map((a) => { const r = E.applyAction(s, a), h = { a, color: s.turn, events: r.events, after: r.state }; s = r.state; return h; });
+  const times = (h, n) => Array.from({ length: n }, () => h).flat();
+  const WON = { winner: 'w', reason: 'anathema' }, LOST = { winner: 'b', reason: 'anathema' };
+  const got = (h, id, res = null, info = {}, me = 'w') => M.judge(h, me, res, info).got.has(id);
+  const num = (h, k, res = null, info = {}, me = 'w') => M.judge(h, me, res, info).n[k];
+  const both = (name, yes, no) => t('Zásluha ' + name, () => { ok(yes(), 'měla přijít'); ok(!no(), 'neměla přijít'); });
+  const BASE = { ...FAR, e1: 'wK', e8: 'bK', d1: 'wQ', d8: 'bQ', c1: 'wB', c8: 'bB', g2: 'wP', g7: 'bP' };
+  const calm = go(zpos(BASE), 'e1f1', 'e8f8'); // tah bez událostí a odpověď
+
+  { const h = go(zpos({ ...BASE, e5: 'wP', d7: 'bP' }, 'b'), 'd7d5', 'e5d6');
+    both('Tajný hřích', () => got(h, 'hrich'), () => got(h, 'hrich', null, {}, 'b')); }
+  t('Zásluha Odpustky počítá jen Kardinály rozhřešené Papežem', () => {
+    eq(num(go(zpos({ ...BASE, g3: 'wB*' }), 'e1f2'), 'odpust'), 1);
+    eq(num(go(zpos({ ...BASE, g3: 'wP*' }), 'e1f2'), 'odpust'), 0, 'Poutník');
+    eq(num(go(zpos({ ...BASE, d2: 'wN*' }), 'e1f1', 'e8f8'), 'odpust'), 0, 'nikdo nezpovídá');
+  });
+  both('Hromadná zpověď', () => got(go(zpos({ ...BASE, g3: 'wP*', e3: 'wP*' }), 'e1f2'), 'zpoved'), () => got(go(zpos({ ...BASE, g3: 'wP*' }), 'e1f2'), 'zpoved'));
+  both('S čistým štítem', () => got(go(zpos({ ...BASE, e3: 'wP', d4: 'bN', d5: 'wB' }), 'e3d4'), 'stit', WON), () => got(go(zpos({ ...BASE, e3: 'wP', d4: 'bN' }), 'e3d4'), 'stit', WON));
+  both('S čistým štítem: krátká prohra nestačí', () => got(times(calm, 20), 'stit', LOST), () => got(times(calm, 19), 'stit', LOST));
+  { const b = { ...BASE, b3: 'wP*', h4: 'wP*', c5: 'wN', d7: 'bP' };
+    both('Flagelanti', () => got(go(zpos({ ...b, b5: 'wP*' }), 'c5d7'), 'flagel'), () => got(go(zpos(b), 'c5d7'), 'flagel')); }
+  both('Santiago nečeká', () => got(go(zpos({ ...BASE, e3: 'wP', d4: 'bN' }), 'e3d4', 'e8f8', 'g2g4'), 'santiago', WON), () => got(go(zpos(BASE), 'g2g3'), 'santiago', WON));
+  { const s = zpos({ ...BASE, b7: 'wP', b2: 'wP' }), k = go(s, 'e1f1', 'e8f8', 'f1e1', 'f8e8');
+    both('Santo subito', () => got([...times(k, 4), ...go(k[3].after, 'e1f1', 'e8f8', 'b7b8q')], 'subito'), () => got([...times(k, 5), ...go(k[3].after, 'b7b8q')], 'subito')); }
+  t('Zásluha Proces: počítá se jen dokončená Inkvizice', () => {
+    eq(num(go(zpos({ ...BASE, d1: 'wN', b3: 'wQ*' }), 'b3b2'), 'inkvizice'), 1);
+    eq(num(go(zpos({ ...BASE, d1: 'wN', b3: 'wQ*' }), 'b3b4'), 'inkvizice'), 0);
+  });
+  both('Mezi dvěma ohni', () => got(go(zpos({ ...BASE, h1: 'wR2', d1: 'wN', b3: 'wQ*' }), 'b3b2'), 'ohne'), () => got(go(zpos({ ...BASE, d1: 'wN', b3: 'wQ*' }), 'b3b2'), 'ohne'));
+  { const b = { ...BASE, d8: null, c3: 'wN', d5: 'bQ*' }; delete b.d8;
+    both('Tohle Inkvizice nečekala', () => got(go(zpos(b), 'c3d5'), 'necekala'), () => got(go(zpos({ ...b, d5: 'bQ' }), 'c3d5'), 'necekala')); }
+  { const h = go(zpos(BASE), 'd1d8');
+    both('Psi Páně', () => got(h, 'psi'), () => got(go(zpos({ ...BASE, d1: 'wK', e1: 'wQ', d8: 'bK', e8: 'bN' }), 'e1e8'), 'psi')); }
+  { const b = { ...BASE, e4: 'wP', d5: 'bQ', c3: 'wN' }; delete b.d8;
+    both('David a Goliáš', () => got(go(zpos(b), 'e4d5'), 'david'), () => got(go(zpos(b), 'c3d5'), 'david')); }
+  { const b = { ...BASE, f2: 'bQ', g1: 'wK' }; delete b.d8; delete b.e1;
+    both('Řím promluvil', () => got(go(zpos({ ...b, g2: 'wR', h1: 'wP' }), 'g1f2'), 'rim'), () => got(go(zpos({ ...BASE, g1: 'wK', e1: 'wN', g2: 'bN', d8: 'bQ' }), 'g1g2'), 'rim')); }
+  { const h = go(zpos({ ...BASE, b2: 'bN', e5: 'wB' }), 'e5b2'), x = go(zpos({ ...BASE, d4: 'bN', b2: 'wB' }), 'b2d4');
+    t('Zásluha Autodafé počítá jen Upálení', () => { eq(num(h, 'upaleni'), 1); eq(num(x, 'upaleni'), 0); });
+    both('Hranice marnosti', () => got(times(h, 8), 'marnost'), () => got(times(h, 7), 'marnost')); }
+  both('Prokletí templářů', () => got(go(zpos({ ...BASE, b2: 'bC', e5: 'wB' }), 'e5b2'), 'templar'), () => got(go(zpos({ ...BASE, d4: 'bC', b2: 'wB' }), 'b2d4'), 'templar'));
+  { // poslední bílý Kardinál padne v dosahu černé Hranice
+    const b = { ...BASE, b7: 'wB', b1: 'wN' }; delete b.c1;
+    const h = go(zpos(b, 'b'), 'c8b7');
+    t('Zásluha Křížová výprava patří tomu, kdo ji vyhlásil', () => { eq(num(h, 'vyprava'), 1); eq(num(h, 'vyprava', null, {}, 'b'), 0); });
+    both('Dva meče', () => got(h, 'mece'), () => got(go(zpos({ ...b, d1: 'wQ+' }, 'b'), 'c8b7'), 'mece'));
+    both('Čtvrtá výprava', () => got(go(zpos({ ...b, d6: 'wN' }, 'b'), 'c8b7'), 'ctvrta'), () => got(h, 'ctvrta'));
+    both('Ktož jsú boží bojovníci', () => got(h, 'bojovnici', { winner: 'b', reason: 'interdict' }, {}, 'b'), () => got(h, 'bojovnici', WON)); }
+  { // výměna Inkvizitorů bez výhry a s výhrou, bílý i černý; o tah později už ne
+    const w = go(E.initialState(), 'e2e4', 'g8f6', 'd1h5', 'f6h5'), late = go(E.initialState(), 'e2e4', 'g8f6', 'a2a3', 'a7a6', 'd1h5', 'f6h5');
+    const b = go(E.initialState(), 'd2d4', 'e7e5', 'a2a3', 'd8g5', 'c1g5');
+    ok(w[3].after.crusade.w && b[4].after.crusade.b, 'zahájení má spustit výpravu');
+    both('Bůh to chce hned! (bílý)', () => got(w, 'hned', WON), () => got(late, 'hned', WON));
+    both('Bůh to chce hned! (černý)', () => got(b, 'hned', LOST, {}, 'b'), () => got(b, 'hned', WON, {}, 'b')); }
+  { const b = { ...FAR, e1: 'wK', d1: 'wQ', d8: 'bQ', g7: 'bP', g2: 'wP', b5: 'wC', c7: 'bK', d6: 'bB' };
+    both('Avignonské zajetí', () => got(go(zpos(b, 'w', { crusade: { w: true, b: false } }), 'g2g3'), 'avignon'), () => got(go(zpos({ ...b, h4: 'bB' }, 'w', { crusade: { w: true, b: false } }), 'g2g3'), 'avignon'));
+    const c = { ...b }; delete c.d6;
+    t('Zásluha Avignonské zajetí: samotný Papež nestačí', () => ok(!got(go(zpos(c, 'w', { crusade: { w: true, b: true } }), 'g2g3'), 'avignon'))); }
+  t('Zásluha výhra: vzdání se počítá až od dvacátého tahu', () => {
+    eq(num(calm, 'vyhra', WON), 1); eq(num(calm, 'vyhra', LOST), 0);
+    eq(num(times(calm, 19), 'vyhra', { winner: 'w', reason: 'resign' }), 0); eq(num(times(calm, 20), 'vyhra', { winner: 'w', reason: 'resign' }), 1);
+  });
+  both('Marné konkláve', () => got(go(E.initialState(), 'e2e4', 'e7e5'), 'marne', WON), () => got(calm, 'marne', WON));
+  { // bílý Papež padne, zvolí se Kardinál z c1
+    const h = go(zpos({ ...BASE, a1: 'wR', d2: 'bR', d8: 'bQ', c1: 'wB', e4: 'bN', g3: 'bB', d1: 'wN' }, 'b'), 'g3e1');
+    both('Habemus papam', () => got(h, 'habemus', WON), () => got(calm, 'habemus', WON));
+    both('Kostnický koncil', () => got(times(h, 3), 'kostnice', null, {}, 'b'), () => got(times(h, 2), 'kostnice', null, {}, 'b')); }
+  both('A přece se točí', () => got(calm, 'toci', { winner: 'w', reason: 'interdict' }), () => got(calm, 'toci', WON));
+  { const b = { ...FAR, d7: 'wK', e8: 'bK', d8: 'wR', c1: 'wB', d1: 'wQ', e2: 'bQ', c8: 'bB', g2: 'wP' }; delete b.a1;
+    both('Jedna pravá víra', () => got(go(zpos(b), 'd7e8'), 'vira'), () => got(go(zpos({ ...b, e5: 'wQ', d1: 'wN' }), 'e5e8'), 'vira')); }
+  { const b = { ...FAR, e1: 'wK', e8: 'bK', d1: 'wQ', d8: 'bQ', c8: 'bB', c1: 'wB' };
+    both('Hrstka věrných', () => got(go(zpos(b), 'e1f1'), 'hrstka', WON), () => got(go(zpos({ ...b, g2: 'wP' }), 'e1f1'), 'hrstka', WON)); }
+  { const b = { ...BASE, e8: 'bB', g8: 'bK', d7: 'wK', d8: 'bN' }; delete b.e1; delete b.c8; delete b.e8;
+    both('Všechny cesty vedou do Říma', () => got(go(zpos(b), 'd7e8'), 'cesty'), () => got(go(zpos(b), 'd7e7'), 'cesty')); }
+  both('Stoletá válka', () => got(times(calm, 100), 'stoleta', LOST), () => got(times(calm, 99), 'stoleta', WON));
+  both('Cesta do Emauz', () => got(calm, 'emauzy', WON, { random: true }), () => got(calm, 'emauzy', WON));
+  both('Kutnohorský smír', () => got(times(calm, 20), 'smir', { winner: null, reason: 'draw' }), () => got(times(calm, 19), 'smir', { winner: null, reason: 'draw' }));
+  t('Zásluha Zápas s andělem: stupeň podle poraženého stroje', () => { eq(num(calm, 'andel', WON, { level: 3 }), 3); eq(num(calm, 'andel', LOST, { level: 3 }), 0); });
+
+  // uložení
+  const box = () => { const m = new Map(); return { get: (k) => (m.has(k) ? JSON.parse(m.get(k)) : null), set: (k, v) => m.set(k, JSON.stringify(v)) }; };
+  const J = (n = {}, g = [], k = []) => ({ got: new Set(g), kinds: new Set(k), n: { odpust: 0, inkvizice: 0, upaleni: 0, vyprava: 0, vyhra: 0, andel: 0, ...n } });
+  t('Zásluhy: táž partie se nezapočítá dvakrát', () => {
+    const S = box();
+    eq(M.record(S, 'z', 'p1', J({ inkvizice: 1 })).map((x) => x.m.id), ['inkvizice']);
+    eq(M.record(S, 'z', 'p1', J({ inkvizice: 1 })).length, 0);
+    M.record(S, 'z', 'p1', J({ inkvizice: 4 })); M.record(S, 'z', 'p2', J({ inkvizice: 5 }));
+    eq(M.total(M.read(S, 'z'), 'inkvizice'), 9);
+    const f = M.record(S, 'z', 'p3', J({ inkvizice: 1 })); eq([f.length, f[0].stage], [1, 2], 'druhý stupeň na desáté');
+    eq(M.record(S, 'z', 'p3', J()).length, 0); eq(M.stageOf(M.read(S, 'z'), M.byId('inkvizice')), 2, 'stupeň už neklesne');
+  });
+  t('Zásluhy: staré partie se sečtou a nic se neztratí', () => {
+    const S = box();
+    for (let i = 0; i < 450; i++) M.record(S, 'z', 'p' + i, J({ upaleni: 1 }), 1000 + i);
+    const d = M.read(S, 'z'); eq(M.total(d, 'upaleni'), 450); ok(Object.keys(d.games).length <= 200); eq(M.stageOf(d, M.byId('upaleni')), 3);
+  });
+  t('Zásluha Všichni svatí se sbírá napříč partiemi', () => {
+    const S = box();
+    M.record(S, 'z', 'a', J({}, [], ['Q', 'B'])); eq(M.record(S, 'z', 'b', J({}, [], ['N', 'Q'])).length, 0);
+    eq(M.record(S, 'z', 'c', J({}, [], ['C'])).map((x) => x.m.id), ['svati']);
+  });
+  t('Zásluhy: poškozený nebo prázdný zápis nevadí', () => {
+    for (const bad of [null, 5, 'x', [], { got: 7, games: [], base: null }, { games: { a: null, b: {} } }]) { const S = box(); if (bad !== null) S.set('z', bad); eq(M.record(S, 'z', 'g', J({ vyhra: 1 })).map((x) => x.m.id), ['vyhra'], JSON.stringify(bad)); }
+  });
+  { // dopočet partií, které už byly v Kronice
+    const S = box(), ep = ['e2e4', 'a7a6', 'e4e5', 'd7d5', 'e5d6'], lv = (d) => (d.includes('(Cherubín)') ? 3 : 0);
+    const old = [
+      { id: 'n3', kind: 'online', desc: 'S náhodným hráčem', me: 'b', a: ['e2e4', 'e7e5'], u: 9, res: { winner: 'b', reason: 'anathema' } },
+      { id: 'n2', kind: 'local', desc: 'Na jednom zařízení', me: null, a: ep, u: 8, res: null }, null, { id: 'x', kind: 'ai', me: 'w' }, { id: 'y', kind: 'ai', desc: 'Proti stroji (Anděl)', me: 'w', a: ['e2e5'], res: { winner: 'w', reason: 'anathema' } },
+      { id: 'n1', kind: 'ai', desc: 'Proti stroji (Cherubín)', me: 'w', a: ep, u: 7, res: { winner: 'w', reason: 'interdict' } },
+    ];
+    const n = await M.past(S, 'z', old, lv, ['sedmy']), d = M.read(S, 'z'), again = await M.past(S, 'z', old, lv, ['sedmy']);
+    t('Zásluhy: starší partie z Kroniky se jednou dopočítají', () => {
+      const has = M.MERITS.filter((m) => M.stageOf(d, m)).map((m) => m.id).sort();
+      eq(has, ['andel', 'emauzy', 'hrich', 'marne', 'santiago', 'sedmy', 'stit', 'toci', 'vyhra']); eq(n, has.length); eq(again, 0);
+      eq(M.total(d, 'vyhra'), 2); eq(M.stageOf(d, M.byId('andel')), 3); eq(d.got.hrich, [7]); ok(d.past);
+    });
+  }
+  t('Zásluhy: jedinečná čísla, názvy a stupně sedí', () => {
+    eq(new Set(M.MERITS.map((m) => m.id)).size, M.MERITS.length);
+    const names = M.MERITS.flatMap((m) => m.names || [m.name]); eq(new Set(names).size, names.length, 'názvy');
+    for (const m of M.MERITS) { if (m.steps) { eq(m.steps.length, m.names.length, m.id); ok(m.steps.every((x, i) => !i || x > m.steps[i - 1]), m.id); } ok(M.textOf(m, 1).length > 9, m.id); }
+  });
+}
+
+// ---------- náhodný soupeř: seznamka nad napodobenou sítí (dva servery, zpoždění, ztráty), časy zkrácené ----------
+{
+  const { Matchmaker } = await import('./js/net.js?v=61');
+  const T = { beat: 100, again: 28, wait: 170, fresh: 360, snub: 240 }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const net = ({ lag = 25, loss = 0 } = {}) => {
+    const all = [];
+    const links = (mm) => [0, 1].map((n) => {
+      const l = {
+        mm, n, ready: false,
+        open() { if (!l.ready) { l.ready = true; all.push(l); setTimeout(() => mm.linkState(), 1); } },
+        close() { l.ready = false; const i = all.indexOf(l); if (i >= 0) all.splice(i, 1); },
+        publish(k, body) { if (!l.ready) return false; for (const o of [...all]) if (o.n === n && Math.random() >= loss) setTimeout(() => { if (o.ready) o.mm.incoming(body); }, 2 + Math.random() * lag); return true; },
+      };
+      return l;
+    });
+    const player = (late = 0) => { const p = { got: [] }; p.mm = new Matchmaker({ links, times: T, onMatch: (x) => { p.got.push(x); p.at = performance.now(); setTimeout(() => p.mm.stop(), 90); } }); setTimeout(() => p.mm.start(), late); return p; };
+    return { all, player };
+  };
+  // dvojice sedí: každý dostal jedinou hru, v místnosti jsou právě dva a mají různé barvy
+  const pairs = (ps) => { const rooms = {}; for (const p of ps) for (const g of p.got) (rooms[g.room] = rooms[g.room] || []).push(g.color); return { games: ps.map((p) => p.got.length), ok: Object.values(rooms).every((c) => c.sort().join('') === 'bw'), n: Object.keys(rooms).length }; };
+
+  const duels = await Promise.all(Array.from({ length: 30 }, async (_, i) => { const N = net({ lag: 5 + i }), ps = [N.player(), N.player(i * 9)]; await sleep(900); return pairs(ps); }));
+  t('Náhodný hráč: dva hledající dostanou společnou hru a různé barvy', () => { for (const d of duels) { eq(d.games, [1, 1]); ok(d.ok); eq(d.n, 1); } });
+
+  const N3 = net(), three = [N3.player(), N3.player(3), N3.player(6)]; await sleep(900);
+  const after3 = pairs(three), fourth = N3.player(); await sleep(900);
+  const after4 = pairs([...three, fourth]);
+  t('Náhodný hráč: ze tří hrají dva, třetí počká na dalšího', () => { eq(after3.n, 1); ok(after3.ok); eq(after3.games.reduce((a, b) => a + b), 2); eq(after4.n, 2); ok(after4.ok); eq(after4.games, [1, 1, 1, 1]); });
+
+  const N12 = net(), crowd = Array.from({ length: 12 }, () => N12.player(Math.random() * 60)); await sleep(2500);
+  t('Náhodný hráč: dvanáct najednou utvoří šest dvojic', () => { const r = pairs(crowd); eq(r.games, Array(12).fill(1)); eq(r.n, 6); ok(r.ok); });
+
+  const lossy = await Promise.all(Array.from({ length: 60 }, async () => { const N = net({ loss: 0.15 }), ps = [N.player(), N.player(20)]; await sleep(2500); return pairs(ps); }));
+  t('Náhodný hráč: ztráta 15 % zpráv nikoho nenechá samotného', () => { eq(lossy.filter((r) => r.games.join() !== '1,1' || !r.ok).length, 0); });
+
+  // zrušení uprostřed domluvy a okno, které zmizelo bez rozloučení
+  const left = await Promise.all([true, false].map(async (polite) => {
+    const N = net({ lag: 8 }), a = N.player(), b = N.player(); let cut = false;
+    for (const p of [a, b]) { const eng = p.mm.engage.bind(p.mm); p.mm.engage = (st, ...r) => { eng(st, ...r); if (!cut) { cut = true; const o = p === a ? b : a; if (polite) o.mm.stop(); else { o.mm.closed = true; clearInterval(o.mm.timer); o.mm.links.forEach((l) => l.close()); } a.stay = p; } }; }
+    await sleep(700); const lonely = a.stay.got.length, c = N.player(); await sleep(900);
+    return { lonely, stay: a.stay.got.length, c: c.got.length, ok: pairs([a.stay, c]).ok };
+  }));
+  t('Náhodný hráč: když druhý uprostřed domluvy odejde, hledá se dál', () => { for (const r of left) eq(r, { lonely: 0, stay: 1, c: 1, ok: true }); });
+
+  const N1 = net(), solo = N1.player(); await sleep(60);
+  const evil = 'aaaaaaaaaaaa', me = solo.mm.id;
+  for (const m of ['', '{', 'null', '5', '[]', '{"app":"sz1","k":"seek","id":"zzzzzzzzzzzz","mid":"1"}', ...[
+    { k: 'offer', id: evil, to: me, room: '<b>', c: 'w' }, { k: 'offer', id: evil, to: me, room: 'bbbbbbbbbbbb', c: 'x' }, { k: 'offer', id: evil, to: 'cccccccccccc', room: 'bbbbbbbbbbbb', c: 'w' },
+    { k: 'confirm', id: evil, to: me, room: 'bbbbbbbbbbbb' }, { k: 'accept', id: evil, to: me, room: 'bbbbbbbbbbbb' }, { k: 'offer', id: 7, to: me, room: 'bbbbbbbbbbbb', c: 'w' },
+  ].map((m, i) => JSON.stringify({ app: 'sz2', mid: 'e' + i, ...m }))]) solo.mm.incoming(m);
+  const calm1 = [solo.mm.state, solo.got.length]; solo.mm.stop(); await sleep(50);
+  t('Náhodný hráč: nesmyslné a cizí zprávy se ignorují', () => { eq(calm1, ['seek', 0]); eq(N1.all.length, 0, 'po zrušení nezůstalo spojení'); });
+}
+
 out.innerHTML += `\n${pass} prošlo, ${fail} selhalo`;
 document.title = fail ? 'FAIL ' + fail : 'OK ' + pass;
 </script>

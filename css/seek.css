@@ -1,0 +1,18 @@
+/* Schizma – hledání náhodného soupeře: poutník jde po cestě sám, dokud nepotká druhého */
+#lobby #random-card.on ~ .card[data-mode="online"] { display: none; }
+.seek { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0 0 12px; text-align: center; }
+.seek > b { font-family: var(--font-title); font-size: 17px; letter-spacing: .03em; color: var(--gold2); font-variant-numeric: tabular-nums; }
+.seek-hint { font-size: 15px; line-height: 1.3; color: var(--muted); max-width: 340px; }
+.card .seek-note { color: var(--gold2); }
+.seek-road { position: relative; align-self: stretch; height: 66px; margin-bottom: 4px; overflow: hidden;
+  background: repeating-linear-gradient(90deg, rgba(214, 171, 76, .6) 0 12px, transparent 12px 24px) 0 100% / 48px 2px repeat-x; animation: seekroad 1.1s linear infinite; }
+.sk { position: absolute; bottom: 4px; left: calc(50% - 28px); width: 56px; height: 56px; transition: left .9s cubic-bezier(.3, .8, .4, 1), opacity .5s; }
+.sk .pc { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 90%; animation: seekstep .46s ease-in-out infinite alternate; }
+.sk.b { left: 100%; opacity: 0; }
+#random-card.met .sk.w { left: calc(50% - 58px); }
+#random-card.met .sk.b { left: calc(50% + 2px); opacity: 1; }
+#random-card.met .seek-road, #random-card.met .sk .pc { animation: none; }
+@keyframes seekroad { to { background-position-x: -48px; } }
+@keyframes seekstep { from { transform: rotate(-4deg); } 50% { transform: translateY(-2.5px); } to { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .seek-road, .sk .pc { animation: none; } .sk { transition: none; } }
+#random-card.on > p:not(.seek-note) { display: none; }
