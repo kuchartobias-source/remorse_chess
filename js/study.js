@@ -26,6 +26,7 @@ export class Study {
     this.g = game; this.$ = $; this.toast = toast;
     this.tip = null;    // { n, a, full } rada pro pozici po n akcích: nejdřív jen figurka, pak celý tah
     this.asking = false;
+    this.run = null;    // rozbor, který patří k právě zobrazené partii: { key: její tahy }
     this.data = null;   // hotový rozbor
     this.part = null;   // 0–1, dokud se počítá
     this.folded = false; // hotový rozbor hráč skryl, aby zase viděl zápis tahů
@@ -73,30 +74,31 @@ export class Study {
   toggle() { if (this.shown && this.data) { this.folded = true; this.g.refreshPanels(); } else this.open(); }
 
   async open() {
-    const g = this.g, key = g.actions.join(' ');
+    const g = this.g;
     if (this.part != null) return;
     this.folded = false;
     if (this.data) { g.refreshPanels(); return; }
+    const run = this.run = { key: g.actions.join(' ') };
     this.part = 0;
     g.refreshPanels();
     const el = this.$('study'), show = () => { if (innerWidth <= 900 && !el.hidden) el.scrollIntoView({ block: 'end', behavior: 'smooth' }); }; // na telefonu tak, aby byla vidět i deska
     show();
     try {
-      const r = await Mind.review(g.actions.slice(), ({ part }) => { this.part = part; const b = el.querySelector('.st-bar i'); if (b) b.style.width = `${pct(part)}%`; });
-      if (g.actions.join(' ') !== key) return;
+      const r = await Mind.review(g.actions.slice(), ({ part }) => { if (this.run !== run) return; this.part = part; const b = el.querySelector('.st-bar i'); if (b) b.style.width = `${pct(part)}%`; });
+      if (this.run !== run) return;
+      this.no = moveNumbers(g.hist.map((h) => h.color));
+      this.turns = r.turns.map((t) => ({ ...t, better: this.html(t) }));
       this.data = r;
-      const no = moveNumbers(g.hist.map((h) => h.color));
-      this.turns = r.turns.map((t) => ({ ...t, no: no[t.ply], better: this.html(t) }));
-      this.no = no;
     } catch (e) {
-      if (!e.stopped) this.toast(e.old ? 'Rozbor potřebuje novější prohlížeč.' : 'Rádce se nepodařilo stáhnout. Zkus to znovu.', 5000);
+      if (this.run !== run) return;
+      this.toast(e.old ? 'Rozbor potřebuje novější prohlížeč.' : 'Rádce se nepodařilo stáhnout. Zkus to znovu.', 5000);
     }
     this.part = null;
     g.refreshPanels();
     if (this.data) show();
   }
 
-  close() { if (this.part != null) Mind.stop(); this.data = null; this.part = null; this.tip = null; } // partie pokračuje (vrácený tah)
+  close() { if (this.part != null) Mind.stop(); this.run = this.data = this.part = this.tip = null; } // partie pokračuje (vrácený tah)
 
   html(t) { // lepší tah zapsaný stejně jako v seznamu tahů
     const before = t.ply ? this.g.hist[t.ply - 1].after : E.initialState();
@@ -111,6 +113,7 @@ export class Study {
 
   render() {
     const el = this.$('study'), g = this.g;
+    if (this.run && this.run.key !== g.actions.join(' ')) this.close(); // dorazily další tahy (pozdní zpráva od soupeře)
     el.hidden = !this.shown;
     if (el.hidden) { if (this.drawn || this.part == null) el.textContent = ''; this.drawn = null; return; }
     if (!this.data) {

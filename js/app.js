@@ -1917,7 +1917,7 @@ class Game {
     if (this.hist.length < 6) return false;
     const r = this.replay;
     if (this.result() || !r) return !!this.result();
-    if (r.kind === 'online') return Date.now() - r.u > 864e5;
+    if (r.kind === 'online') return /náhodn/.test(r.desc) && Date.now() - r.u > 864e5; // partie s přítelem může pokračovat kdykoli
     const now = store.get(KEY + r.kind); // poslední rozehraná partie toho druhu
     return !now || now.id !== r.id;
   }
