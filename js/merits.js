@@ -61,7 +61,7 @@ export const CHAPTERS = [
   ] },
   { title: 'Andělé a poutníci', list: [
     { id: 'andel', count: 'andel', steps: [1, 2, 3, 4], names: ['Zápas s andělem', 'Archandělův meč', 'Cherub u brány ráje', 'Šest křídel'],
-      text: (n) => `Poraz ${ANGELS[n - 1]}.` },
+      text: (n) => `Poraz ${ANGELS[n - 1]} bez rady a vracení tahů.` },
     { id: 'emauzy', name: 'Cesta do Emauz', text: 'Dohraj partii s náhodným hráčem.' },
     { id: 'smir', name: 'Kutnohorský smír', text: 'Uzavři remízu, nejdřív po dvaceti svých tazích.' },
     { id: 'sedmy', name: 'Sedmého dne', count: 'kampan', text: 'Dokonči všech sedm dní výuky.' },
@@ -80,7 +80,7 @@ const ids = (t, c) => START.board.filter((p) => p && p.t === t && p.c === c).map
 const throne = (c) => START.board.findIndex((p) => p && p.t === 'K' && p.c === c);
 
 // Co partie přinesla hráči `me`. hist = [{ a, color, events, after }] od prvního tahu, result = výsledek nebo null,
-// info = { level: síla stroje, random: soupeř z náhodného hledání }
+// info = { level: síla stroje, random: soupeř z náhodného hledání, help: hráč si nechal poradit nebo vracel tahy }
 // Zásluhy přináší jen partie s náhodným hráčem; jedinou výjimkou je Zápas s andělem, který se svádí se strojem.
 export function judge(hist, me, result, info = {}) {
   const foe = E.other(me), got = new Set(), kinds = new Set();
@@ -166,7 +166,7 @@ export function judge(hist, me, result, info = {}) {
     }
     if (won) {
       n.vyhra = 1;
-      n.andel = info.level || 0;
+      n.andel = info.help ? 0 : info.level || 0;
       if (early) got.add('hned');
       if (fell) got.add('habemus');
       if (result.reason === 'interdict') got.add('toci');
@@ -256,7 +256,7 @@ export async function past(store, key, archive, levelOf, extra = []) {
     for (const a of x.a) {
       try { const r = E.applyAction(s, a); hist.push({ a, color: s.turn, events: r.events, after: r.state }); s = r.state; } catch (e) { whole = false; break; }
     }
-    const info = { level: x.kind === 'ai' ? levelOf(String(x.desc)) : 0, random: /náhodn/.test(x.desc) };
+    const info = { level: x.kind === 'ai' ? levelOf(String(x.desc)) : 0, random: /náhodn/.test(x.desc), help: !!x.help };
     record(store, key, `${x.id}-${x.me}`, judge(hist, x.me, (whole && x.res) || null, info), x.u || x.t || Date.now());
     await new Promise((r) => setTimeout(r, 0)); // stránka mezitím reaguje
   }

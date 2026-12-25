@@ -723,6 +723,66 @@ t('Klatba má pevné pořadí a časový limit', () => {
   t('Náhodný hráč: nesmyslné a cizí zprávy se ignorují', () => { eq(calm1, ['seek', 0]); eq(N1.all.length, 0, 'po zrušení nezůstalo spojení'); });
 }
 
+// ---------- rada, rozbor partie a pomoc proti stroji ----------
+{
+  const { review, chance, BREAK } = await import('./js/analysis.js?v=66'), { moveNumbers } = await import('./js/study.js?v=66');
+  const M = await import('./js/merits.js?v=66');
+  t('Rozbor: šance z hodnocení je souměrná, roste a s málem figurek je opatrnější', () => {
+    for (const men of [4, 7, 12, 17, 18, 32]) { eq(chance(0, men), 0.5); ok(Math.abs(chance(700, men) + chance(-700, men) - 1) < 1e-9); ok(chance(300, men) < chance(900, men)); }
+    ok(chance(700, 6) < chance(700, 32)); ok(chance(1e6, 32) <= 1);
+  });
+
+  // partie o 14 půltazích a vymyšlený rádce: S[i] = hodnocení pozice i z pohledu bílého, exact = co vidí až důkladně
+  const states = [E.initialState()], actions = [];
+  for (const a of ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'a2a3', 'a7a6', 'h2h3', 'h7h6', 'c2c3', 'c7c6', 'd2d3', 'd7d6', 'b2b3', 'b7b6']) { const s = states[states.length - 1], x = E.legalActions(s).includes(a) ? a : E.legalActions(s)[0]; actions.push(x); states.push(E.applyAction(s, x).state); }
+  const n = actions.length, run = async (S, { best = {}, exact = {}, stop = Infinity } = {}) => {
+    const seen = [], parts = []; let looks = 0;
+    const r = await review(states, actions, async (i, deep) => { looks++; if (deep) seen.push(i); const v = deep && i in exact ? exact[i] : S[i]; return { score: states[i].turn === 'w' ? v : -v, action: i in best ? best[i] : 'x' + i }; }, { step: (p) => parts.push(p), alive: () => looks < stop });
+    return { r, seen, parts };
+  };
+  const flat = (...cuts) => { const S = Array(n + 1).fill(0); for (const [from, v] of cuts) for (let i = from; i <= n; i++) S[i] = v; return S; }; // od pozice `from` platí hodnocení v
+  const plies = (x) => x.r.turns.map((y) => y.ply);
+  const one = await run(flat([5, -900])), both = await run(flat([5, -900], [6, 0])), black = await run(flat([6, 900])), good = await run(flat([5, -900]), { best: { 4: actions[4] } });
+  t('Rozbor: najde tah, po kterém se šance změnila, a řekne lepší', () => { eq(plies(one), [4]); eq([one.r.turns[0].color, one.r.turns[0].best], ['w', 'x4']); ok(one.r.turns[0].loss > BREAK); eq(plies(black), [5]); eq(black.r.turns[0].color, 'b'); ok(black.r.turns[0].to > black.r.turns[0].from); });
+  t('Rozbor: chybu, kterou soupeř hned vrátí, nehlásí; hlásí promarněnou šanci', () => eq(plies(both), [5]));
+  t('Rozbor: zahraný nejlepší tah chybou není', () => eq(plies(good), []));
+  const slow = await run(flat(...Array.from({ length: n }, (_, i) => [i + 1, -60 * (i + 1)]))), many = await run(flat([1, -400], [4, 400], [7, -500], [10, 700], [13, -900])), fixed = await run(flat([5, -900]), { exact: Object.fromEntries(Array.from({ length: n + 1 }, (_, i) => [i, 0])) });
+  t('Rozbor: postupný úpadek žádný zlom nemá, jinak nejvýš tři a v pořadí partie', () => { eq(plies(slow), []); eq(many.r.turns.length, 3); eq(plies(many), [...plies(many)].sort((a, b) => a - b)); });
+  t('Rozbor: podezřelý tah prověří důkladně a falešný poplach zahodí', () => { ok(fixed.seen.includes(4) && fixed.seen.includes(5)); eq(plies(fixed), []); });
+  const cut = await run(flat([5, -900]), { stop: 3 });
+  t('Rozbor: ukazatel jen roste a končí na konci; zrušený rozbor nic nevrátí', () => { ok(one.parts.every((x, i) => !i || x >= one.parts[i - 1])); eq(one.parts[one.parts.length - 1], 1); eq(cut.r, null); });
+  t('Rozbor: čísla tahů sedí se zápisem i přes konkláve', () => { eq(moveNumbers([...'wbwb']), [1, 1, 2, 2]); eq(moveNumbers([...'wbbwb']), [1, 1, 1, 2, 2]); eq(moveNumbers([...'wbwwbw']), [1, 1, 2, 2, 2, 3]); });
+
+  t('Pomoc proti stroji: výhra s radou nebo vráceným tahem se do Zápasu s andělem nepočítá', () => {
+    const h = [{ a: 'e2e4', color: 'w', events: [], after: E.applyAction(E.initialState(), 'e2e4').state }], win = { winner: 'w', reason: 'anathema' };
+    eq(M.judge(h, 'w', win, { level: 3 }).n.andel, 3); eq(M.judge(h, 'w', win, { level: 3, help: true }).n.andel, 0);
+  });
+  const shelf = (d = {}) => ({ get: (k) => (d[k] ? JSON.parse(d[k]) : null), set: (k, v) => { d[k] = JSON.stringify(v); } }), duel = (help) => ({ id: 'p' + help, me: 'w', kind: 'ai', desc: 'Proti stroji (Cherubín' + (help ? ', s pomocí' : '') + ')', a: ['e2e4', 'e7e5'], res: { winner: 'w', reason: 'anathema' }, t: 1, u: 1, ...(help ? { help: true } : {}) });
+  const A = shelf(), B = shelf(), lvl = (desc) => (desc.includes('Cherubín') ? 3 : 0);
+  await M.past(A, 'z', [duel(true)], lvl); await M.past(B, 'z', [duel(false)], lvl);
+  t('Pomoc proti stroji: neplatí ani při dopočítání partií z Kroniky', () => eq([M.read(A, 'z').andel, M.read(B, 'z').andel], [0, 3]));
+
+  const C = await import('./js/mind-core.js?v=66');
+  if (C.supported()) { // rádce musí znát pravidla stejně jako hra: tytéž tahy v každé pozici náhodných partií
+    const mind = new C.Mind(await C.loadNet(new URL('./model/mind.bin?n=1', location.href).href));
+    let seed = 7; const rnd = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * k); };
+    let count = 0, bad = '', thought = 0; const met = new Set();
+    const vote = E.applyAction(pos({ e1: 'wK', c1: 'wB', f1: 'wB', a1: 'wR', h2: 'wR', b2: 'wP', g2: 'wP', b1: 'wN', e6: 'bQ', d3: 'bR2', a8: 'bR', e8: 'bK', c8: 'bB', f7: 'bP' }, 'b'), 'e6e1').state; // volba mezi dvěma Kardinály
+    for (let g = 0; g < 46 && !bad; g++) {
+      let s = g < 40 ? E.initialState() : vote;
+      for (let k = 0; k < 160 && !s.result && !bad; k++) {
+        const L = E.legalActions(s), mine = (mind.load(s), mind.list().map((m) => mind.name(m)));
+        if ([...L].sort().join() !== [...mine].sort().join()) bad = `partie ${g}, tah ${k}: hra ${[...L].sort()} × rádce ${[...mine].sort()}`;
+        if (k % 25 === 9 || s.conclave) { mind.history([]); const r = mind.think(s, { nodes: 400 }); thought++; if (!L.includes(r.action)) bad = `neplatná rada ${r.action}`; }
+        if (s.conclave) met.add('konkláve');
+        const all = E.legalMoves(s).filter((m) => m.kind), popes = all.filter((m) => s.board[m.to] && s.board[m.to].t === 'K'), caps = popes.length ? popes : all, a = caps.length && rnd(3) ? E.moveToString(caps[rnd(caps.length)]) : L[rnd(L.length)];
+        const r = E.applyAction(s, L.includes(a) ? a : L[0]); for (const e of r.events) met.add(e.type); s = r.state; count++;
+      }
+    }
+    t(`Rádce: v ${count} pozicích zná přesně tytéž tahy jako hra a radí jen platné`, () => { eq(bad, ''); ok(count > 2000 && thought > 60); for (const x of ['konkláve', 'crusade', 'promote', 'heat', 'absolve']) ok(met.has(x), 'v partiích se neobjevilo: ' + x); });
+  }
+}
+
 out.innerHTML += `\n${pass} prošlo, ${fail} selhalo`;
 document.title = fail ? 'FAIL ' + fail : 'OK ' + pass;
 </script>

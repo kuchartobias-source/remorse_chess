@@ -136,6 +136,9 @@ a jím zajatý hodnostář (Papež či Kardinál má navíc okovy).</p>
   <li>Tlačítko <b>Dosah Hranic</b> zvýrazní pole v dosahu tvých Hranic (oranžově) a soupeřových (fialově šrafovaně).
   U jména hráče je vidět Žár obou jeho Hranic.</li>
   <li>Partie s náhodným hráčem nemůže uvíznout: kdo na tři minuty odejde nebo pět minut netáhne, prohrává.</li>
+  <li>Proti stroji pomáhá <b>Rada</b> (napřed ukáže figurku, podruhé celý tah) a <b>Vrátit tah</b>. Výhra s pomocí se nepočítá
+  do zásluhy Zápas s andělem.</li>
+  <li><b>Rozbor partie</b> po jejím konci (i v Kronice) ukáže, kde se zlomila: rudá šipka je zahraný tah, zlatá ten lepší.</li>
 </ul>
 
 <h3>Výklad nejasných míst</h3>

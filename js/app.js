@@ -4,6 +4,7 @@ import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.j
 import { FX } from './fx.js?v=66';
 import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=66';
 import { setupSeek } from './seek.js?v=66';
+import { Study } from './study.js?v=66'; // rada proti stroji a rozbor partie
 import * as Lim from './limit.js?v=66';
 import { trim } from './signs.js?v=66';
 import { RULES_HTML } from './rules.js?v=66';
@@ -529,6 +530,22 @@ class BoardView {
     requestAnimationFrame(() => requestAnimationFrame(() => this.el.classList.remove('noanim')));
   }
 
+  // Šipky rady a rozboru: [{ from, to, cls }] v osminách desky; bez `from` se pole jen zakroužkuje
+  showArrows(list) {
+    const mid = (sq) => { const { x, y } = this.posOf(sq); return [x + 0.5, y + 0.5]; }, f = (n) => n.toFixed(3);
+    const html = list.map(({ from, to, cls }) => {
+      const [x2, y2] = mid(to), ring = (r) => `M${f(x2 - r)} ${f(y2)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+      if (from == null) return `<path class="${cls}" fill-rule="evenodd" d="${ring(0.47)}${ring(0.39)}"/>`;
+      const [x1, y1] = mid(from), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      const at = (along, side) => `${f(x1 + ux * along - uy * side)} ${f(y1 + uy * along + ux * side)}`; // podél šipky a do strany
+      const s = 0.3, e = L - 0.06, h = e - 0.4;
+      return `<path class="${cls}" d="M${at(s, -0.05)}L${at(h, -0.085)}L${at(h - 0.05, -0.23)}L${at(e, 0)}L${at(h - 0.05, 0.23)}L${at(h, 0.085)}L${at(s, 0.05)}Z"/>`;
+    }).join('');
+    if (html === this.arrowsHTML) return;
+    this.arrowsHTML = html;
+    $('arrows').innerHTML = html;
+  }
+
   place(el, sq) {
     const { x, y } = this.posOf(sq);
     el._sq = sq;
@@ -976,6 +993,9 @@ class Game {
     this.selMode = 'play';
     this.foresees = true; // při výběru ukazovat svatozář (tah skončí rozhřešením)
     this.view = new BoardView();
+    this.helped = false;  // partie proti stroji s radou nebo vráceným tahem
+    this.aiTurns = 0;     // pořadí přemýšlení stroje; po vráceném tahu už stará odpověď neplatí
+    this.study = new Study(this, { $, toast });
     this.bindBoard();
     this.bindControls();
     this.bindKeys();
@@ -1030,7 +1050,7 @@ class Game {
   persist() {
     if (this.replay) return;
     if (!this.gameId) this.gameId = this.room || newRoomId();
-    if (this.ai) store.set(KEY + 'ai', { a: this.actions, ext: this.ext, color: this.ai.color, level: this.ai.level, id: this.gameId });
+    if (this.ai) store.set(KEY + 'ai', { a: this.actions, ext: this.ext, color: this.ai.color, level: this.ai.level, id: this.gameId, help: this.helped });
     else if (this.mode === 'local') store.set(KEY + 'local', { a: this.actions, ext: this.ext, flip: this.autoFlip, id: this.gameId });
     else {
       if (this.turnN !== this.actions.length) { this.turnN = this.actions.length; this.turnAt = Date.now(); this.warned = false; }
@@ -1046,7 +1066,7 @@ class Game {
     const res = this.result(), sign = `${this.me} ${this.actions.join(' ')} ${res ? res.reason : ''}`;
     if (sign === this.judged) return; // totéž už se vyhodnotilo
     this.judged = sign;
-    const hist = this.hist.slice(), info = { level: this.ai ? this.ai.level : 0, random: !!this.random };
+    const hist = this.hist.slice(), info = { level: this.ai ? this.ai.level : 0, random: !!this.random, help: this.helped };
     loadMerits().then((x) => {
       if (!x) { this.judged = ''; return; }
       const fresh = x.M.record(store, MERITS_KEY, `${this.gameId}-${this.me}`, x.M.judge(hist, this.me, res, info));
@@ -1060,16 +1080,20 @@ class Game {
 
   // Uloží partii do historie v tomto prohlížeči (nejvýš 60 posledních partií)
   archive() {
-    if (this.actions.length < 2) return;
     const list = store.get(KEY + 'archive') || [];
     const i = list.findIndex((x) => x.id === this.gameId);
     const old = i >= 0 ? list[i] : null;
+    if (this.actions.length < 2) {
+      if (old && this.helped) store.set(KEY + 'archive', list.filter((x) => x !== old)); // vrácená až na začátek
+      return;
+    }
     const kind = this.ai ? 'ai' : this.mode;
-    const desc = this.ai ? `Proti stroji (${LEVELS[this.ai.level].name})` : this.random ? 'S náhodným hráčem' : this.mode === 'online' ? 'Online' : 'Na jednom zařízení';
+    const desc = this.ai ? `Proti stroji (${LEVELS[this.ai.level].name}${this.helped ? ', s pomocí' : ''})` : this.random ? 'S náhodným hráčem' : this.mode === 'online' ? 'Online' : 'Na jednom zařízení';
     const entry = {
       id: this.gameId, kind, desc, me: this.me || null, t: old ? old.t : Date.now(), u: Date.now(),
       a: this.actions.slice(), ext: this.ext || null, res: this.result() ? { ...this.result() } : null,
     };
+    if (this.helped) entry.help = true;
     if (i >= 0) list.splice(i, 1);
     list.unshift(entry);
     store.set(KEY + 'archive', list.slice(0, 60));
@@ -1156,7 +1180,7 @@ class Game {
     const k = this.viewPly == null ? n : this.viewPly;
     $('nav-pos').textContent = `${k} / ${n}`;
     $('btn-auto').hidden = !this.replay;
-    $('btn-auto').textContent = this.autoTimer ? '❚❚ Pauza' : '▶ Přehrát';
+    $('btn-auto').textContent = this.autoTimer ? 'Pauza' : 'Přehrát';
     $('nav-bar').querySelector('[data-nav="prev"]').disabled = k === 0;
     $('nav-bar').querySelector('[data-nav="first"]').disabled = k === 0;
     $('nav-bar').querySelector('[data-nav="next"]').disabled = k === n;
@@ -1352,6 +1376,8 @@ class Game {
     this.renderMoves();
     this.renderStory();
     this.renderControls();
+    this.study.render();
+    this.view.showArrows(this.study.arrows());
     this.renderBanners();
     this.renderNet();
   }
@@ -1545,7 +1571,9 @@ class Game {
 
   // zápis je odrolovaný na poslední tah; kdo se dívá zpátky, vidí právě ukázaný tah
   showMove() {
-    const box = $('moves'), cur = this.viewPly == null ? null : box.querySelector('.mv.last');
+    const box = $('moves');
+    box.classList.toggle('tight', box.clientHeight < 56); // místo jen na zlomek řádku (vedle otevřeného rozboru)
+    const cur = this.viewPly == null ? null : box.querySelector('.mv.last');
     if (cur) box.scrollTop += cur.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - cur.offsetHeight) / 2;
     else box.scrollTop = this.viewPly === 0 ? 0 : box.scrollHeight;
   }
@@ -1593,6 +1621,8 @@ class Game {
     else if (this.premove || this.conds.length) extra = `<div class="tip pre">${this.premove ? `Předtah: <b>${E.sqName(this.premove.from)}–${E.sqName(this.premove.to)}</b>${condTxt ? '. ' : ''}` : ''}${condTxt ? 'Když soupeř zahraje ' + condTxt : ''} – vše zruší klepnutí na prázdné pole.</div>`;
     else if (this.sel >= 0 && this.selMode === 'cond') extra = '<div class="tip pre">Klepni, kam soupeř možná táhne, a pak vyber svou odpověď: zahraje se, jen když to opravdu udělá.</div>';
     else if (this.sel >= 0 && this.selMode === 'pre') extra = '<div class="tip pre">Není tvůj tah – klikni na cílové pole a zadáš <b>předtah</b>.</div>';
+    const advice = this.study.words();
+    if (advice) extra += `<div class="tip advice">${advice}</div>`;
     const fresh = this.storyLen !== upto;
     this.storyLen = upto;
     const cls = fresh ? 'ev new' : 'ev';
@@ -1617,10 +1647,20 @@ class Game {
     const res = this.result();
     const online = this.mode === 'online';
     const seated = (!online || !!this.me) && !this.replay;
-    $('btn-draw').hidden = !seated;
-    $('btn-resign').hidden = !seated;
-    $('btn-draw').disabled = !!res || (online && (!this.synced || (this.offer && this.offer.c === this.me)));
-    $('btn-resign').disabled = !!res || (online && !this.synced);
+    $('btn-draw').hidden = $('btn-resign').hidden = !seated || !!res;
+    $('btn-draw').disabled = online && (!this.synced || !!(this.offer && this.offer.c === this.me));
+    $('btn-resign').disabled = online && !this.synced;
+    const tip = this.study.current();
+    $('btn-advise').hidden = !this.ai || !!res;
+    $('btn-advise').disabled = this.study.asking || !this.canAct() || !!(tip && tip.full);
+    $('btn-advise').textContent = tip && !tip.full ? 'Ukázat tah' : 'Rada';
+    $('btn-undo').hidden = !this.ai || (!!res && !this.canUndo());
+    $('btn-undo').disabled = !this.canUndo();
+    $('btn-study').hidden = !this.canStudy();
+    $('btn-study').disabled = this.study.part != null;
+    $('btn-study').textContent = this.study.shown ? 'Skrýt rozbor' : 'Rozbor partie';
+    $('btn-again').hidden = !res || !seated;
+    $('btn-next').hidden = !res || !seated || !this.random;
     $('btn-reach').classList.toggle('on', this.reach);
     $('btn-new').hidden = false;
   }
@@ -1802,10 +1842,14 @@ class Game {
     this.openOverlay(`<div class="box"><h2>${title}</h2><p>${this.resultText(r)}</p>${me}<div class="row">`
       + (canRematch ? `<button class="btn primary" data-re>Odveta</button>` : '')
       + (this.random && this.me ? '<button class="btn" data-next>Další soupeř</button>' : '')
+      + (this.canUndo() ? '<button class="btn" data-undo>Vrátit tah</button>' : '')
+      + (this.canStudy() ? '<button class="btn" data-study>Rozbor partie</button>' : '')
       + '<button class="btn" data-x>Prohlédnout desku</button></div></div>', (ov) => {
-      const re = ov.querySelector('[data-re]'), nx = ov.querySelector('[data-next]');
-      if (re) re.onclick = () => this.rematchNow();
-      if (nx) nx.onclick = () => { location.hash = 'nahodny=1'; };
+      const on = (what, go) => { const b = ov.querySelector(`[data-${what}]`); if (b) b.onclick = go; };
+      on('re', () => this.rematchNow());
+      on('next', () => { location.hash = 'nahodny=1'; });
+      on('undo', () => this.askHelp(() => this.undo()));
+      on('study', () => { this.closeOverlay(); this.study.open(); });
       ov.querySelector('[data-x]').onclick = () => this.closeOverlay();
     }, 'final');
     this.finalMerits();
@@ -1862,8 +1906,58 @@ class Game {
     enter(this.rematch && this.rematch.room < room ? this.rematch.room : room, c);
   }
 
+  // ---------- pomoc proti stroji a rozbor ----------
+  // Poslední vlastní akce hráče (tah nebo volba v konkláve), -1 = ještě netáhl
+  myLast() { let k = this.hist.length - 1; while (k >= 0 && this.hist[k].color !== this.me) k--; return k; }
+
+  canUndo() { const r = this.result(); return !!this.ai && this.myLast() >= 0 && (!r || (!!r.winner && r.winner !== this.me)); }
+
+  // Rozbor jen u partie, která skončila (nebo ji už nikdo nedohraje): za běhu by prozradil, co hrát
+  canStudy() {
+    if (this.hist.length < 6) return false;
+    const r = this.replay;
+    if (this.result() || !r) return !!this.result();
+    if (r.kind === 'online') return Date.now() - r.u > 864e5;
+    const now = store.get(KEY + r.kind); // poslední rozehraná partie toho druhu
+    return !now || now.id !== r.id;
+  }
+
+  // První pomoc v partii se potvrzuje jen tomu, kdo tím o něco přijde: o úroveň Zápasu s andělem, kterou ještě nemá
+  async askHelp(go) {
+    if (this.helped) { go(); return; }
+    const yes = () => { this.helped = true; this.persist(); go(); };
+    const x = await loadMerits(), have = x ? x.M.read(store, MERITS_KEY).andel : 0;
+    if (have >= this.ai.level) yes();
+    else this.confirm('Hrát s pomocí?', 'Rada i vrácený tah jsou pomoc. Když v téhle partii vyhraješ, do zásluhy Zápas s andělem se výhra nezapočítá.', 'Hrát s pomocí', yes);
+  }
+
+  // Vrátí poslední vlastní tah i s odpovědí stroje
+  undo() {
+    const k = this.myLast();
+    if (!this.canUndo()) return;
+    this.aiTurns++;
+    this.thinking = false;
+    this.actions = this.actions.slice(0, k);
+    this.ext = null;
+    this.rebuild();
+    this.viewPly = null;
+    this.premove = null; this.conds = []; this.condPick = null;
+    this.clearSel();
+    this.closeOverlay();
+    this.finalShownFor = null; this.finalClosed = false; this.conclavePromptPly = -1;
+    this.study.close();
+    this.view.flush();
+    this.persist();
+    this.refresh();
+  }
+
   // ---------- ovládání ----------
   bindControls() {
+    $('btn-advise').onclick = () => this.askHelp(() => this.study.advise());
+    $('btn-undo').onclick = () => this.askHelp(() => this.undo());
+    $('btn-study').onclick = () => { this.closeOverlay(); this.study.toggle(); };
+    $('btn-again').onclick = () => this.rematchNow();
+    $('btn-next').onclick = () => { location.hash = 'nahodny=1'; };
     $('btn-flip').onclick = () => { this.view.setOrient(other(this.view.orient)); this.refresh(); };
     $('btn-reach').onclick = () => { this.reach = !this.reach; this.renderMarks(); this.renderControls(); };
     $('btn-new').onclick = () => {
@@ -2037,9 +2131,11 @@ class Game {
       this.gameId = saved.id || null;
       this.actions = saved.a.filter((x) => typeof x === 'string' && ACTION_RE.test(x));
       this.ext = saved.ext || null;
+      this.helped = !!saved.help;
       this.rebuild();
     }
     this.me = other(this.ai.color);
+    $('game').classList.add('stroj');
     this.view.setOrient(this.me);
     this.initAI();
     this.refresh();
@@ -2072,7 +2168,7 @@ class Game {
   // Dotaz na stroj (ve Web Workeru, záložně v hlavním vlákně)
   aiCall(msg) {
     const id = ++this.aiReq;
-    const payload = { ...msg, id, actions: this.actions.slice(), level: this.ai.level, bases: this.aiBases, aiColor: this.ai.color };
+    const payload = { ...msg, id, actions: this.actions.slice(), level: msg.level || this.ai.level, bases: this.aiBases, aiColor: this.ai.color };
     const w = this.worker;
     if (w) {
       const viaWorker = new Promise((res) => { this.aiWait.set(id, res); w.postMessage(payload); });
@@ -2097,7 +2193,7 @@ class Game {
       }
       if (!model) { model = A.materialModel; this.aiKind = 'material'; }
       if (msg.type === 'load') return { ok: true, kind: this.aiKind };
-      if (msg.type === 'move') return { ok: true, action: A.chooseAction(model, this.state, this.ai.level) };
+      if (msg.type === 'move') return { ok: true, action: A.chooseAction(model, this.state, msg.level || this.ai.level) };
       if (msg.type === 'draw') return { ok: true, accept: A.acceptsDraw(model, this.state, this.ai.color) };
       return { ok: false };
     });
@@ -2109,10 +2205,11 @@ class Game {
     this.refreshPanels();
     // stroj počká, až doběhnou ohlášení (Ignis, Konkláve, Deus vult…)
     const delay = events ? Math.max(800, this.view.busyMs() + 250) : 500;
-    const len = this.actions.length;
+    const len = this.actions.length, turn = ++this.aiTurns;
     const t0 = Date.now();
     this.aiCall({ type: 'move' }).then((r) => {
       setTimeout(() => {
+        if (turn !== this.aiTurns) return; // tah, na který stroj odpovídal, je vrácený
         this.thinking = false;
         if (this.actions.length !== len || this.result()) { this.refreshPanels(); return; }
         if (r && r.ok && r.action) this.act(r.action);

@@ -24,6 +24,9 @@ V online hře je i **chat** (s rychlými frázemi). K dispozici je také režim 
 a **Proti stroji** – soupeřem je neuronová síť, která se hru naučila sama hraním proti sobě
 (čtyři úrovně: Anděl, Archanděl, Cherubín, Serafín; výpočet běží přímo v prohlížeči). Pravidla naučí kampaň **Naučit se hrát**.
 
+Proti stroji si jde říct o **radu** nebo **vrátit tah** (výhra se pak nepočítá do zásluhy Zápas s andělem). Po konci každé partie,
+i později z Kroniky, ukáže **Rozbor partie** průběh šancí na výhru, nejvýš tři tahy, ve kterých se partie zlomila, a co bylo lepší zahrát.
+
 Za zvláštní kousky v partiích s náhodným hráčem se rozdávají **Zásluhy** (achievementy). Najdeš je v **Kronice**
 vedle odehraných partií; ukládají se jen v prohlížeči hráče.
 
@@ -39,6 +42,9 @@ vedle odehraných partií; ukládají se jen v prohlížeči hráče.
 - Výklad nejasných míst pravidel je v [RULES-NOTES.md](RULES-NOTES.md).
 - Síť pro hru proti stroji: `model/net.bin` (MLP 1826 → 192 → 64 → 1, váhy float32; vstup zahrnuje i pole v dosahu Hranic) a `js/ai.js`
   (kódování pozice včetně úrovně Žáru, hodnocení, prohledávání 1–4 půltahů); počítá se ve Web Workeru.
+- Rada a rozbor partie: silnější rádce `js/mind-core.js` (prohledávání v jádře WebAssembly `js/mind-wasm.js`, síť `model/mind.bin`) běží ve vlastním
+  vlákně `js/mind-worker.js` a stáhne se (1,3 MB), až když o něj někdo požádá. Zlomy partie vybírá `js/analysis.js`, kreslí je `js/study.js`.
+  Potřebuje WebAssembly SIMD (Chrome 91, Firefox 114, Safari 16.4 a novější); ve starším prohlížeči radí soupeřova síť a rozbor není k dispozici.
 
 Grafika figurek i animace jsou vlastní tvorba (SVG + CSS). Zvukové efekty se syntetizují přímo
 v prohlížeči (WebAudio). Hudba na pozadí je vlastní instrumentální skladba v dórském modu na D, kterou hrají skutečné

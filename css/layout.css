@@ -220,8 +220,16 @@
   .side .chat .chat-quick .btn { padding: 3px 3px; font-size: 10.3px; letter-spacing: 0; white-space: nowrap; }
   .side > .panel:has(#net-dot) { padding-top: 6px; padding-bottom: 6px; }
   .side > .panel:has(#net-dot.ok) { display: none; }
+  .side:has(.study:not([hidden])) .chat .chat-log:not(:has(.msg)) { display: none; } /* prázdný chat ustoupí rozboru */
 }
 @media (min-width: 901px) and (min-height: 560px) and (max-height: 700px) { .side .story { max-height: 92px; } }
+/* s otevřeným rozborem: vyprávění se podle potřeby zkrátí (posouvá se uvnitř) a zápis tahů zabere jen to, co zbyde; na míň než dva řádky se neukáže a listuje se grafem a šipkami */
+@media (min-width: 901px) and (min-height: 560px) {
+  .side .ledger:has(.study:not([hidden])) { min-height: calc(290px + 45px * var(--zlomy, 1)); } /* tolik potřebuje i s nejkratším vyprávěním */
+  .side .ledger:has(.study:not([hidden])) .story { flex: 0 1 auto; }
+  .side .ledger:has(.study:not([hidden])) .moves { flex: 1 1 0; padding: 0; }
+  .side .moves.tight { visibility: hidden; }
+}
 .flag:hover { animation: bsway 1.8s ease-in-out infinite; opacity: .8; }
 @keyframes bsway { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(2.2deg); } 70% { transform: rotate(-2.2deg); } }
 /* utržení uprostřed: horní polovina zůstane viset s roztřepeným okrajem, dolní spadne */

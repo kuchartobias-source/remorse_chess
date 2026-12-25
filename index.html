@@ -43,6 +43,8 @@
   <link rel="modulepreload" href="js/music.js?v=66">
   <link rel="modulepreload" href="js/ai.js?v=66">
   <link rel="modulepreload" href="js/narrate.js?v=66">
+  <link rel="modulepreload" href="js/study.js?v=66">
+  <link rel="modulepreload" href="js/mind.js?v=66">
 </head>
 <body>
   <div class="banners" aria-hidden="true"><span class="flag w l1"></span><span class="flag b r1"></span><span class="flag b l2"></span><span class="flag w r2"></span></div>
@@ -154,6 +156,7 @@
           <div class="fx under" id="fx-under"></div>
           <div class="hints" id="hints"></div>
           <div class="pieces" id="pieces"></div>
+          <svg class="arrows" id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg>
           <div class="fx" id="fx"></div>
         </div>
       </div>
@@ -183,6 +186,7 @@
       <div class="panel scroll chronicle ledger">
         <h3>Kronika</h3>
         <div class="story" id="story"></div>
+        <div class="study" id="study" hidden></div>
         <!-- zápis tahů patří ke kronice: pod vyprávěním, bez vlastního nadpisu -->
         <div class="ledger-part">
           <div class="nav-bar" id="nav-bar">
@@ -198,10 +202,15 @@
       </div>
       <div class="panel">
         <div class="controls">
+          <button class="btn small" id="btn-advise" type="button" title="Rádce ukáže, kterou figurkou táhnout, a podruhé i celý tah" hidden>Rada</button>
+          <button class="btn small" id="btn-undo" type="button" title="Vrátit poslední tah i s odpovědí stroje" hidden>Vrátit tah</button>
+          <button class="btn small primary" id="btn-study" type="button" title="Kde se partie zlomila a co bylo lepší zahrát" hidden>Rozbor partie</button>
+          <button class="btn small" id="btn-again" type="button" hidden>Odveta</button>
           <button class="btn small" id="btn-flip" type="button" title="Otočit šachovnici">Otočit</button>
           <button class="btn small" id="btn-reach" type="button" title="Zvýraznit pole v dosahu Hranic (tvých i soupeřových)">Dosah Hranic</button>
           <button class="btn small" id="btn-draw" type="button">Nabídnout remízu</button>
           <button class="btn small" id="btn-resign" type="button">Vzdát se</button>
+          <button class="btn small" id="btn-next" type="button" hidden>Další soupeř</button>
         </div>
       </div>
       <div class="panel">
