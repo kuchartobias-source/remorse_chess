@@ -11,6 +11,8 @@ const KEY_ARROW = '<svg class="st-key" viewBox="0 0 16 10" aria-hidden="true"><p
 
 // akce → pole odkud a kam (konkláve má jen cíl)
 const squares = (a) => (a[0] === '@' ? { to: E.sqIndex(a.slice(1)) } : { from: E.sqIndex(a.slice(0, 2)), to: E.sqIndex(a.slice(2, 4)) });
+// Šipka tahu; Hranice, kterou má tah rozpálit, se k ní zakroužkuje
+const marks = (a, cls) => [{ ...squares(a), cls }, ...(a.includes('>') ? [{ to: E.sqIndex(a.slice(-2)), cls }] : [])];
 
 // Číslo tahu ke každé akci, stejné jako v zápisu: po sobě jdoucí akce jedné barvy (tah a konkláve) patří k sobě
 export function moveNumbers(colors) {
@@ -42,6 +44,7 @@ export class Study {
 
   async advise() {
     const g = this.g, n = g.actions.length, now = this.current();
+    if (g.canAct()) g.closeOverlay(); // rada se ukazuje na desce, výzva ke konkláve by ji zakryla
     if (now) { now.full = true; g.refreshPanels(); return; }
     if (this.asking || !g.canAct()) return;
     this.asking = true;
@@ -169,8 +172,8 @@ export class Study {
   // ---------- šipky na desce ----------
   arrows() {
     const g = this.g, tip = this.current();
-    if (tip) { const s = squares(tip.a); return [tip.full ? { ...s, cls: 'good' } : { to: s.from, cls: 'good' }]; }
+    if (tip) return tip.full ? marks(tip.a, 'good') : [{ to: squares(tip.a).from, cls: 'good' }];
     const t = this.shown && this.data && g.viewPly != null && this.data.turns.find((x) => x.ply === g.viewPly);
-    return t ? [{ ...squares(g.actions[t.ply]), cls: 'bad' }, { ...squares(t.best), cls: 'good' }] : [];
+    return t ? [...marks(g.actions[t.ply], 'bad'), ...marks(t.best, 'good')] : [];
   }
 }

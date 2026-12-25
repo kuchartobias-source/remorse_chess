@@ -1627,8 +1627,10 @@ class Game {
     const fresh = this.storyLen !== upto;
     this.storyLen = upto;
     const cls = fresh ? 'ev new' : 'ev';
-    $('story').innerHTML = lines.map((l) => `<div class="${cls}">${l}</div>`).join('')
+    const el = $('story');
+    el.innerHTML = lines.map((l) => `<div class="${cls}">${l}</div>`).join('')
       + `<div class="ev">${status}</div>` + (hint ? `<div class="tip">${hint}</div>` : '') + extra;
+    if (advice) el.scrollTop = el.scrollHeight; else if (fresh) el.scrollTop = 0; // rada je na konci, dlouhé vyprávění by ji schovalo
   }
 
   pieceTip(p) {
