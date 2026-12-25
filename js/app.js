@@ -1,19 +1,19 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=66';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=66';
-import { FX } from './fx.js?v=66';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=66';
-import { setupSeek } from './seek.js?v=66';
-import { Study } from './study.js?v=66'; // rada proti stroji a rozbor partie
-import * as Lim from './limit.js?v=66';
-import { trim } from './signs.js?v=66';
-import { RULES_HTML } from './rules.js?v=66';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=66';
-import { MusicPlayer } from './music.js?v=66';
+import * as E from './engine.js?v=67';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=67';
+import { FX } from './fx.js?v=67';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=67';
+import { setupSeek } from './seek.js?v=67';
+import { Study } from './study.js?v=67'; // rada proti stroji a rozbor partie
+import * as Lim from './limit.js?v=67';
+import { trim } from './signs.js?v=67';
+import { RULES_HTML } from './rules.js?v=67';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=67';
+import { MusicPlayer } from './music.js?v=67';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=66';
-import { narrate, NAME, PLAYER } from './narrate.js?v=66';
+import { LEVELS, loadModel } from './ai.js?v=67';
+import { narrate, NAME, PLAYER } from './narrate.js?v=67';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -29,6 +29,7 @@ const POLITE = ['Zdravím!', ...QUICK, 'Chvilku…', 'Díky za hru!']; // s náh
 const SIDE_HR = { w: 'Bílé', b: 'Černé' };
 const ACTION_RE = /^([a-h][1-8][a-h][1-8][qbn]?(>[a-h][1-8])?|@[a-h][1-8])$/;
 const KEY = 'sz2-';
+const KEYS_KEY = KEY + 'klice'; // hráč našel klíče od Vatikánu
 const CAMPAIGN = 39; // počet úloh kampaně (hlídá test)
 const inqWord = (n) => (n >= 1 && n <= 4 ? 'inkvizice' : 'inkvizic');
 const mini = (t, c) => `<span class="mini ${c}">${pieceSVG(t)}</span>`;
@@ -66,7 +67,7 @@ function toast(msg, ms = 3200) {
 const MERITS_KEY = KEY + 'zasluhy';
 let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
 const loadMerits = () => {
-  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=66'), import('./merits-ui.js?v=66')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=67'), import('./merits-ui.js?v=67')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
 let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
@@ -259,8 +260,7 @@ function showLobby() {
   };
   setupContinue();
   setupLearn();
-  const kamp = store.get(KEY + 'kampan') || {};
-  import('./candles.js?v=66').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN), secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  import('./candles.js?v=67').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, secret: (id) => awardMerit(id, 700), found: () => store.set(KEYS_KEY, true) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
   // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
   if (params.has('nahodny')) { history.replaceState(null, '', location.pathname + location.search); step('online'); seek.start(); }
@@ -2154,7 +2154,7 @@ class Game {
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     this.workerOk = false; // ozval se už pracovník?
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=66', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=67', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
@@ -2190,7 +2190,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=66').then(async (A) => {
+    return import('./ai.js?v=67').then(async (A) => {
       let model = this.aiModel; // nestažená síť se příště zkusí znovu
       for (let i = 0; i < this.aiBases.length && !model; i++) {
         try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
@@ -2639,6 +2639,7 @@ function main() {
   addEventListener('hashchange', () => location.reload());
   $('home-link').onclick = (e) => { e.preventDefault(); location.hash = ''; if (!location.hash) location.reload(); };
   if (!params.has('kampan')) { setupHistory(); setTimeout(loadMerits, 2500); } // moduly zásluh budou připravené dřív, než je hra potřebuje
+  if (store.get(KEYS_KEY)) import('./keys.js?v=67').then((m) => m.keep()).catch(() => {});
   const room = params.get('hra');
   if (room && ROOM_RE.test(room)) {
     $('game').hidden = false;
@@ -2667,7 +2668,7 @@ function main() {
     g.startLocal();
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
-    const load = (n) => import('./tutorial.js?v=66' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    const load = (n) => import('./tutorial.js?v=67' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
     load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();

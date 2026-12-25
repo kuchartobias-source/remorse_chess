@@ -23,10 +23,17 @@
 .cd-dark { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(5, 2, 4, .93); opacity: 0; transition: opacity .7s; }
 .cd-dark[hidden] { display: none; }
 .cd-dark.on { opacity: 1; }
-.cd-dark.holy { background: radial-gradient(circle at var(--px) var(--py), rgba(40, 20, 5, .12) 0, rgba(12, 5, 4, .6) 90px, rgba(5, 2, 4, .94) 210px); }
 .cd-dark > p { margin: 0; padding: 34px 60px; background: radial-gradient(closest-side, rgba(5, 2, 4, .9) 45%, transparent); text-align: center; font: italic 22px/1.5 var(--font-text); color: #b9a585; opacity: 0; animation: cd-in 1.2s ease .8s forwards; }
 .cd-dark > p.fiat { font-size: 30px; color: #f3e3bd; animation-delay: 0s; animation-duration: .6s; }
 @keyframes cd-in { to { opacity: 1; } }
+/* klíče ve tmě: nad textem, obě věty stojí na stejném místě */
+.cd-dark.teneb { align-content: center; }
+.cd-dark.teneb > p { grid-area: 2 / 1; padding-top: 22px; }
+.cd-dark.teneb > p:not(.fiat) { animation-delay: 1.3s; }
+.cd-dark.teneb > p.gone { animation: none; }
+.cd-keys { grid-area: 1 / 1; width: min(62vw, calc((100vh - 190px) * .76), 270px); opacity: 0; animation: cd-keys 1.5s ease .4s forwards; }
+.cd-keys svg { display: block; width: 100%; height: auto; }
+@keyframes cd-keys { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .cd-dark .bula { width: min(400px, 100%); box-sizing: border-box; padding: 26px 30px 22px; color: #35200f; text-align: center; font: 19px/1.35 var(--font-text);
   background: var(--parch-grain), var(--parch-base); border: 1px solid #7b5730; box-shadow: 0 20px 50px #000; }
 .bula h2 { margin: 0 0 10px; font: 700 34px/1 var(--font-title); color: #a3201a; }
@@ -53,6 +60,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cdl .cd-fl, .schism .rome, .schism .avignon { animation: none !important; }
   .cdl.fume .cd-smk { animation: none; }
+  .cd-keys { animation: cd-in .3s forwards; }
   .cd-dark, .candles { transition: none; }
 }
 @media (max-width: 480px) { .cd-dark > p { padding: 34px 12px; font-size: 19px; } }

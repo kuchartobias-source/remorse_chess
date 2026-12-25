@@ -4,7 +4,7 @@ const wait = new Map();
 
 function open() {
   if (worker) return worker;
-  worker = new Worker(new URL('./mind-worker.js?v=66', import.meta.url), { type: 'module' });
+  worker = new Worker(new URL('./mind-worker.js?v=67', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     const q = wait.get(data.id);
     if (!q) return;

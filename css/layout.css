@@ -425,3 +425,26 @@ body:has(#lobby:not([hidden]))::before, body:has(#lobby:not([hidden]))::after { 
   .lobby .cards > .card[data-mode] { width: min(520px, 100%); padding-block: 12px; }
   .lobby .cards > .card[data-mode] p { margin-bottom: 8px; }
 }
+
+/* ---------- Nalezené klíče (js/keys.js) ---------- */
+.keys, .keys-fly { pointer-events: none; }
+.keys svg, .keys-fly svg { display: block; width: 100%; height: auto; }
+.keys.away { visibility: hidden; }
+.keys-fly { position: fixed; z-index: 61; transform-origin: 0 0; will-change: transform; }
+/* na telefonu vpravo v mezeře nad patičkou; kde by byla úzká, patička kousek ustoupí */
+.keys { position: absolute; right: 16px; bottom: calc(100% + 1px); width: 40px; scroll-margin: 6px; }
+@media (max-width: 900px), (max-height: 559px) {
+  .foot.kept { margin-top: 44px; }
+  #lobby:not([hidden]) ~ .foot.kept { margin-top: 8px; }
+}
+@media (max-height: 559px) { /* telefon naležato */
+  .keys { width: 30px; }
+  #lobby:not([hidden]):not([data-step="home"]) ~ .foot.kept { margin-top: 44px; }
+}
+/* na počítači v rohu okna, na ose praporu nad nimi; vedle hry jen tak velké, aby se vešly do volného okraje */
+@media (min-width: 901px) and (min-height: 560px) {
+  .keys { --most: clamp(60px, 6.2vw, 104px); --w: var(--most); position: fixed; width: var(--w); bottom: 14px;
+    right: max(6px, calc(max(8px, 1.6vw) + max(120px, min(calc(50vh - 175px), 250px)) * .1333 - var(--w) / 2)); }
+  #game:not([hidden]) ~ .foot .keys { --free: calc((100vw - var(--bs) - 28px - 22px - var(--side-w)) / 2);
+    --w: clamp(26px, calc(var(--free) - 26px), var(--most)); bottom: clamp(1px, calc(var(--free) - 40px), 14px); }
+}
