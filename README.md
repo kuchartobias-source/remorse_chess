@@ -36,8 +36,9 @@ vedle odehraných partií; ukládají se jen v prohlížeči hráče.
 - Pravidla: `js/engine.js` (bez závislostí), testy v `tests.html` (otevři v prohlížeči přes lokální server,
   např. `python -m http.server`).
 - Tahy mezi hráči putují přes dva veřejné servery MQTT (HiveMQ a EMQX, `js/net.js`) – posílají se jen tahy, barva hráče a zprávy
-  z chatu pod náhodným 12znakovým názvem místnosti, žádná jména ani osobní údaje. Servery drží poslední stav místnosti,
-  rozehraná partie je navíc uložená v prohlížeči obou hráčů. Hledání náhodného hráče běží ve společném kanálu a jeho zprávy se neukládají.
+  z chatu pod náhodným 12znakovým názvem místnosti, žádná jména ani osobní údaje. Servery můžou držet poslední stav místnosti,
+  hra na tom ale nestojí: kdo je ve hře, pošle příchozímu stav i výsledek partie sám a rozehraná partie je uložená v prohlížeči
+  obou hráčů. Pozvánka nese barvu zakladatele, takže soupeř dostane na výběr jen tu volnou. Hledání náhodného hráče běží ve společném kanálu a jeho zprávy se neukládají.
 - Zásluhy: `js/merits.js` je počítá z průběhu partie (bez závislosti na vzhledu), `js/merits-ui.js` kreslí pečeti a seznam.
 - Výklad nejasných míst pravidel je v [RULES-NOTES.md](RULES-NOTES.md).
 - Síť pro hru proti stroji: `model/net.bin` (MLP 1826 → 192 → 64 → 1, váhy float32; vstup zahrnuje i pole v dosahu Hranic) a `js/ai.js`

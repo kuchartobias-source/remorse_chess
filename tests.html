@@ -669,6 +669,29 @@ t('Klatba má pevné pořadí a časový limit', () => {
   });
 }
 
+// ---------- místnost nad dvěma servery: jeden nic neukládá, druhý se připojí pozdě ----------
+{
+  const { Channel } = await import('./js/net.js?v=66'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const chan = () => {
+    const got = [], L = [0, 1].map(() => { const l = { ready: false, ws: null, out: [], open() {}, close() {}, publish(sub) { if (l.ready) l.out.push(sub); return l.ready; } }; return l; });
+    const ch = new Channel('zkouskazkous', { links: () => L, onMessage: (m, old) => got.push(m.k === '_synced' ? `hotovo${m.all ? ' vše' : ''}${m.joined ? ' přibyl' : ''}` : `${m.k} ${old ? 'uložená' : 'živá'}`) });
+    let n = 0;
+    return { ch, got, join(i) { L[i].ready = true; ch.linkState(true); }, say(k, stored) { n++; ch.incoming(JSON.stringify({ app: 'sz2', k, mid: 'm' + n, ts: n }), stored); }, take() { return got.splice(0); } };
+  };
+  const A = chan(), seen = [];
+  A.join(0); A.say('here', false); await sleep(1600); seen.push(A.take());
+  A.say('s', false); seen.push(A.take());
+  A.join(1); A.say('fault', true); A.say('chat', false); seen.push(A.take()); await sleep(1600); seen.push(A.take());
+  A.say('hi', true); A.say('s', false); seen.push(A.take()); await sleep(500); seen.push(A.take());
+  A.ch.subAt -= 11000; A.say('here', true); seen.push(A.take());
+  t('Místnost: první přečtení je celé historie, později rozhoduje příznak uložené zprávy', () => {
+    eq(seen[0], ['here uložená', 'hotovo přibyl']); eq(seen[1], ['s živá']); eq(seen[2], [], 'historie druhého serveru se sbírá');
+    eq(seen[3], ['fault uložená', 'chat živá', 'hotovo vše přibyl']);
+  });
+  t('Místnost: opozdilý zbytek historie se nepovažuje za právě přišlou zprávu', () => { eq(seen[4], []); eq(seen[5], ['hi uložená', 's živá', 'hotovo vše']); });
+  t('Místnost: příznak platí jen krátce po přihlášení, server s chybou hru nezdrží', () => { eq(seen[6], ['here živá']); });
+}
+
 // ---------- náhodný soupeř: seznamka nad napodobenou sítí (dva servery, zpoždění, ztráty), časy zkrácené ----------
 {
   const { Matchmaker } = await import('./js/net.js?v=66');

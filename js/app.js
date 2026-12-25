@@ -179,7 +179,8 @@ function showLobby() {
     const c = color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
     store.set(KEY + 'seat-' + room, c);
     store.set(KEY + 'host-' + room, true);
-    location.hash = 'hra=' + room;
+    // ceka = barva zakladatele: kdo adresu dostane, vybírá jen ze zbylé (bez úložiště by se ale o svou připravil i zakladatel)
+    location.hash = 'hra=' + room + (store.get(KEY + 'seat-' + room) === c ? '&ceka=' + c : '');
   };
   $('btn-local').onclick = () => {
     store.del(KEY + 'local');
@@ -1484,7 +1485,7 @@ class Game {
       return `stroj · ${LEVELS[this.ai.level].name}${this.thinking ? ' · přemýšlí…' : ''}`;
     }
     if (c === this.me) return 'ty';
-    if (!this.synced) return 'načítám…';
+    if (!this.synced || this.seatTimer) return 'načítám…';
     if (!this.seats || !this.seats[c]) return this.me ? 'čeká se na soupeře…' : 'volné místo';
     if (this.opp && this.opp.seen) return 've hře';
     return this.missing() > 12000 ? 'není ve hře' : 'připojen';
@@ -1687,7 +1688,7 @@ class Game {
       }
       if (this.oldVersion) b.push('<div class="banner warn">Do místnosti přišla zpráva ze starší verze hry (jiná pravidla). Obnovte prosím oba stránku (Ctrl+F5); starou rozehranou partii nelze dohrát – založte novou.</div>');
       if (this.seatClash) b.push('<div class="banner warn">Za tvou barvu je přihlášeno ještě jiné okno nebo zařízení. Hraj prosím jen z jednoho.</div>');
-      if (this.synced && !this.me && !this.overlayEl) {
+      if (this.synced && !this.me && !this.overlayEl && !this.seatTimer) {
         const takeover = ['w', 'b'].map((c) => `<button class="btn small" data-act="seat-${c}">Hrát za ${SIDE[c]}</button>`).join('');
         b.push(`<div class="banner">Sleduješ hru jako divák.<div class="row">${takeover}</div></div>`);
       }
@@ -1732,6 +1733,7 @@ class Game {
     const inv = $('invite');
     const alone = this.synced && this.me && this.seats && !this.seats[other(this.me)];
     inv.hidden = !alone || this.random;
+    if (!inv.hidden) $('invite-url').value = `${location.origin}${location.pathname}#hra=${this.room}&ceka=${this.me}`;
     const chat = $('chat'), hide = !!alone && !this.chat.length; // dokud soupeř nepřijde, není si s kým psát a pozvánka má víc místa
     if (chat.hidden !== hide) { chat.hidden = hide; $('chat-log').scrollTop = 1e6; } // skrytý prvek rolovat nejde, tak až teď
     if (alone && this.random && s === 'online') { $('net-dot').className = 'dot warn'; $('net-text').textContent = 'Čekám, až soupeř dorazí…'; }
@@ -2259,7 +2261,6 @@ class Game {
     this.chat = [];
     this.chatSeen = new Set();
     this.setupChat();
-    $('invite-url').value = location.origin + location.pathname + '#hra=' + this.room;
 
     const saved = store.get(KEY + 'game-' + this.room);
     if (saved && Array.isArray(saved.a)) {
@@ -2267,7 +2268,7 @@ class Game {
       this.ext = saved.ext || null;
       this.rebuild();
       this.turnN = this.actions.length;
-      if (saved.left && Date.now() - saved.left < 60000 && saved.at <= saved.left) this.turnAt = saved.at; // jen obnovená stránka: čas na tah běží dál
+      if (saved.left && Date.now() - saved.left < Lim.BACK && saved.at <= saved.left) this.turnAt = saved.at; // jen obnovená stránka: čas na tah běží dál
     }
     const urlSeat = params.get('barva');
     const seat = store.get(KEY + 'seat-' + this.room);
@@ -2278,6 +2279,8 @@ class Game {
       // adresa zůstane bez barvy: komu ji hráč pošle, ten se jen dívá (bez úložiště by se ale barva po obnovení ztratila)
       if (store.get(KEY + 'seat-' + this.room) === this.me) history.replaceState(null, '', '#hra=' + this.room);
     }
+    const host = params.get('ceka');
+    if (!this.me && (host === 'w' || host === 'b')) this.seats[host] = '?'; // pozvánka říká, kdo na mě čeká, i když to servery nevědí
     this.view.setOrient(this.me === 'b' ? 'b' : 'w');
     this.refresh();
 
@@ -2384,7 +2387,8 @@ class Game {
 
   // Celý seznam akcí (~5 znaků na tah): i partie o 600 půltazích má jen 3 kB
   statePayload() {
-    return { o: 0, a: this.actions.join(' '), ...(this.random ? { w: Date.now() - this.turnAt } : {}) }; // w = jak dlouho už trvá tenhle tah
+    // w = jak dlouho už trvá tenhle tah, e = výsledek, který není vidět na desce (vzdání, remíza, kontumace)
+    return { o: 0, a: this.actions.join(' '), ...(this.random ? { w: Date.now() - this.turnAt } : {}), ...(this.ext ? { e: this.ext } : {}) };
   }
 
   sendState() {
@@ -2430,13 +2434,25 @@ class Game {
     if (this.offer && this.offer.n !== S.length) this.offer = null;
   }
 
+  // Výsledek z cizí zprávy o stavu partie: kdo byl zrovna pryč, dozví se ho i tehdy, když ho servery neuložily
+  takeEnd(m) {
+    const { winner: w, reason: r } = m.e, S = this.server.actions, n = m.a ? m.a.split(' ').length : 0;
+    if (this.serverResult() || S.slice(0, n).join(' ') !== m.a) return;
+    const ok = r === 'draw' ? w === null && S.length === n
+      : (w === 'w' || w === 'b') && (r === 'resign' || ((r === 'away' || r === 'idle') && Lim.holds(n, colorsOf(S), other(w))));
+    if (ok) { this.ext = { winner: w, reason: r }; this.offer = null; }
+  }
+
   onMsg(m, fromHistory) {
-    if (m.k === '_synced') { this.onSynced(); return; }
+    if (m.k === '_synced') { this.onSynced(m); return; }
     if (m.k === '_alive') { this.hereAmI(); return; }
     if (m.k === '_version') { if (!this.oldVersion) { this.oldVersion = true; if (!fromHistory) this.renderBanners(); } return; }
     const mine = m.id === this.cid;
     const c = m.c === 'w' || m.c === 'b' ? m.c : null;
-    if (typeof m.a === 'string') this.mergeServer(Number.isInteger(m.o) ? m.o : 0, m.a);
+    if (typeof m.a === 'string') {
+      this.mergeServer(Number.isInteger(m.o) ? m.o : 0, m.a);
+      if (m.e && typeof m.e === 'object' && !m.o) this.takeEnd(m);
+    }
     const fromOpp = !mine && !fromHistory && !!this.me && !!m.id && m.id === this.seats[other(this.me)];
     if (fromOpp && m.k !== 'gone') this.opp.seen = true;
     if (fromOpp && this.random && m.w > 0 && this.state.turn === this.me && m.a === this.actions.join(' ')) this.turnAt = Math.min(this.turnAt, Date.now() - Math.min(m.w, Lim.IDLE - Lim.LAST / 2)); // kdo se vrátil, dozví se, kolik času už uplynulo; aspoň půl minuty mu zbude
@@ -2456,7 +2472,7 @@ class Game {
         }
         break;
       case 'here':
-        if (c && !this.seats[c]) this.seats[c] = m.id || '?';
+        if (c && (!this.seats[c] || this.seats[c] === '?')) this.seats[c] = m.id || '?';
         if (!mine && !fromHistory && c && c !== this.me) this.opp.seen = true;
         break;
       case 'offer':
@@ -2504,27 +2520,42 @@ class Game {
         break;
       default: break;
     }
-    if (!fromHistory) this.reconcile(true);
+    if (!fromHistory) { this.reconcile(true); this.seatNews(false); }
   }
 
-  onSynced() {
+  onSynced({ all, joined }) {
     const first = !this.synced;
     this.synced = true;
     this.reconcile(false);
     if (first) {
       if (this.random) this.waitMove();
       if (this.me) this.announce();
-      else this.askSeat();
-    } else if (this.me && this.dropped) {
-      this.announce(); // po výpadku se ohlásit znovu a zjistit, jestli je tu soupeř
-    } else if (this.me && this.actions.length > this.server.actions.length) {
-      this.sendState();
-    }
+      else {
+        this.net.send({ k: 'hi', id: this.cid }); // kdo je ve hře, odpoví, za koho hraje a jak partie stojí
+        if (all || this.freeSeats().length < 2) this.askSeat(); else this.seatTimer = setTimeout(() => this.askSeat(), 5000); // zbývající server může vědět víc
+      }
+    } else if (!this.me) this.seatNews(true);
+    else if (this.dropped) this.announce(); // po výpadku se ohlásit znovu a zjistit, jestli je tu soupeř
+    else if (joined || this.actions.length > this.server.actions.length) this.hereAmI(); // i nově připojený server má mít uložené, kdo jsem a jak partie stojí
     this.dropped = false;
   }
 
+  freeSeats() { return ['w', 'b'].filter((c) => !this.seats[c]); }
+
+  // Kdo ještě nemá barvu, vybírá jen z volných míst: dialog počká, až je jasné, kdo už sedí, a když se to změní, opraví se
+  seatNews(sure) {
+    if (this.me || !this.synced) return;
+    const free = this.freeSeats().join(''), open = this.overlayEl && this.overlayEl.classList.contains('seat');
+    if (this.seatTimer ? sure || free !== 'wb' : open && free !== this.seatAsk) this.askSeat();
+  }
+
   askSeat() {
-    const free = ['w', 'b'].filter((c) => !this.seats[c]);
+    clearTimeout(this.seatTimer);
+    this.seatTimer = null;
+    if (this.me) return;
+    const free = this.freeSeats();
+    this.seatAsk = free.join('');
+    if (this.overlayEl && this.overlayEl.classList.contains('seat')) this.closeOverlay();
     if (!free.length) { this.refreshPanels(); return; }
     const btns = free.map((c, i) => `<button class="btn ${i === 0 ? 'primary' : ''}" data-c="${c}">Hrát za ${SIDE[c]}</button>`).join('');
     const text = free.length === 1
@@ -2533,7 +2564,7 @@ class Game {
     this.openOverlay(`<div class="box"><h2>Vstup do hry</h2><p>${text}</p><div class="row">${btns}<button class="btn ghost" data-x>Jen se dívat</button></div></div>`, (ov) => {
       ov.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => this.claim(b.dataset.c); });
       ov.querySelector('[data-x]').onclick = () => { this.closeOverlay(); this.refreshPanels(); };
-    });
+    }, 'seat');
     this.renderBanners();
   }
 
@@ -2554,7 +2585,7 @@ class Game {
     this.actions = S.slice();
     this.rebuild();
     this.clearSel();
-    if (this.overlayEl && !this.overlayEl.classList.contains('final')) this.closeOverlay();
+    if (this.overlayEl && !this.overlayEl.matches('.final, .seat')) this.closeOverlay();
     const evs = animate && grow >= 1 ? this.hist[this.hist.length - 1].events : null;
     this.persist();
     this.refresh(evs);

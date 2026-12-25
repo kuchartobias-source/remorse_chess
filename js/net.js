@@ -2,6 +2,8 @@
 // (ntfy.sh od prosince 2026 zakazuje odesílání z prohlížeče, proto MQTT.)
 // Do zpráv se neposílají žádná jména ani osobní údaje – jen tahy a stav místnosti.
 // Historie místnosti = „retained“ zprávy: každý klient má na serveru poslední zprávu každého druhu.
+// Nesmí na ní stát nic, co může říct soupeř sám: EMQX zprávy (prosinec 2026) neukládá a HiveMQ se občas připojuje
+// i pět vteřin. Kdo je ve hře, proto odpoví příchozímu celým stavem partie i s výsledkem (hereAmI v app.js).
 
 const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 // Kód místnosti: 12 znaků
@@ -101,7 +103,7 @@ class Link {
       const tl = (body[0] << 8) | body[1];
       const qos = (head >> 1) & 3;
       const start = 2 + tl + (qos ? 2 : 0);
-      this.onPublish(dec.decode(body.subarray(start)));
+      this.onPublish(dec.decode(body.subarray(start)), !!(head & 1)); // příznak RETAIN: uložená zpráva, ne živá
     }
   }
 
@@ -117,7 +119,7 @@ class Link {
 }
 
 export class Channel {
-  constructor(room, { onMessage, onStatus, id = null }) {
+  constructor(room, { onMessage, onStatus, id = null, links = null }) {
     this.topic = 'schizma-sachy/' + room + '/';
     this.onMessage = onMessage;
     this.onStatus = onStatus || (() => {});
@@ -127,9 +129,11 @@ export class Channel {
     this.status = 'idle';
     this.unsent = 0;
     this.pending = null; // historie sbíraná po přihlášení k odběru
+    this.settled = false; // první historie už je předaná
+    this.subAt = 0; // kdy se naposledy přihlásil některý server
     this.seq = 0;
     const will = id ? () => ({ sub: id + '/gone', body: JSON.stringify({ app: APP, k: 'gone', id, mid: id + '-g' + newRoomId().slice(0, 6) }) }) : null;
-    this.links = BROKERS.map((u) => new Link(u, this.topic, (t) => this.incoming(t), (sub, was) => this.linkState(sub, was), will));
+    this.links = links ? links(this) : BROKERS.map((u) => new Link(u, this.topic, (t, stored) => this.incoming(t, stored), (sub, was) => this.linkState(sub, was), will));
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !this.closed) this.catchUp();
     });
@@ -156,10 +160,9 @@ export class Channel {
   linkState(subscribed, was) {
     if (this.closed) return;
     if (subscribed) {
-      if (!this.pending) {
-        this.pending = [];
-        setTimeout(() => this.settle(), SETTLE);
-      }
+      this.subAt = Date.now();
+      this.joined = true;
+      this.gather(SETTLE);
       this.flush();
     } else if (!this.links.some((l) => l.ready)) {
       this.setStatus('reconnecting');
@@ -169,23 +172,27 @@ export class Channel {
     }
   }
 
+  gather(ms) { if (!this.pending) { this.pending = []; setTimeout(() => this.settle(), ms); } }
+
   settle() {
-    const batch = this.pending || [];
-    this.pending = null;
-    batch.sort((a, b) => (a.ts || 0) - (b.ts || 0));
-    for (const d of batch) this.deliver(d, true);
+    const batch = this.pending || [], first = !this.settled, joined = this.joined;
+    this.pending = null; this.settled = true; this.joined = false;
+    batch.sort((a, b) => (a.data.ts || 0) - (b.data.ts || 0));
+    for (const { data, stored } of batch) this.deliver(data, first || stored);
     if (this.status !== 'online') this.setStatus('online');
-    try { this.onMessage({ k: '_synced' }, true); } catch (e) { console.error(e); }
+    // all = odpověděly všechny servery, joined = od minula některý přibyl
+    try { this.onMessage({ k: '_synced', all: this.links.every((l) => l.ready), joined }, true); } catch (e) { console.error(e); }
   }
 
-  incoming(text) {
+  incoming(text, stored = false) {
     let data;
     try { data = JSON.parse(text); } catch (e) { return; }
     if (!data || typeof data !== 'object' || typeof data.k !== 'string') return;
     const mid = typeof data.mid === 'string' ? data.mid : null;
     if (!mid || this.seen.has(mid)) return;
     this.seen.add(mid);
-    if (this.pending) this.pending.push(data); else this.deliver(data, false);
+    if (stored && Date.now() - this.subAt < 10000) this.gather(400); else stored = false; // opozdilá část historie; příznak platí jen chvíli po přihlášení
+    if (this.pending) this.pending.push({ data, stored }); else this.deliver(data, false);
   }
 
   deliver(data, fromHistory) {
