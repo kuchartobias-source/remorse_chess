@@ -458,6 +458,9 @@ footer.foot { text-align: center; color: var(--dim); font-size: 14px; padding: 8
 .chat-empty { color: var(--dim); font-style: italic; font-size: 14px; }
 .chat-quick { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 6px; }
 .chat-quick .btn { padding: 3px 8px; font-size: 11px; }
+.side .chat.polite .chat-quick { flex-wrap: wrap; justify-content: flex-start; } /* náhodný hráč: víc hotových vět, vlastní psaní ne */
+.player .left { color: var(--gold2); font-variant-numeric: tabular-nums; }
+.player .left.last { color: #ef7b52; font-weight: 600; }
 .chat-form { display: flex; gap: 6px; }
 .chat-form input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--ink); font: inherit; font-size: 15px; }
 .chat-form input:focus { outline: none; border-color: var(--gold); }

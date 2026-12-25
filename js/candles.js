@@ -50,7 +50,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () 
   if (!document.querySelector('link[href*="candles.css"]')) {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = new URL('../css/candles.css?v=65', import.meta.url).href;
+    l.href = new URL('../css/candles.css?v=66', import.meta.url).href;
     document.head.appendChild(l);
   }
   const layer = document.createElement('div');

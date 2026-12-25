@@ -1,16 +1,17 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=65';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=65';
-import { FX } from './fx.js?v=65';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=65';
-import { setupSeek } from './seek.js?v=65';
-import { RULES_HTML } from './rules.js?v=65';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=65';
-import { MusicPlayer } from './music.js?v=65';
+import * as E from './engine.js?v=66';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=66';
+import { FX } from './fx.js?v=66';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=66';
+import { setupSeek } from './seek.js?v=66';
+import * as Lim from './limit.js?v=66';
+import { RULES_HTML } from './rules.js?v=66';
+import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=66';
+import { MusicPlayer } from './music.js?v=66';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=65';
-import { narrate, NAME, PLAYER } from './narrate.js?v=65';
+import { LEVELS, loadModel } from './ai.js?v=66';
+import { narrate, NAME, PLAYER } from './narrate.js?v=66';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -20,6 +21,9 @@ const store = {
 };
 const other = E.other;
 const SIDE = { w: 'bílé', b: 'černé' };
+const colorsOf = (acts) => { let s = E.initialState(); return acts.map((a) => { const c = s.turn; s = E.applyAction(s, a).state; return c; }); };
+const QUICK = ['Dobrý tah!', 'Kaj se!', 'Ignis!', 'Deus vult!', 'ViniKAJÍCNĚ!'];
+const POLITE = ['Zdravím!', ...QUICK, 'Chvilku…', 'Díky za hru!']; // s náhodným hráčem jen tyhle věty, nic vlastního
 const SIDE_HR = { w: 'Bílé', b: 'Černé' };
 const ACTION_RE = /^([a-h][1-8][a-h][1-8][qbn]?(>[a-h][1-8])?|@[a-h][1-8])$/;
 const KEY = 'sz2-';
@@ -60,7 +64,7 @@ function toast(msg, ms = 3200) {
 const MERITS_KEY = KEY + 'zasluhy';
 let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
 const loadMerits = () => {
-  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=65'), import('./merits-ui.js?v=65')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=66'), import('./merits-ui.js?v=66')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
 let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
@@ -252,7 +256,7 @@ function showLobby() {
   setupContinue();
   setupLearn();
   const kamp = store.get(KEY + 'kampan') || {};
-  import('./candles.js?v=65').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN), secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  import('./candles.js?v=66').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, seventh: (kamp.done || []).length >= (kamp.all || CAMPAIGN), secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
   // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
   if (params.has('nahodny')) { history.replaceState(null, '', location.pathname + location.search); step('online'); seek.start(); }
@@ -308,7 +312,7 @@ function historyResult(x) {
   const r = x.res;
   if (!r) return 'rozehraná';
   if (r.reason === 'draw') return 'remíza';
-  const why = { anathema: 'Exstirpatio', interdict: 'Abjuratio', resign: 'vzdání' }[r.reason] || '';
+  const why = { anathema: 'Exstirpatio', interdict: 'Abjuratio', resign: 'vzdání', away: 'kontumace', idle: 'kontumace' }[r.reason] || '';
   const who = x.me ? (r.winner === x.me ? 'výhra' : 'prohra') : `vítězí ${PLAYER[r.winner].toLowerCase()}`;
   return why ? `${who} · ${why}` : who;
 }
@@ -963,6 +967,8 @@ class Game {
     this.conclavePromptPly = -1;
     this.synced = mode === 'local';
     this.premove = null;
+    this.turnAt = Date.now(); // od kdy běží právě hraný tah; turnN = kolik půltahů bylo před ním
+    this.turnN = 0;
     this.conds = [];      // podmíněné předtahy: { from, to (tah soupeře), a, rf, rt (moje odpověď) }
     this.condPick = null; // rozdělaný podmíněný předtah: vybraný tah soupeře a pozice po něm
     this.selMode = 'play';
@@ -1024,7 +1030,10 @@ class Game {
     if (!this.gameId) this.gameId = this.room || newRoomId();
     if (this.ai) store.set(KEY + 'ai', { a: this.actions, ext: this.ext, color: this.ai.color, level: this.ai.level, id: this.gameId });
     else if (this.mode === 'local') store.set(KEY + 'local', { a: this.actions, ext: this.ext, flip: this.autoFlip, id: this.gameId });
-    else store.set(KEY + 'game-' + this.room, { a: this.actions, ext: this.ext });
+    else {
+      if (this.turnN !== this.actions.length) { this.turnN = this.actions.length; this.turnAt = Date.now(); this.warned = false; }
+      store.set(KEY + 'game-' + this.room, { a: this.actions, ext: this.ext, at: this.turnAt });
+    }
     this.archive();
     this.judge();
   }
@@ -1470,14 +1479,15 @@ class Game {
       el.className = 'player' + (turn ? ' turn' : '');
       const conclave = st.conclave && st.conclave.color === c;
       const mark = turn ? `<span class="turnmark">${conclave ? 'KONKLÁVE' : 'NA TAHU'}</span>` : '';
-      const pres = this.presence(c);
+      const left = turn && this.random && this.synced && this.actions.length > 1 && this.viewPly == null ? Lim.IDLE - (Date.now() - this.turnAt) : Infinity;
+      const pres = this.presence(c), meta = [pres === 'ty' ? '' : pres, left <= Lim.WARN ? `<span class="left${left <= Lim.LAST ? ' last' : ''}">na tah zbývá ${Lim.clock(left)}</span>` : ''].filter(Boolean).join(' · ');
       const caps = this.captured(c).map((p) => mini(p.t, p.c)).join('');
       const lvs = st.board.filter((p) => p && p.c === c && p.t === 'R').map((p) => E.rookHeat(p));
       const lv = Math.max(1, ...lvs);
       const heat = `<span class="heatbadge lv${lv}" title="Žár Hranic (každá Hranice zvlášť): ${lvs.join(' a ')}">${ICON.heat}Žár ${lvs.join('·')}</span>`;
       const cru = st.crusade[c] ? `<span class="crubadge" title="Křížová výprava vyhlášena">${ICON.cross}</span>` : '';
       el.innerHTML = `<span class="disc ${c}"></span><div><div class="who">${PLAYER[c]}${pres === 'ty' ? ' (ty)' : ''} ${heat}${cru}</div>`
-        + `<div class="meta">${pres && pres !== 'ty' ? pres + ' ' : ''}${mark}</div></div><div class="caps">${caps}</div>`;
+        + `<div class="meta">${meta ? meta + ' ' : ''}${mark}</div></div><div class="caps">${caps}</div>`;
     };
     put($('pl-top'), other(this.view.orient));
     put($('pl-bottom'), this.view.orient);
@@ -1547,6 +1557,8 @@ class Game {
       anathema: `Exstirpatio! ${L} Papež padl a není žádný způsobilý Kardinál (bezúhonný a mimo Zajetí), kterého by šlo dosadit na papežský stolec. Vítězí ${W}.`,
       interdict: `Abjuratio! ${L} nemá žádný tah aktivní figurkou (Hranice se nepočítají) a prohrává abjurací. Vítězí ${W}.`,
       resign: `${L} se vzdal. Vítězí ${W}.`,
+      away: `${L} opustil partii a do tří minut se nevrátil. Vítězí ${W}.`,
+      idle: `${L} pět minut netáhl. Vítězí ${W}.`,
     }[r.reason] || `Vítězí ${W}.`;
   }
 
@@ -1627,8 +1639,9 @@ class Game {
       if (this.random && this.me && this.synced && !this.result()) {
         const here = this.seats[other(this.me)], gap = this.missing();
         const idle = here && this.actions.length < 2 && this.state.turn !== this.me && Date.now() - this.waits > 90000;
-        const msg = !here && gap > 15000 ? 'Soupeř nedorazil.' : here && gap > 25000 ? 'Soupeř odešel. Můžeš na něj počkat, nebo hledat dalšího.' : idle ? 'Soupeř zatím netáhl.' : '';
-        if (msg) b.push(`<div class="banner">${msg}<div class="row"><button class="btn small primary" data-act="next">Hledat dalšího soupeře</button></div></div>`);
+        const going = this.actions.length > 1; // oba už táhli: kdo se nevrátí, prohrává
+        const msg = !here && gap > 15000 ? 'Soupeř nedorazil.' : here && gap > 25000 ? (going ? `Soupeř odešel. Když se nevrátí do <b data-left>${Lim.clock(Lim.AWAY - gap)}</b>, partie je tvoje.` : 'Soupeř odešel. Můžeš na něj počkat, nebo hledat dalšího.') : idle ? 'Soupeř zatím netáhl.' : '';
+        if (msg) b.push(`<div class="banner">${msg}<div class="row"><button class="btn small${going ? '' : ' primary'}" data-act="next">${going ? 'Nečekat a hledat dalšího' : 'Hledat dalšího soupeře'}</button></div></div>`);
       }
       if (this.oldVersion) b.push('<div class="banner warn">Do místnosti přišla zpráva ze starší verze hry (jiná pravidla). Obnovte prosím oba stránku (Ctrl+F5); starou rozehranou partii nelze dohrát – založte novou.</div>');
       if (this.seatClash) b.push('<div class="banner warn">Za tvou barvu je přihlášeno ještě jiné okno nebo zařízení. Hraj prosím jen z jednoho.</div>');
@@ -1643,7 +1656,7 @@ class Game {
   }
 
   onBanner(act) {
-    if (act === 'accept' && this.offer) this.net.send({ k: 'accept', id: this.cid, c: this.me, n: this.offer.n });
+    if (act === 'accept' && this.offer) this.net.send({ k: 'accept', id: this.cid, c: this.me, n: this.offer.n, ...this.statePayload() });
     if (act === 'decline' && this.offer) { this.net.send({ k: 'decline', id: this.cid, c: this.me, n: this.offer.n }); this.offer = null; this.refreshPanels(); }
     if (act === 'rematch-yes' && this.rematch) this.rematchNow();
     if (act === 'next') {
@@ -1780,7 +1793,7 @@ class Game {
     if (r.reason === 'draw') sfx.draw();
     else if (!this.me || r.winner === this.me) sfx.win();
     else sfx.lose();
-    const title = { anathema: 'Exstirpatio', interdict: 'Abjuratio', resign: 'Kapitulace', draw: 'Remíza' }[r.reason] || 'Konec hry';
+    const title = { anathema: 'Exstirpatio', interdict: 'Abjuratio', resign: 'Kapitulace', away: 'Kontumace', idle: 'Kontumace', draw: 'Remíza' }[r.reason] || 'Konec hry';
     let me = '';
     if (this.me && r.winner) me = r.winner === this.me ? '<p><b>Vítězíš! Tvé svědomí je čisté.</b></p>' : '<p><b>Prohráváš. Čas na pokání.</b></p>';
     const canRematch = this.mode === 'local' || !!this.me;
@@ -1883,7 +1896,7 @@ class Game {
       this.confirm('Vzdát se', this.mode === 'local' && !this.ai ? `Opravdu se ${PLAYER[loser]} vzdává?` : 'Opravdu se chceš vzdát?', 'Vzdát se', () => {
         this.ext = { winner: other(loser), reason: 'resign' };
         this.persist();
-        if (this.mode === 'online') this.net.send({ k: 'resign', id: this.cid, c: loser });
+        if (this.mode === 'online') this.net.send({ k: 'resign', id: this.cid, c: loser, ...this.statePayload() }); // konec partie nese i tahy: kdo ji otevře později, nesmí dostat výsledek dřív než partii
         this.clearSel();
         this.refresh();
       });
@@ -2039,7 +2052,7 @@ class Game {
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     this.workerOk = false; // ozval se už pracovník?
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=65', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=66', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
@@ -2075,7 +2088,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=65').then(async (A) => {
+    return import('./ai.js?v=66').then(async (A) => {
       let model = this.aiModel; // nestažená síť se příště zkusí znovu
       for (let i = 0; i < this.aiBases.length && !model; i++) {
         try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
@@ -2154,6 +2167,8 @@ class Game {
       this.actions = saved.a.filter((x) => typeof x === 'string' && ACTION_RE.test(x));
       this.ext = saved.ext || null;
       this.rebuild();
+      this.turnN = this.actions.length;
+      if (saved.left && Date.now() - saved.left < 60000 && saved.at <= saved.left) this.turnAt = saved.at; // jen obnovená stránka: čas na tah běží dál
     }
     const urlSeat = params.get('barva');
     const seat = store.get(KEY + 'seat-' + this.room);
@@ -2169,17 +2184,56 @@ class Game {
 
     this.net = new Channel(this.room, {
       onMessage: (m, h) => this.onMsg(m, h),
-      onStatus: (s, u) => { if (s === 'reconnecting' || s === 'offline') this.dropped = true; this.netStatus = s; this.unsent = u; this.renderNet(); },
+      onStatus: (s, u) => {
+        if (s === 'reconnecting' || s === 'offline') this.dropped = true;
+        if (s === 'online' && this.netStatus !== 'online') this.upAt = Date.now();
+        this.netStatus = s; this.unsent = u; this.renderNet();
+      },
       id: this.cid,
     });
     this.net.connect();
+    if (this.random && this.me) {
+      this.ticked = this.woke = Date.now();
+      setInterval(() => this.tick(), Math.min(1000, Lim.LAST / 10));
+      addEventListener('pagehide', () => { const g = store.get(KEY + 'game-' + this.room); if (g) store.set(KEY + 'game-' + this.room, { ...g, left: Date.now() }); });
+    }
+  }
+
+  // Partie s náhodným hráčem: hlídá, jestli soupeř neodešel a jestli se táhne (pravidlo a časy jsou v limit.js)
+  tick() {
+    const now = Date.now();
+    if (now - this.ticked > 15000) this.woke = now; // stránka spala, tahy z té doby teprve dorazí
+    this.ticked = now;
+    if (!this.me || !this.synced || this.result() || this.actions.length < 2) return;
+    const mine = this.state.turn === this.me, turn = now - this.turnAt, away = this.missing();
+    const awake = this.netStatus === 'online' ? now - Math.max(this.woke, this.upAt || now) : 0;
+    const v = Lim.verdict({ mine, turn, away, awake });
+    if (v) {
+      const loser = v.loser === 'me' ? this.me : other(this.me);
+      this.ext = { winner: other(loser), reason: v.why };
+      this.net.send({ k: 'fault', id: this.cid, c: this.me, l: loser, why: v.why, n: this.actions.length, ...this.statePayload() });
+      this.persist();
+      this.clearSel();
+      this.refresh();
+      return;
+    }
+    const left = Lim.IDLE - turn, b = $('banners').querySelector('[data-left]');
+    if (b) b.textContent = Lim.clock(Lim.AWAY - away);
+    if (left <= Lim.WARN) this.renderPlayers();
+    if (mine && left <= Lim.LAST && !this.warned) {
+      this.warned = true;
+      sfx.notify();
+      toast('Na tah zbývá minuta, pak partii prohraješ.', 6000);
+      if (document.hidden) document.title = '● Zbývá minuta – Schizma';
+    }
   }
 
   setupChat() {
     $('chat').hidden = false;
-    const quick = ['Dobrý tah!', 'Kaj se!', 'Ignis!', 'Deus vult!', 'ViniKAJÍCNĚ!'];
+    $('chat-form').hidden = this.random;
+    $('chat').classList.toggle('polite', this.random);
     $('chat-quick').innerHTML = '';
-    for (const q of quick) {
+    for (const q of this.random ? POLITE : QUICK) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'btn small ghost';
@@ -2197,7 +2251,7 @@ class Game {
 
   sendChat(text) {
     const t = String(text || '').trim().slice(0, 300);
-    if (!t || !this.net) return false;
+    if (!t || !this.net || (this.random && !POLITE.includes(t))) return false;
     const ts = Date.now();
     this.chatSeen.add(this.cid + ':' + ts);
     this.chat.push({ c: this.me, text: t, mine: true });
@@ -2231,7 +2285,7 @@ class Game {
 
   // Celý seznam akcí (~5 znaků na tah): i partie o 600 půltazích má jen 3 kB
   statePayload() {
-    return { o: 0, a: this.actions.join(' ') };
+    return { o: 0, a: this.actions.join(' '), ...(this.random ? { w: Date.now() - this.turnAt } : {}) }; // w = jak dlouho už trvá tenhle tah
   }
 
   sendState() {
@@ -2286,6 +2340,7 @@ class Game {
     if (typeof m.a === 'string') this.mergeServer(Number.isInteger(m.o) ? m.o : 0, m.a);
     const fromOpp = !mine && !fromHistory && !!this.me && !!m.id && m.id === this.seats[other(this.me)];
     if (fromOpp && m.k !== 'gone') this.opp.seen = true;
+    if (fromOpp && this.random && m.w > 0 && this.state.turn === this.me && m.a === this.actions.join(' ')) this.turnAt = Math.min(this.turnAt, Date.now() - Math.min(m.w, Lim.IDLE - Lim.LAST / 2)); // kdo se vrátil, dozví se, kolik času už uplynulo; aspoň půl minuty mu zbude
     switch (m.k) {
       case 'gone': // ohlašuje server za toho, komu spadlo spojení; když slyším sebe, jsem dávno připojený znovu
         if (mine) this.hereAmI(); else if (fromOpp) this.lose();
@@ -2323,10 +2378,14 @@ class Game {
       case 'resign':
         if (c && !this.serverResult()) this.ext = { winner: other(c), reason: 'resign' };
         break;
+      case 'fault': // někdo odešel nebo netáhl; ten, komu došel čas, to o sobě hlásí i sám
+        if (c && (m.l === 'w' || m.l === 'b') && (m.why === 'away' || m.why === 'idle') && !this.serverResult()
+          && Lim.holds(m.n, colorsOf(this.server.actions), m.l)) this.ext = { winner: other(m.l), reason: m.why };
+        break;
       case 'chat': {
         const text = typeof m.t === 'string' ? m.t.trim().slice(0, 300) : '';
         const uid = m.id + ':' + m.ts;
-        if (!text || this.chatSeen.has(uid)) break;
+        if (!text || this.chatSeen.has(uid) || (this.random && !POLITE.includes(text))) break;
         this.chatSeen.add(uid);
         this.chat.push({ c, text, mine });
         if (this.chat.length > 200) this.chat.shift();
@@ -2476,7 +2535,7 @@ function main() {
     g.startLocal();
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
-    const load = (n) => import('./tutorial.js?v=65' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    const load = (n) => import('./tutorial.js?v=66' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
     load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();

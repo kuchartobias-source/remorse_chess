@@ -419,9 +419,9 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 
 // ---------- Kampaň: každá úloha jde dohrát vzorovým řešením a pasti nevyhrávají ----------
 {
-  const C = await import('./js/tutorial-core.js?v=65');
-  const { LEVELS } = await import('./js/tutorial-levels.js?v=65');
-  const appSrc = await (await fetch('./js/app.js?v=65')).text();
+  const C = await import('./js/tutorial-core.js?v=66');
+  const { LEVELS } = await import('./js/tutorial-levels.js?v=66');
+  const appSrc = await (await fetch('./js/app.js?v=66')).text();
   t('Kampaň: počet úloh souhlasí s hlavní stránkou', () => eq(+(appSrc.match(/const CAMPAIGN = (\d+)/) || [])[1], LEVELS.length, 'CAMPAIGN v app.js'));
   t('Kampaň: černý po tahu bílého táhne (stojí jen ten, kdo nemá tah)', () => {
     for (const lv of LEVELS) {
@@ -449,7 +449,7 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 }
 
 // ---------- Úvod: zvon, kniha, svíce ----------
-const { rite } = await import('./js/candles.js?v=65');
+const { rite } = await import('./js/candles.js?v=66');
 t('Klatba má pevné pořadí a časový limit', () => {
   const run = (...w) => { const c = rite(); return w.map(c).indexOf(true); };
   eq(run('zvon', 'kniha', 'svice'), 2, 'správné pořadí');
@@ -464,7 +464,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- Zásluhy: ke každé jedna partie, která ji přinese, a jedna, která těsně ne ----------
 {
-  const M = await import('./js/merits.js?v=65');
+  const M = await import('./js/merits.js?v=66');
   // figurky dostanou čísla původních (ze základního postavení); co je navíc, přišlo ze Spásy
   const zpos = (map, turn = 'w', extra = {}) => {
     const s = E.initialState(), left = s.board.filter(Boolean); let id = 200;
@@ -621,9 +621,37 @@ t('Klatba má pevné pořadí a časový limit', () => {
   });
 }
 
+// ---------- partie s náhodným hráčem nesmí uvíznout ----------
+{
+  const L = await import('./js/limit.js?v=66'), M = await import('./js/merits.js?v=66'), min = 60000;
+  const V = (o) => { const v = L.verdict({ mine: false, turn: 0, away: 0, awake: 10 * min, ...o }); return v ? v.loser + ' ' + v.why : null; };
+  t('Kontumace: soupeř pryč tři minuty prohrává, ať je na tahu kdokoli', () => {
+    eq(V({ away: 3 * min - 1 }), null); eq(V({ away: 3 * min }), 'foe away'); eq(V({ away: 3 * min, mine: true }), 'foe away');
+  });
+  t('Kontumace: pět minut bez tahu', () => {
+    eq(V({ mine: true, turn: 5 * min - 1 }), null); eq(V({ mine: true, turn: 5 * min }), 'me idle');
+    eq(V({ turn: 5 * min }), null, 'soupeř ještě chvíli čeká na opožděný tah'); eq(V({ turn: 5 * min + 10000 }), 'foe idle');
+    eq(V({ mine: true, turn: 9 * min, away: min }), null, 'bez soupeře čas na tah neprohrává');
+  });
+  t('Kontumace: po uspání stránky nebo výpadku se nejdřív čeká na zprávy', () => { eq(V({ turn: 9 * min, away: 9 * min, awake: 19999 }), null); eq(V({ turn: 9 * min, awake: 20000 }), 'foe idle'); });
+  t('Kontumace: rozsudek platí, i když tah poraženého už nestihl dorazit', () => {
+    ok(L.holds(4, ['w', 'b', 'w', 'b'], 'w')); ok(L.holds(4, ['w', 'b', 'w', 'b', 'w'], 'w')); ok(!L.holds(4, ['w', 'b', 'w', 'b', 'w', 'b'], 'w'), 'vítěz mezitím sám hrál dál');
+    ok(!L.holds(1, ['w'], 'b')); ok(!L.holds(4, ['w', 'b'], 'b'), 'tahy ještě nedorazily'); ok(!L.holds(undefined, ['w', 'b'], 'b')); ok(!L.holds(-3, ['w', 'b'], 'b'));
+  });
+  t('Odpočet se píše jako minuty a vteřiny', () => { eq([L.clock(180000), L.clock(61500), L.clock(9000), L.clock(-5)], ['3:00', '1:02', '0:09', '0:00']); });
+  t('Zásluhy: kontumace se počítá jako vzdání', () => {
+    const s0 = E.initialState(), hist = [];
+    for (let i = 0; i < 20; i++) for (const c of ['w', 'b']) hist.push({ a: 'a2a3', color: c, events: [], after: s0 });
+    for (const reason of ['resign', 'away', 'idle']) {
+      const r = { winner: 'w', reason }, J = (h, me) => M.judge(h, me, r, { random: true });
+      eq([J(hist, 'w').n.vyhra, J(hist, 'w').got.has('emauzy'), J(hist.slice(0, 38), 'w').n.vyhra, J(hist, 'b').got.has('emauzy')], [1, true, 0, false], reason);
+    }
+  });
+}
+
 // ---------- náhodný soupeř: seznamka nad napodobenou sítí (dva servery, zpoždění, ztráty), časy zkrácené ----------
 {
-  const { Matchmaker } = await import('./js/net.js?v=65');
+  const { Matchmaker } = await import('./js/net.js?v=66');
   const T = { beat: 100, again: 28, wait: 170, fresh: 360, snub: 240 }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const net = ({ lag = 25, loss = 0 } = {}) => {
     const all = [];

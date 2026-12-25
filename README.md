@@ -10,7 +10,8 @@ Původní nápad na tuto šachovou variantu (Remorse Chess) má [@bardelo_bardal
 ## Jak hrát ve dvou
 
 **S náhodným hráčem:** na úvodní stránce zvol **Hrát → Online → Hrát s náhodným hráčem** a počkej. Jakmile na totéž
-klikne někdo jiný na svém zařízení, hra vás spojí sama a barvy určí los.
+klikne někdo jiný na svém zařízení, hra vás spojí sama a barvy určí los. Aby partie nezůstala viset, prohrává ten, kdo
+na tři minuty odejde nebo pět minut netáhne. S cizím hráčem se v chatu posílají jen hotové věty.
 
 **S přítelem:**
 

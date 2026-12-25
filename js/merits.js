@@ -1,7 +1,7 @@
 // Schizma – Zásluhy (achievementy): seznam, vyhodnocení partie a uložení v tomto prohlížeči. Bez DOM.
 // Partie se vždy vyhodnotí celá od prvního tahu a výsledek se uloží pod jejím číslem, takže obnovená stránka,
 // znovu otevřená hra ani opravený průběh online partie nic nezapočítají dvakrát.
-import * as E from './engine.js?v=65';
+import * as E from './engine.js?v=66';
 
 // 1 Kardinála, 2–4 Kardinály, 5 a víc Kardinálů
 const plural = (n, one, few, many) => (n === 1 ? one : n < 5 ? few : many);
@@ -154,8 +154,8 @@ export function judge(hist, me, result, info = {}) {
 
   if (result) {
     const end = result.reason === 'anathema' || result.reason === 'interdict'; // rozhodlo se na šachovnici
-    const won = result.winner === me && (end || moves >= FULL);
-    const whole = won || (moves >= FULL && !(result.reason === 'resign' && result.winner !== me));
+    const won = result.winner === me && (end || moves >= FULL); // vzdání a kontumace až od FULL tahů
+    const whole = won || (moves >= FULL && (end || result.reason === 'draw')); // kdo se vzdal, odešel nebo netáhl, partii nedohrál
     const last = hist.length ? hist[hist.length - 1].after : START;
     if (whole) {
       if (!slow) got.add('santiago');

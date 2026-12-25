@@ -1,5 +1,5 @@
 // Text pravidel zobrazený v aplikaci
-import { pieceSVG, ICON } from './pieces.js?v=65';
+import { pieceSVG, ICON } from './pieces.js?v=66';
 
 const m = (t) => `<span class="mini w">${pieceSVG(t)}</span><span class="mini b">${pieceSVG(t)}</span>`;
 
@@ -135,6 +135,7 @@ a jím zajatý hodnostář (Papež či Kardinál má navíc okovy).</p>
   <li>Pulzující oranžový kruh pod Papežem = je v dosahu soupeřovy Hranice (Ignis!). Okovy = Zajetí, Křižák, který drží, má rudý rámeček.</li>
   <li>Tlačítko <b>Dosah Hranic</b> zvýrazní pole v dosahu tvých Hranic (oranžově) a soupeřových (fialově šrafovaně).
   U jména hráče je vidět Žár obou jeho Hranic.</li>
+  <li>Partie s náhodným hráčem nemůže uvíznout: kdo na tři minuty odejde nebo pět minut netáhne, prohrává.</li>
 </ul>
 
 <h3>Výklad nejasných míst</h3>
