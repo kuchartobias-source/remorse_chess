@@ -621,6 +621,26 @@ t('Klatba má pevné pořadí a časový limit', () => {
   });
 }
 
+// ---------- znaky na svíčkách a v lemu Kodexu ----------
+{
+  const S = await import('./js/signs.js?v=66');
+  t('Svíčky: pořadí platí od kteréhokoli znaku, ale jen směrem, kterým jde lem', () => {
+    for (let k = 0; k < 6; k++) ok(S.inOrder([0, 1, 2, 3, 4, 5].map((i) => (i + k) % 6)), k);
+    ok(!S.inOrder([5, 4, 3, 2, 1, 0])); ok(!S.inOrder([0, 1, 2, 3, 5, 4])); ok(!S.inOrder([0, 1, 2, 3, 4])); ok(!S.inOrder([]));
+  });
+  t('Svíčky: žádné prosté pořadí hádanku nevyřeší', () => {
+    eq([...S.PLACE].sort(), [0, 1, 2, 3, 4, 5]);
+    for (const o of [[0, 1, 2, 3, 4, 5], [0, 5, 1, 4, 2, 3], [5, 0, 4, 1, 3, 2], [2, 3, 1, 4, 0, 5], [0, 2, 4, 1, 3, 5], [1, 3, 5, 0, 2, 4], [0, 1, 2, 5, 4, 3], [2, 1, 0, 3, 4, 5], [0, 3, 1, 4, 2, 5]]) for (const x of [o, [...o].reverse()]) ok(!S.inOrder(x.map((i) => S.PLACE[i])), x.join(''));
+  });
+  t('Lem Kodexu je platný obrázek a dlaždice na sebe navazují', () => {
+    const d = new DOMParser().parseFromString(S.hem(), 'image/svg+xml'); ok(!d.querySelector('parsererror'));
+    eq(d.documentElement.getAttribute('viewBox'), `0 0 26 ${S.TILE}`);
+    const ends = [...d.querySelectorAll('svg > g[transform]')].map((g) => { const n = g.querySelector('path').getAttribute('d').split(/M/)[1].match(/-?[\d.]+/g).map(Number); return [+g.getAttribute('transform').match(/ (-?[\d.]+)\)/)[1], n[0], n[1], n[n.length - 2], n[n.length - 1]]; });
+    eq(ends.length, S.COUNT + 2);
+    ends.forEach((e, i) => { eq([e[1], e[2]], [0, 0]); if (i < ends.length - 1) eq([e[3], e[0] + e[4]], [0, ends[i + 1][0]], i); });
+  });
+}
+
 // ---------- partie s náhodným hráčem nesmí uvíznout ----------
 {
   const L = await import('./js/limit.js?v=66'), M = await import('./js/merits.js?v=66'), min = 60000;

@@ -65,7 +65,7 @@ export const CHAPTERS = [
     { id: 'emauzy', name: 'Cesta do Emauz', text: 'Dohraj partii s náhodným hráčem.' },
     { id: 'smir', name: 'Kutnohorský smír', text: 'Uzavři remízu, nejdřív po dvaceti svých tazích.' },
     { id: 'sedmy', name: 'Sedmého dne', count: 'kampan', text: 'Dokonči všech sedm dní výuky.' },
-    { id: 'teneb', name: 'Temné hodinky', secret: true, text: 'Zhasni na úvodu všechny svíce.' },
+    { id: 'teneb', name: 'Temné hodinky', secret: true, text: 'Zhasni na úvodu všechny svíce ve správném pořadí.' },
     { id: 'klatba', name: 'Zvon, kniha a svíce', secret: true, text: 'Vyslov nad sebou klatbu ve správném pořadí.' },
   ] },
 ];

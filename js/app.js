@@ -5,6 +5,7 @@ import { FX } from './fx.js?v=66';
 import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=66';
 import { setupSeek } from './seek.js?v=66';
 import * as Lim from './limit.js?v=66';
+import { trim } from './signs.js?v=66';
 import { RULES_HTML } from './rules.js?v=66';
 import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=66';
 import { MusicPlayer } from './music.js?v=66';
@@ -117,6 +118,7 @@ function setupScroll(dlg, closeBtn) {
 // ---------------- Pravidla ----------------
 function setupRules() {
   const dlg = $('rules');
+  trim(); // lem na okraji Kodexu
   $('rules-body').innerHTML = RULES_HTML;
   const open = () => openScroll(dlg);
   $('btn-rules').onclick = open;

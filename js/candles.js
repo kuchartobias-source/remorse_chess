@@ -1,5 +1,6 @@
 // Schizma – svíčky na úvodu: šest oltářních svícnů po stranách stolce, sedmá svíce až po sedmi dnech výuky.
-// Co všechno svíčky umějí, se v aplikaci nikde nepíše.
+// Na každé svíčce je vyrytý jeden znak z lemu Kodexu. Co všechno svíčky umějí, se v aplikaci nikde nepíše.
+import { PLACE, inOrder, sign } from './signs.js?v=66';
 
 // Pravá klatba má pevné pořadí: zvon, kniha, svíce. Cokoli jiného mezi tím obřad zruší.
 export function rite(limit = 90000, now = Date.now) {
@@ -19,15 +20,17 @@ export function rite(limit = 90000, now = Date.now) {
 const FLAME = '<svg class="cd-fl" viewBox="0 0 34 20"><path d="M17 3C13.6 8.4 12.8 11 12.8 13.2A4.2 4.2 0 0 0 21.2 13.2C21.2 10.8 19.7 7.8 17 3Z" fill="#ef8f1c"/><path d="M17 8C15.5 10.7 15.2 12 15.2 13.4A1.8 1.8 0 0 0 18.8 13.4C18.8 11.9 18.2 10.2 17 8Z" fill="#fff0a6"/></svg>';
 const WICK = '<path d="M17 20.500V15.500" stroke="#2a1608" stroke-width="1.300"/>';
 
-// h = výška svícnu bez svíčky; kreslí se v jednotkách, velikost určí měřítko
-function stick(h) {
-  const H = h + 62, y = (v) => H - v;
+// h = výška svícnu bez svíčky, g = vyrytý znak; kreslí se v jednotkách, velikost určí měřítko
+const WAX = 72;
+function stick(h, g) {
+  const H = h + WAX, y = (v) => H - v;
   return `<svg viewBox="0 0 34 ${H}">${WICK}
-  <path d="M12.400 21.600Q12.800 19.400 14.800 20Q17 20.800 19.200 19.800Q21.600 19 21.600 21.600V58H12.400Z" fill="#efe2c2" stroke="#6b5334" stroke-width=".8"/>
-  <path d="M14 22V30Q14.900 32 15.800 30V24" fill="#fff8e4" stroke="#b79c6c" stroke-width=".5"/><path d="M19.900 22V58" stroke="#c3a878" stroke-width="1.800" opacity=".6"/>
+  <path d="M9 21.900Q9.500 19.400 12.300 20.100Q17 21.200 21 19.900Q25 18.900 25 21.900V68H9Z" fill="#efe2c2" stroke="#6b5334" stroke-width=".8"/>
+  <path d="M10.600 22V27.500Q11.500 29.500 12.400 27.500V23.500" fill="#fff8e4" stroke="#b79c6c" stroke-width=".5"/><path d="M23.300 22V68" stroke="#c3a878" stroke-width="2.400" opacity=".55"/>
+  <g class="cd-sign">${sign(g, 17.100, 46.300, 0.78, '#fffdf4')}${sign(g, 16.700, 45.800, 0.78, '#8a5526')}</g>
   <g stroke="#3a2208" stroke-width=".9" stroke-linejoin="round">
-   <path d="M7 57.500H27L24.500 61.500H9.500Z" fill="#e3bb5c"/><path d="M15.400 61.500H18.600V${y(13)}H15.400Z" fill="#c9983c"/>
-   <ellipse cx="17" cy="${62 + h * 0.18}" rx="5" ry="3.600" fill="#e3bb5c"/><ellipse cx="17" cy="${62 + h * 0.5}" rx="4" ry="2.800" fill="#e3bb5c"/>
+   <path d="M5.500 67.500H28.500L25.500 71.500H8.500Z" fill="#e3bb5c"/><path d="M15.400 71.500H18.600V${y(13)}H15.400Z" fill="#c9983c"/>
+   <ellipse cx="17" cy="${WAX + h * 0.2}" rx="5" ry="3.600" fill="#e3bb5c"/><ellipse cx="17" cy="${WAX + h * 0.52}" rx="4" ry="2.800" fill="#e3bb5c"/>
    <path d="M15.400 ${y(14)}L7 ${y(4)}H27L18.600 ${y(14)}Z" fill="#c9983c"/><path d="M4.500 ${y(4)}H29.500V${y(0.6)}H4.500Z" fill="#e3bb5c"/>
   </g></svg>${FLAME}`;
 }
@@ -43,7 +46,7 @@ const paschal = () => `<svg viewBox="0 0 34 ${PASCHAL}">${WICK}
   <g stroke="#3a2208" stroke-width=".9" stroke-linejoin="round"><path d="M5.500 130H28.500L26 136H8Z" fill="#e3bb5c"/><path d="M12 136H22L24 143H10Z" fill="#c9983c"/><path d="M4 143H30V149H4Z" fill="#e3bb5c"/></g></svg>${FLAME}`;
 
 // Výšky svícnů zleva doprava, v jednotkách obrázku stolce vysokého 406; ke stolci stoupají
-const ROW = [70, 95, 120, 120, 95, 70];
+const ROW = [60, 85, 110, 110, 85, 60];
 
 export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () => {} }) {
   const lobby = $('lobby'), title = lobby.querySelector('.hero h1'), name = title.textContent;
@@ -56,7 +59,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () 
   const layer = document.createElement('div');
   layer.className = 'candles';
   layer.setAttribute('aria-hidden', 'true');
-  const defs = ROW.map((h) => ({ H: h + 62, svg: stick(h) }));
+  const defs = ROW.map((h, i) => ({ H: h + WAX, svg: stick(h, PLACE[i]) }));
   if (seventh) defs.push({ H: PASCHAL, svg: paschal(), holy: true });
   layer.innerHTML = defs.map((c) => `<div class="cdl${c.holy ? ' holy' : ''}"><u></u>${c.svg}<b class="cd-smk"></b><i class="cd-hit"></i></div>`).join('');
   lobby.appendChild(layer);
@@ -103,8 +106,9 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () 
 
   // ---------- zhasnout a rozsvítit ----------
   const isOut = (e) => e.classList.contains('out');
-  const snuff = (e) => { e.classList.add('out', 'fume'); setTimeout(() => e.classList.remove('fume'), 2400); };
-  const light = (e) => e.classList.remove('out', 'fume');
+  let gone = []; // zhaslé svíce v pořadí, v jakém zhasly
+  const snuff = (e) => { gone.push(e); e.classList.add('out', 'fume'); setTimeout(() => e.classList.remove('fume'), 2400); };
+  const light = (e) => { gone = gone.filter((x) => x !== e); e.classList.remove('out', 'fume'); };
   const cast = rite();
   let busy = false;
 
@@ -129,15 +133,25 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () 
     document.addEventListener('click', go, true);
     document.addEventListener('keydown', go, true);
   });
+  const kindle = async () => { sfx.light(0); for (const k of [[2, 3], [1, 4], [0, 5]]) { k.forEach((i) => light(six[i])); await wait(190); } };
   const relight = async () => {
     dark.classList.remove('on');
-    sfx.light(0);
-    for (const k of [[2, 3], [1, 4], [0, 5]]) { k.forEach((i) => light(six[i])); await wait(190); }
+    await kindle();
     await wait(700);
     dark.hidden = true;
   };
 
-  // Temné hodinky: zhasly všechny svíce
+  // Zhaslo všech šest: ve správném pořadí přijde tma, jinak se svíce po chvíli samy rozhoří a nic se nestane
+  async function allOut() {
+    busy = true;
+    const right = inOrder(gone.filter((e) => six.includes(e)).map((e) => PLACE[six.indexOf(e)]));
+    await wait(right ? 500 : 900);
+    if (right) return tenebrae();
+    await kindle();
+    busy = false;
+  }
+
+  // Temné hodinky: svíce zhasly v pořadí, které píše lem Kodexu
   async function tenebrae() {
     busy = true;
     show('<p>Zvon, kniha a svíce.<br>Kdo zná pořadí, zná klatbu.</p>', 'teneb');
@@ -184,7 +198,7 @@ export function setupCandles({ $, sfx, unlock, calmMotion, seventh, secret = () 
     if (isOut(e)) { light(e); sfx.ignis(0); cast(''); return; }
     snuff(e); sfx.extinguish(0);
     if (cast('svice')) excommunicate();
-    else if (six.every(isOut)) setTimeout(tenebrae, 500);
+    else if (six.every(isOut)) allOut();
   });
   $('btn-sound').addEventListener('click', () => cast('zvon'));
   $('history').addEventListener('close', () => cast('kniha'));

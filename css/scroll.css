@@ -32,13 +32,14 @@ dialog.rules.closing::backdrop { animation: scrollfade .5s .1s ease-in reverse b
 .rules .rbody {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 6px 14px 22px 50px;
-  /* attachment local: úponek i skvrny jedou s textem */
-  background: var(--vine) 8px 0 / 26px 120px repeat-y local, var(--parch-stain) 0 0 / 760px 1300px repeat local;
+  /* attachment local: lem (kreslí ho js/signs.js) i skvrny jedou s textem */
+  background: var(--vine) 6px 0 / 30px auto repeat-y local, var(--parch-stain) 0 0 / 760px 1300px repeat local;
 }
 @media (max-width: 600px) {
   :root { --roll-out: 12px; --roll-h: 22px; }
-  .rsheet { padding: 14px 18px 12px 14px; }
-  .rules .rbody { padding-left: 12px; padding-right: 10px; overflow-x: hidden; background: var(--parch-stain) 0 0 / 760px 1300px repeat local; }
+  .rsheet { padding: 14px 18px 12px 6px; }
+  .rules .rhead { padding-left: 20px; }
+  .rules .rbody { padding-left: 20px; padding-right: 10px; overflow-x: hidden; background: var(--vine) 0 0 / 15px auto repeat-y local, var(--parch-stain) 0 0 / 760px 1300px repeat local; }
   .rules table { width: 100%; font-size: 14px; }
   .rules td, .rules th { padding: 4px 3px; overflow-wrap: break-word; hyphens: manual; letter-spacing: 0; } /* sloupce podle nejdelšího slova, ať se slova nelámou */
   .rules .rhead h2 { font-size: 19px; }
