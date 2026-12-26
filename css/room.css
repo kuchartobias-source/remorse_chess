@@ -1,57 +1,186 @@
-/* Místnost za dveřmi (js/room.js): ploché kresby v prostoru a vrstvy světla nad nimi */
-dialog.room { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #05040b; color: #f3e3bd; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Místnosti za dveřmi (js/room.js): ploché kresby v prostoru. Světlo je součást dílů, takže se s pohledem nehýbe. */
+dialog.room { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #030207; color: #f3e3bd; touch-action: none; user-select: none; -webkit-user-select: none; }
 dialog.room::backdrop { background: rgba(5, 2, 4, .55); }
 .r-defs { position: absolute; }
-.room > i, .r-p > i { display: block; position: absolute; pointer-events: none; }
+.r-p > i, .r-p > div > i { display: block; position: absolute; pointer-events: none; }
 /* jednotky kresby: 900 na výšku okna, střed v oku hráče */
 .r-stage { outline: 0; position: absolute; left: 50%; top: 50%; width: 0; height: 0; perspective: 760px; transform: scale(var(--s)); }
 .r-world { position: absolute; transform-style: preserve-3d; transform-origin: 0 0; will-change: transform; }
 .r-p { position: absolute; left: 0; top: 0; transform-origin: 0 0; backface-visibility: visible; }
 .r-p > svg { display: block; position: absolute; left: 0; top: 0; }
 .r-p .pc { --pb: #f3ead6; --pt: #c99a36; --pl: #3a2817; --pd: #7d1f26; overflow: visible; }
+.r-p .pc.cerna { --pb: #2f2a31; --pt: #c99a36; --pl: #d8c49a; --pd: #a3121f; }
 .r-napis { font: 700 33px/1 var(--font-title); fill: #e9c25d; }
+/* teplé světlo ohně na stěnách: nejjasnější tam, kde je k ohni nejblíž */
+.r-sv { inset: 0; background: radial-gradient(circle at var(--cx) var(--cy), rgba(255, 200, 116, .34), rgba(255, 170, 88, .12) 240px, rgba(84, 32, 12, .24) 430px, rgba(44, 15, 9, .5) 640px, rgba(18, 5, 8, .76) 900px); }
+.r-sv.daleko { background: radial-gradient(circle at var(--cx) var(--cy), rgba(255, 190, 104, .26), rgba(130, 60, 24, .12) 380px, rgba(40, 13, 9, .46) 800px); }
+.r-sv.nebe { background: radial-gradient(circle at var(--cx) var(--cy), rgba(255, 180, 96, .2), rgba(60, 24, 14, .2) 380px, rgba(16, 5, 12, .66) 800px); }
+/* záře kolem plamenů */
+.r-kruh { left: 50%; top: -8px; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255, 190, 90, .5), rgba(255, 160, 60, .16) 45%, transparent); transition: opacity 1.2s var(--d, 0s); }
+.hori .r-kruh { opacity: 1; }
+.r-fl { position: absolute; opacity: 0; transform-origin: 50% 92%; transition: opacity .4s var(--d, 0s); }
+.hori .r-fl { opacity: 1; animation: r-fl 1.1s steps(6) infinite alternate; }
+@keyframes r-fl { 0% { transform: scale(1, .94); } 40% { transform: scale(.93, 1.07) skewX(3deg); } 70% { transform: scale(1.05, .97) skewX(-3deg); } 100% { transform: scale(.97, 1.1); } }
+
+/* ---------- kaple (vpravo): úplná tma a jediný kužel světla ---------- */
+dialog.kaple { background: #000; }
+.kaple .r-t { opacity: 0; }
+.kaple.hori .r-t { opacity: 1; }
+.kaple.vzplane .r-t { transition: opacity 1.5s ease-out var(--d); }
 .r-rose { left: 304px; top: 188px; width: 392px; height: 392px; border-radius: 50%; background: var(--glass-rose) center / 100% 100% no-repeat; }
 /* barevný odraz rozety na podlaze */
-.r-odraz { transition: opacity 1.4s; left: 300px; top: 330px; width: 400px; height: 640px; background: var(--glass-rose) center / 100% 100% no-repeat; opacity: .5; -webkit-mask: radial-gradient(closest-side, #000 40%, transparent 96%); mask: radial-gradient(closest-side, #000 40%, transparent 96%); }
-
-/* ---------- světlo ---------- */
-.room { --ox: 50%; --oy: calc(50% - 230px * var(--s)); }
-.r-noc { inset: 0; background: radial-gradient(circle at var(--ox) var(--oy), rgba(8, 9, 28, 0) 0, rgba(8, 9, 28, .06) calc(88px * var(--s)), rgba(8, 9, 28, .5) calc(170px * var(--s)), rgba(7, 7, 22, .7) calc(430px * var(--s)), rgba(4, 4, 14, .86) calc(900px * var(--s))); transition: opacity 1.4s; }
-.r-paprsek { left: 50%; top: 50%; width: calc(460px * var(--s)); height: calc(560px * var(--s)); margin: calc(-240px * var(--s)) 0 0 calc(-230px * var(--s)); clip-path: polygon(34% 0, 66% 0, 94% 100%, 6% 100%); background: linear-gradient(180deg, transparent, rgba(190, 205, 255, .3) 24%, rgba(170, 185, 255, .12) 66%, transparent); mix-blend-mode: screen; filter: blur(7px); }
-.r-teplo { inset: 0; opacity: 0; background: radial-gradient(circle at 50% calc(50% + 230px * var(--s)), rgba(255, 176, 84, .3), rgba(255, 140, 50, .12) calc(260px * var(--s)), rgba(70, 24, 8, .3) calc(620px * var(--s)), rgba(30, 8, 6, .55) calc(1050px * var(--s))); transition: opacity 1.4s; }
-.room.hori .r-noc { opacity: .12; }
-.room.hori .r-teplo { opacity: 1; }
-.room.hori .r-paprsek { opacity: .25; }
-.room.hori .r-odraz { opacity: .2; }
-/* záře kolem plamenů */
-.r-kruh { left: 50%; top: -8px; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255, 190, 90, .5), rgba(255, 160, 60, .16) 45%, transparent); transition: opacity 1.2s; }
-.r-panev .r-kruh { top: 20px; width: 620px; height: 620px; margin: -310px 0 0 -310px; }
-.room.hori .r-kruh { opacity: 1; }
-.r-zare { inset: 0; opacity: 0; background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 196, 110, .5), rgba(255, 160, 70, .2) 15vmin, transparent 34vmin); mix-blend-mode: soft-light; }
-.room.svetlo .r-noc { -webkit-mask: radial-gradient(circle at var(--lx) var(--ly), transparent 0, rgba(0, 0, 0, .12) 14vmin, #000 36vmin); mask: radial-gradient(circle at var(--lx) var(--ly), transparent 0, rgba(0, 0, 0, .12) 14vmin, #000 36vmin); }
-.room.svetlo .r-zare { opacity: 1; }
-.r-lucerna { position: absolute; left: 0; top: 0; will-change: transform; width: clamp(54px, 9vmin, 92px); margin: 6px 0 0 calc(clamp(54px, 9vmin, 92px) / -2); pointer-events: none; }
-.r-lucerna svg, .r-leti svg { display: block; width: 100%; height: auto; }
-.r-leti { position: fixed; pointer-events: none; }
-
-/* ---------- oheň a svíce ---------- */
-.r-fl { position: absolute; opacity: 0; transform-origin: 50% 92%; }
-.r-svice > .r-fl { left: 31px; top: -14px; width: 28px; height: 42px; }
+.r-odraz { left: 300px; top: 330px; width: 400px; height: 640px; background: var(--glass-rose) center / 100% 100% no-repeat; opacity: .2; -webkit-mask: radial-gradient(closest-side, #000 40%, transparent 96%); mask: radial-gradient(closest-side, #000 40%, transparent 96%); }
+/* kruh podlahy pod kuželem; prostředek leží ve stínu pánve */
+.r-kolo { -webkit-mask: radial-gradient(closest-side, #000 60%, rgba(0, 0, 0, .55) 74%, transparent 90%); mask: radial-gradient(closest-side, #000 60%, rgba(0, 0, 0, .55) 74%, transparent 90%); }
+.r-kolo > svg { filter: saturate(.72) brightness(1.04); }
+.r-kolo::after { content: ''; position: absolute; inset: 0; background: radial-gradient(closest-side, rgba(3, 3, 12, .84) 38%, rgba(4, 4, 14, .5) 47%, rgba(150, 170, 235, .1) 58%); }
+.kaple.hori .r-kolo { opacity: 0; transition: opacity 1.6s .4s; }
+.r-kuzel, .r-blik, .r-vln { pointer-events: none; }
+.r-svazek, .r-kuzel.zadni::before { inset: 0; background: conic-gradient(from 173.20deg at 230px -377px, rgba(214, 224, 255, 0.000) 0.00deg, rgba(214, 224, 255, 0.014) 0.57deg, rgba(214, 224, 255, 0.040) 1.13deg, rgba(214, 224, 255, 0.071) 1.70deg, rgba(214, 224, 255, 0.106) 2.27deg, rgba(214, 224, 255, 0.142) 2.83deg, rgba(214, 224, 255, 0.178) 3.40deg, rgba(214, 224, 255, 0.212) 3.97deg, rgba(214, 224, 255, 0.242) 4.53deg, rgba(214, 224, 255, 0.266) 5.10deg, rgba(214, 224, 255, 0.285) 5.67deg, rgba(214, 224, 255, 0.296) 6.23deg, rgba(214, 224, 255, 0.300) 6.80deg, rgba(214, 224, 255, 0.296) 7.37deg, rgba(214, 224, 255, 0.285) 7.93deg, rgba(214, 224, 255, 0.266) 8.50deg, rgba(214, 224, 255, 0.242) 9.07deg, rgba(214, 224, 255, 0.212) 9.63deg, rgba(214, 224, 255, 0.178) 10.20deg, rgba(214, 224, 255, 0.142) 10.77deg, rgba(214, 224, 255, 0.106) 11.33deg, rgba(214, 224, 255, 0.071) 11.90deg, rgba(214, 224, 255, 0.040) 12.47deg, rgba(214, 224, 255, 0.014) 13.03deg, rgba(214, 224, 255, 0.000) 13.60deg, transparent 13.60deg); -webkit-mask: linear-gradient(#000 40%, rgba(0, 0, 0, .62) 86%, transparent 99%); mask: linear-gradient(#000 40%, rgba(0, 0, 0, .62) 86%, transparent 99%); }
+.r-kuzel.zadni::before { content: ''; position: absolute; opacity: .9; }
+.r-svazek { opacity: .42; }
+.kaple.hori .r-kuzel { opacity: .26; transition: opacity 2s; }
+/* prach ve světle */
+.r-prach { inset: 0; opacity: .85; --z: rgba(244, 247, 255, .95); background: radial-gradient(circle 2.200px at 196px 520px, var(--z), transparent), radial-gradient(circle 1.600px at 262px 610px, var(--z), transparent), radial-gradient(circle 2px at 230px 730px, var(--z), transparent), radial-gradient(circle 1.500px at 170px 815px, var(--z), transparent), radial-gradient(circle 2.400px at 292px 850px, var(--z), transparent), radial-gradient(circle 1.600px at 214px 930px, var(--z), transparent), radial-gradient(circle 2px at 318px 985px, var(--z), transparent), radial-gradient(circle 1.700px at 150px 1010px, var(--z), transparent); animation: r-prach 17s ease-in-out infinite alternate; }
+.r-prach.p2 { background-position: 34px 46px; animation-duration: 23s; animation-direction: alternate-reverse; opacity: .7; }
+@keyframes r-prach { from { transform: translate(-9px, 34px); } 50% { transform: translate(11px, -6px); } to { transform: translate(-6px, -52px); } }
+/* pánev */
+.r-panev { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-panev .r-kruh { top: 6px; width: 760px; height: 760px; margin: -380px 0 0 -380px; background: radial-gradient(closest-side, rgba(255, 190, 90, .46), rgba(255, 160, 60, .1) 42%, transparent 84%); }
+.r-panev .r-spodek { transition: opacity 1s; }
+.hori .r-spodek { opacity: .35; }
+.r-uhli { fill: #2c2422; transition: fill .6s; }
+.hori .r-uhli { fill: #d9561c; }
 .r-ohen { position: absolute; left: 0; top: 0; }
-.r-ohen .fa { left: 74px; top: -58px; width: 72px; height: 112px; } .r-ohen .fb { left: 38px; top: -14px; width: 48px; height: 74px; } .r-ohen .fc { left: 134px; top: -18px; width: 48px; height: 76px; } .r-ohen .fd { left: 62px; top: 2px; width: 40px; height: 60px; } .r-ohen .fe { left: 116px; top: 4px; width: 40px; height: 60px; }
-.r-uhli { fill: #2c2422; }
-.room.hori .r-uhli { fill: #c5461a; }
-.room.hori .r-fl { opacity: 1; animation: r-fl 1.1s steps(6) infinite alternate; }
-.room.hori .r-ohen .fb { animation-duration: .9s; animation-delay: -.3s; } .room.hori .r-ohen .fc { animation-duration: 1.3s; animation-delay: -.8s; } .room.hori .r-ohen .fd { animation-duration: .8s; animation-delay: -.5s; } .room.hori .r-ohen .fe { animation-duration: 1s; animation-delay: -.2s; }
-@keyframes r-fl { 0% { transform: scale(1, .94); } 40% { transform: scale(.93, 1.07) skewX(3deg); } 70% { transform: scale(1.05, .97) skewX(-3deg); } 100% { transform: scale(.97, 1.1); } }
+.r-ohen .fa { left: 87px; top: 16px; width: 46px; height: 56px; } .r-ohen .fb { left: 34px; top: -20px; width: 50px; height: 80px; } .r-ohen .fc { left: 136px; top: -24px; width: 50px; height: 82px; } .r-ohen .fd { left: 60px; top: 6px; width: 40px; height: 60px; } .r-ohen .fe { left: 118px; top: 8px; width: 40px; height: 60px; }
+.hori .r-ohen .fb { animation-duration: .9s; animation-delay: -.3s; } .hori .r-ohen .fc { animation-duration: 1.3s; animation-delay: -.8s; } .hori .r-ohen .fd { animation-duration: .8s; animation-delay: -.5s; } .hori .r-ohen .fe { animation-duration: 1s; animation-delay: -.2s; }
+/* srdce nad pánví a křídla z ohně */
+.r-sera { position: absolute; left: -210px; top: -342px; width: 640px; height: 560px; opacity: 0; pointer-events: none; }
+.hori .r-sera { opacity: 1; }
+.vzplane .r-sera, .vzplane .r-srdce { transition: opacity .25s; }
+.r-kr { position: absolute; left: 0; top: 0; width: 640px; height: 560px; transform-origin: 320px 330px; }
+.hori .r-kr { animation: r-mava 3.600s ease-in-out infinite alternate; }
+.hori .r-kr.k1 { --a: scale(1.03, .97); --b: scale(.93, 1.05); }
+.hori .r-kr.k2 { --a: scale(.98, 1.08); --b: scale(1.04, .86); animation-duration: 2.900s; }
+.hori .r-kr.k3 { --a: scale(.94, 1); --b: scale(1.05, 1.05); animation-duration: 4.300s; }
+@keyframes r-mava { from { transform: var(--a); } to { transform: var(--b); } }
+.vzplane .r-kr { animation: r-rozepne 1.500s cubic-bezier(.2, .9, .3, 1) .1s both !important; }
+@keyframes r-rozepne { from { transform: scale(.1); } 60% { transform: scale(1.14, 1.1); } to { transform: var(--a); } }
+.r-srdce { position: absolute; left: 60px; top: -112px; width: 100px; height: 162px; opacity: 0; }
+.hori .r-srdce { opacity: 1; }
+.r-srdce svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 60%; }
+.hori .r-srdce svg { animation: r-tep 2.100s ease-in-out infinite; }
+@keyframes r-tep { 0%, 44%, 100% { transform: none; } 8% { transform: scale(1.1); } 18% { transform: scale(1.01); } 27% { transform: scale(1.065); } }
+/* dopad hvězdy: záblesk a vlna světla po podlaze */
+.r-zablesk { inset: 0; opacity: 0; background: radial-gradient(closest-side, rgba(255, 248, 220, .96), rgba(255, 190, 90, .55) 30%, rgba(255, 130, 40, .16) 60%, transparent); }
+.vzplane .r-zablesk { animation: r-zablesk 1.700s ease-out both; }
+@keyframes r-zablesk { from { opacity: 0; transform: scale(.12); } 9% { opacity: 1; transform: scale(.55); } to { opacity: 0; transform: scale(1.3); } }
+.r-vlna { inset: 0; opacity: 0; background: radial-gradient(closest-side, transparent 58%, rgba(255, 216, 134, .9) 76%, transparent 92%); }
+.vzplane .r-vlna { animation: r-vlna 1.900s cubic-bezier(.1, .6, .4, 1) both; }
+@keyframes r-vlna { from { opacity: 1; transform: scale(.2); } to { opacity: 0; transform: scale(4.6); } }
+/* schránka za obrazem Papeže: po zapálení se dvířka otevřou k hráči */
+.r-3d, .r-dvirka { transform-style: preserve-3d; }
+.r-dvirka { position: absolute; inset: 0; }
+.r-dvirka.l { transform-origin: 0 50%; }
+.r-dvirka.p { transform-origin: 100% 50%; }
+.r-dvirka > div { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.r-dvirka .rub { transform: rotateY(180deg); }
+.kaple.hori:not(.vzplane) .r-dvirka.l { transform: rotateY(-128deg); }
+.kaple.hori:not(.vzplane) .r-dvirka.p { transform: rotateY(128deg); }
+.kaple.zije .r-dvirka { transition: transform 2.600s cubic-bezier(.45, 0, .2, 1); }
+.r-svatost { inset: 0; opacity: 0; background: radial-gradient(closest-side, rgba(255, 238, 176, .1) 12%, rgba(255, 226, 150, .46) 24%, rgba(255, 200, 104, .17) 44%, transparent); }
+.kaple.hori:not(.vzplane) .r-svatost { opacity: 1; }
+.kaple.zije .r-svatost { transition: opacity 2.400s .5s; }
+.r-schranka { pointer-events: none; }
+.kaple.hori .r-schranka { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* svícny */
+.r-svice > .r-fl { left: 31px; top: -14px; width: 28px; height: 42px; }
+
+/* ---------- krypta (vlevo): měsíc oknem ve klenbě, po uhlíku svíce a kadidlo ---------- */
+.r-jmeno { font: 700 25px/1 var(--font-title); }
+.r-leta { font: 700 23px/1 var(--font-title); }
+.r-noc { inset: 0; background: radial-gradient(circle at var(--cx) var(--cy), rgba(20, 30, 74, .6), rgba(12, 17, 46, .78) 300px, rgba(6, 8, 24, .9) 620px, rgba(3, 4, 12, .95) 900px); transition: opacity 1.8s; }
+.r-noc.daleko { background: radial-gradient(circle at var(--cx) var(--cy), rgba(26, 36, 84, .62), rgba(14, 20, 52, .74) 420px, rgba(6, 8, 24, .88) 860px); }
+.r-noc.zem { background: linear-gradient(rgba(10, 14, 38, .84), rgba(10, 14, 38, .84)); -webkit-mask: radial-gradient(ellipse 205px 160px at var(--cx) var(--cy), rgba(0, 0, 0, .3) 66%, #000 100%); mask: radial-gradient(ellipse 205px 160px at var(--cx) var(--cy), rgba(0, 0, 0, .3) 66%, #000 100%); }
+.r-noc.okno { -webkit-mask: radial-gradient(circle at var(--ox) var(--oy), transparent 41px, #000 43px); mask: radial-gradient(circle at var(--ox) var(--oy), transparent 41px, #000 43px); }
+.r-okoli { width: 300px; height: 112px; margin: -56px 0 0 -150px; background: radial-gradient(circle, transparent 44px, rgba(170, 190, 255, .3) 46px, rgba(150, 172, 250, 0) 56px); }
+.krypta.hori .r-noc { opacity: .3; }
+/* svíce a řeřavé uhlí svítí méně než oheň v pánvi */
+.krypta .r-sv { background: radial-gradient(circle at var(--cx) var(--cy), rgba(255, 176, 84, .3), rgba(255, 150, 70, .1) 260px, rgba(66, 24, 14, .3) 470px, rgba(30, 10, 12, .56) 720px, rgba(12, 5, 10, .76) 980px); }
+.krypta .r-sv.nebe { background: radial-gradient(circle at var(--cx) var(--cy), rgba(255, 170, 90, .16), rgba(52, 22, 18, .34) 340px, rgba(12, 5, 12, .74) 820px); }
+.krypta .r-sv.daleko { background: radial-gradient(circle at var(--cx) var(--cy), rgba(255, 176, 90, .24), rgba(120, 56, 26, .14) 330px, rgba(26, 9, 12, .5) 780px); }
+/* měsíční skvrna na podlaze, uprostřed stín kadidelnice */
+.r-mesic { width: 410px; height: 320px; margin: -160px 0 0 -205px; background: radial-gradient(ellipse 27% 25%, rgba(6, 8, 26, .8) 62%, transparent), radial-gradient(closest-side, rgba(176, 194, 255, .3) 62%, transparent); transition: opacity 1.8s; }
+.r-luna { filter: blur(5px); transition: opacity 1.8s; }
+.krypta.hori .r-mesic { opacity: .2; }
+.krypta.hori .r-luna { opacity: .3; }
+.r-svit { inset: 0; opacity: 0; transition: opacity 2s 1s; }
+.krypta.hori .r-svit { opacity: 1; }
+/* bludiště: oheň v něm oběhne cestu do středu a kámen se odsune ze schodiště */
+.r-cesta, .r-cesta svg { position: absolute; left: 0; top: 0; }
+.r-cesta path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1000 1000; stroke-dashoffset: 1001; opacity: 0; }
+.r-cesta .zar { stroke: rgba(255, 120, 30, .34); stroke-width: 19; }
+.r-cesta .ohen { stroke: #ff9a2e; stroke-width: 9; }
+.r-cesta .jadro { stroke: #ffedab; stroke-width: 3.500; }
+.r-cesta .jiskra { stroke: #fff7dc; stroke-width: 15; stroke-dasharray: 7 2000; stroke-dashoffset: 8; }
+.krypta.hori:not(.deje) .r-cesta path:not(.jiskra), .krypta.bezi .r-cesta path { stroke-dashoffset: 0; opacity: 1; }
+.krypta.bezi .r-cesta .jiskra { stroke-dashoffset: -992; }
+.krypta.bezi:not(.deje) .r-cesta .jiskra { opacity: 0; }
+.krypta.zije .r-cesta path { transition: stroke-dashoffset 3.600s linear, opacity .1s; }
+.r-kamen { position: absolute; width: 120px; height: 128px; transform-origin: 60px 60px; }
+.krypta.hori:not(.deje) .r-kamen { transform: translate(-240px, 112px) rotate(-68deg); }
+.krypta.zije .r-kamen { transition: transform 1.850s cubic-bezier(.5, 0, .4, 1); }
+.r-studna { width: 424px; height: 424px; margin: -212px 0 0 -212px; border-radius: 50%; }
+.krypta.hori .r-studna { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-zlato { width: 420px; height: 420px; margin: -210px 0 0 -210px; opacity: 0; background: radial-gradient(closest-side, transparent 22%, rgba(255, 214, 122, .52) 24%, rgba(255, 180, 78, .16) 58%, transparent); }
+.r-zdola { inset: 0; opacity: 0; background: radial-gradient(closest-side, rgba(255, 222, 140, .06) 12%, rgba(255, 210, 120, .26) 24%, rgba(255, 186, 88, .13) 50%, transparent); }
+.krypta.hori:not(.deje) .r-zlato, .krypta.hori:not(.deje) .r-zdola { opacity: 1; }
+.krypta.zije .r-zlato, .krypta.zije .r-zdola { transition: opacity 1.700s .4s; }
+/* kadidelnice */
+.r-kad { cursor: pointer; transform-origin: 0 0; -webkit-tap-highlight-color: transparent; }
+.r-kyv { position: absolute; inset: 0; transform-origin: 50% 0; }
+.r-kyv > svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.hori .r-kyv { animation: r-kyv 6.400s ease-in-out infinite alternate; }
+@keyframes r-kyv { from { transform: rotate(-1.300deg); } to { transform: rotate(1.300deg); } }
+.r-viko { transition: transform .7s cubic-bezier(.4, 0, .3, 1); }
+.otevrena .r-viko { transform: translateY(-74px); }
+.r-okna { fill: #131017; stroke: #131017; stroke-width: 1.500; transition: fill .7s; }
+.r-uhli2 { fill: #131017; transition: fill .5s; }
+.zhne .r-okna, .hori .r-okna { fill: #ffa53a; stroke: #7a2a0c; }
+.zhne .r-uhli2, .hori .r-uhli2 { fill: #ff8a2a; }
+.r-kad .r-kruh { top: auto; bottom: 110px; width: 620px; height: 620px; margin: 0 0 -310px -310px; }
+.zhne .r-kad .r-kruh { opacity: .8; transition: opacity .8s; }
+.r-dymy { position: absolute; left: 120px; bottom: 318px; width: 0; height: 0; pointer-events: none; }
+.r-dym { position: absolute; left: -62px; top: -52px; width: 124px; height: 104px; opacity: 0; }
+.zhne .r-dym, .hori .r-dym { animation: r-dym 9s linear infinite; }
+.r-dym.d2 { animation-delay: -1.500s !important; } .r-dym.d3 { animation-delay: -3s !important; } .r-dym.d4 { animation-delay: -4.500s !important; } .r-dym.d5 { animation-delay: -6s !important; } .r-dym.d6 { animation-delay: -7.500s !important; }
+@keyframes r-dym {
+  from { opacity: 0; transform: translate(0, 26px) scale(.16) rotate(-12deg); }
+  7% { opacity: .94; }
+  30% { opacity: .88; transform: translate(20px, -92px) scale(.5) rotate(8deg); }
+  58% { opacity: .6; transform: translate(-22px, -224px) scale(.92) rotate(-10deg); }
+  80% { opacity: .26; transform: translate(12px, -338px) scale(1.26) rotate(4deg); }
+  to { opacity: 0; transform: translate(26px, -440px) scale(1.560) rotate(14deg); }
+}
+/* blesk: dvakrát se rozjasní měsíční okénko i celá klenba */
+.pred .r-noc, .pred .r-luna, .pred .r-mesic, .pred .r-sv, .pred .r-svit { will-change: opacity; }
+.blesk .r-noc { animation: r-blesk .9s linear both; }
+.blesk .r-luna { animation: r-blesk2 .9s linear both; }
+@keyframes r-blesk { 0% { opacity: 1; } 8% { opacity: .15; } 22% { opacity: .9; } 34% { opacity: .3; } 100% { opacity: .3; } }
+@keyframes r-blesk2 { 0% { opacity: 1; } 8% { opacity: 1.6; filter: blur(2px) brightness(2); } 30% { opacity: 1; filter: blur(5px); } 100% { opacity: .3; } }
+
+/* ---------- předmět v letu ---------- */
+.r-leti { position: fixed; pointer-events: none; will-change: transform; }
+.r-leti svg { display: block; width: 100%; height: auto; position: relative; }
+.r-ohon { position: absolute; left: 24%; bottom: 50%; width: 52%; height: 78vh; background: linear-gradient(0deg, rgba(255, 236, 170, .98), rgba(255, 158, 48, .7) 22%, rgba(236, 80, 26, .28) 56%, transparent); clip-path: polygon(50% 0, 78% 60%, 100% 100%, 0 100%, 22% 60%); filter: blur(3px); }
 
 /* ---------- ovládání ---------- */
 .r-zpet { position: absolute; left: 16px; top: 16px; }
 .r-ruka { position: absolute; right: 18px; bottom: 16px; display: flex; align-items: flex-end; gap: 14px; }
-.r-ruka > * { display: block; width: clamp(54px, 9.500vmin, 88px); padding: 0; border: 0; background: none; }
+.r-ruka > * { display: block; width: clamp(48px, 8.500vmin, 78px); padding: 0; border: 0; background: none; }
+.r-ruka > [data-t="klice"] { width: clamp(38px, 6.500vmin, 60px); }
 .r-ruka > button { cursor: pointer; transition: transform .2s; -webkit-tap-highlight-color: transparent; }
 .r-ruka > button:hover, .r-ruka > button:focus-visible { transform: translateY(-5px) scale(1.06); }
 .r-ruka > button:focus-visible { outline: 2px solid #c79a3c; outline-offset: 4px; }
-.r-ruka > button[aria-pressed="true"] svg { opacity: .28; }
-.r-ruka svg { display: block; width: 100%; height: auto; }
-@media (prefers-reduced-motion: reduce) { .room.hori .r-fl { animation: none; } .room i, .r-ruka > button { transition: none; } }
+.r-ruka svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 7px rgba(0, 0, 0, .75)); }
+@media (prefers-reduced-motion: reduce) { .room, .room * { animation: none !important; transition: none !important; } }

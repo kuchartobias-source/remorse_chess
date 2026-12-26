@@ -1,7 +1,7 @@
 // Schizma – rádce: hledání tahu ve WebAssembly (mind-wasm.js) s velkou sítí (model/mind.bin). Radí v partii proti stroji
 // a rozebírá dohrané partie; soupeře hraje dál menší síť z ai.js. Pravidla uvnitř jsou stejná jako v engine.js, shodu hlídají testy.
-import { BIN, MEM, END, CONST } from './mind-wasm.js?v=69';
-import { rookHeat } from './engine.js?v=69';
+import { BIN, MEM, END, CONST } from './mind-wasm.js?v=70';
+import { rookHeat } from './engine.js?v=70';
 
 export const WIN = 30000, MATE = 29000;
 const INF = 31000, PEN = 16, HOT = 32, CODE = { P: 1, N: 2, C: 3, B: 4, R: 5, Q: 6, K: 7 }, KIND = 'xPNCBRQK';

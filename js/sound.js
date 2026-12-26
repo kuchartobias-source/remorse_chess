@@ -318,6 +318,59 @@ export const sfx = {
       thud(0.7, 0.42, 0.85); clack(0.73, 0.26, 0.6);
     }
   },
+  // tlukot srdce: dvojice hlubokých úderů; vyšší tóny jsou kvůli malým reproduktorům
+  heart(n = 1, delay = 0) {
+    if (!ok()) return;
+    for (let i = 0; i < n; i++) for (const [d, g, p] of [[0, 1, 1], [0.27, 0.72, 1.16]]) {
+      const at = delay + i * 1.05 + d;
+      tone({ f: 74 * p, f2: 41 * p, delay: at, dur: 0.24, gain: 0.62 * g, attack: 0.008 });
+      tone({ type: 'triangle', f: 172 * p, f2: 92 * p, delay: at, dur: 0.12, gain: 0.3 * g, attack: 0.006 });
+      noise({ delay: at, dur: 0.07, gain: 0.16 * g, type: 'lowpass', f: 420, f2: 160, attack: 0.004 });
+    }
+  },
+  // hvězda padá z nebe: klesající hvizd a sílící hukot, dopad už patří ohni
+  fall(delay = 0) {
+    if (!ok()) return;
+    noise({ delay, dur: 0.56, gain: 0.34, f: 3600, f2: 520, q: 1.1, attack: 0.3 });
+    tone({ type: 'triangle', f: 1900, f2: 330, delay, dur: 0.6, gain: 0.07, attack: 0.18 });
+    for (let i = 0; i < 8; i++) noise({ delay: delay + rnd(0.1, 0.7), dur: 0.01, gain: rnd(0.05, 0.14), type: 'highpass', f: 2600, q: 0.7, attack: 0.001 });
+  },
+  // kadidelnice na řetězech: články cinknou a závěs tiše zavrže
+  chain(delay = 0) {
+    if (!ok()) return;
+    creak({ delay, sighs: [[0, 0.34, 60, 130, 80, 0.7], [0.5, 0.3, 90, 70, 44, 0.45]], bands: [[1240, 12, 0.8], [2050, 14, 0.7], [3100, 14, 0.4]], gain: 0.2 });
+    for (let i = 0; i < 9; i++) {
+      const at = delay + i * 0.07 + rnd(0, 0.03), f = rnd(1500, 2900);
+      tone({ type: 'triangle', f, delay: at, dur: rnd(0.06, 0.16), gain: rnd(0.04, 0.1), attack: 0.001 });
+      noise({ delay: at, dur: 0.016, gain: 0.08, type: 'highpass', f: 3400, q: 0.7, attack: 0.001 });
+    }
+  },
+  // víko kadidelnice dosedne
+  lid(delay = 0) {
+    if (!ok()) return;
+    clack(delay, 0.22, 0.7); clack(delay + 0.035, 0.12, 0.9);
+    for (const [f, a] of [[640, 1], [1370, 0.6], [2240, 0.35]]) tone({ f, delay, dur: 0.7, gain: 0.07 * a, attack: 0.002 });
+  },
+  // hrom: prasknutí a dlouhé vzdálené dunění
+  // kámen, který se odsouvá po kameni, a nakonec dosedne
+  stone(delay = 0) {
+    if (!ok()) return;
+    for (let i = 0; i < 19; i++) noise({ delay: delay + i * 0.092 + rnd(0, 0.03), dur: 0.15, gain: rnd(0.3, 0.5) * Math.min(1, 0.35 + i / 8), f: rnd(170, 330), q: 1.5, attack: 0.03 });
+    noise({ delay, dur: 1.85, gain: 0.3, type: 'lowpass', f: 190, f2: 130, q: 0.6, attack: 0.35 });
+    thud(delay + 1.86, 0.34, 0.7);
+  },
+  // oheň, který běží po zemi `t` vteřin
+  fuse(t = 3, delay = 0) {
+    if (!ok()) return;
+    noise({ delay, dur: t, gain: 0.13, f: 900, f2: 2300, q: 0.7, attack: t * 0.4 });
+    for (let i = 0; i < t * 11; i++) noise({ delay: delay + rnd(0.05, t), dur: 0.012, gain: rnd(0.05, 0.17), type: 'highpass', f: 2500, q: 0.7, attack: 0.001 });
+  },
+  thunder(delay = 0) {
+    if (!ok()) return;
+    noise({ delay, dur: 0.16, gain: 0.5, f: 1500, f2: 380, q: 0.5, attack: 0.004 });
+    for (const [d, dur, g, f] of [[0.02, 0.9, 0.8, 420], [0.34, 1.1, 0.62, 260], [0.86, 1.5, 0.46, 190], [1.6, 1.7, 0.26, 150]]) noise({ delay: delay + d, dur, gain: g, type: 'lowpass', f, f2: f * 0.4, q: 0.6, attack: 0.05 });
+    tone({ f: 62, f2: 33, delay: delay + 0.03, dur: 1.6, gain: 0.42, attack: 0.03 });
+  },
   // kroky po kamenné podlaze
   steps(n = 3, gap = 0.52) {
     if (!ok()) return;

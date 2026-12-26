@@ -20,51 +20,29 @@
 @media (prefers-reduced-motion: reduce) { .cd-dark { transition: none; } .cd-thing { animation: cd-in .3s forwards; } }
 
 /* ---------- dveře v partii na jednom zařízení ---------- */
-@media (min-width: 1300px) and (min-height: 560px) { body.s-dvermi:has(#game:not([hidden]))::after { content: none; } }
-.door { display: block; padding: 0; border: 0; border-radius: 50% 50% 0 0 / 36% 36% 0 0; background: none; cursor: pointer; opacity: .8; transition: opacity .3s; -webkit-tap-highlight-color: transparent; }
-.door:hover, .door:focus-visible { opacity: 1; }
+/* stojí místo obou oken; křídlo, kliku i klíč kreslí js/door.js */
+@media (min-width: 1300px) and (min-height: 560px) { body.s-dvermi:has(#game:not([hidden]))::before, body.s-dvermi:has(#game:not([hidden]))::after { content: none; } }
+.door { display: block; padding: 0; border: 0; border-radius: 50% 50% 0 0 / 36% 36% 0 0; background: none; cursor: pointer; opacity: .85; transition: opacity .3s; -webkit-tap-highlight-color: transparent; }
+.door:hover, .door:focus-visible, .door.ajar { opacity: 1; }
 .door:focus-visible { outline: 2px solid #c79a3c; outline-offset: 4px; }
-.door > span { position: absolute; inset: 0; display: block; }
-.door svg { display: block; width: 100%; height: 100%; }
-.dv-za { overflow: hidden; }
-.dv-ohen { opacity: 0; transition: opacity 1s; }
-.door.teplo .dv-ohen { opacity: 1; }
-.dv-kridlo { transform-origin: 12.500% 50%; }
-.dv-klika { transform-box: view-box; transform-origin: 80.500px 135.200px; }
-.dv-klic { visibility: hidden; }
-.dv-oko { transform-box: view-box; transform-origin: 0 0; }
-.door.ajar .dv-klic, .door.klicem .dv-klic { visibility: visible; }
-/* na pootočeném křídle je klíč vidět ze strany, jak trčí ze zámku: dřík se protáhne a oko se vyrovná do kruhu */
-.dv-kridlo svg { overflow: visible; }
-.dv-drik { transform-box: view-box; transform-origin: 0 0; transform: scaleX(0); }
-.dv-hlava { transform-box: view-box; transform-origin: 0 0; }
-.door.ajar .dv-drik { transform: none; }
-.door.ajar .dv-hlava { transform: translateX(30px) scaleX(1.550); }
-/* pootevřené navždy: křídlo se otočilo na levých pantech dovnitř */
-.door.ajar .dv-kridlo { transform: perspective(520px) rotateY(50deg); }
-.door.ajar:hover .dv-kridlo, .door.ajar:focus-visible .dv-kridlo { transform: perspective(520px) rotateY(58deg); }
-@media (prefers-reduced-motion: no-preference) {
-  .dv-kridlo { transition: transform .5s cubic-bezier(.3, 0, .3, 1); }
-  .door.klicem .dv-kridlo, .door.klicem .dv-drik, .door.klicem .dv-hlava { transition: transform 1.450s cubic-bezier(.35, 0, .25, 1); }
-  .door.klicem .dv-oko { animation: dv-otoc 1.060s linear both; }
-  .door.lomcuje .dv-klika { animation: dv-klika .780s linear; }
-  .door.lomcuje .dv-kridlo { animation: dv-lomcuj .780s linear; }
-}
-/* bez pohybu: klika zůstane chvíli stisknutá */
-@media (prefers-reduced-motion: reduce) { .door.lomcuje .dv-klika { transform: rotate(-32deg); } }
-@keyframes dv-klika { 0% { transform: none; } 11%, 82% { transform: rotate(-34deg); } 90% { transform: rotate(-6deg); } 100% { transform: none; } }
-@keyframes dv-lomcuj {
-  0%, 13% { transform: perspective(520px) none; } 17% { transform: perspective(520px) translateX(1.400px) rotateY(5deg); } 24%, 32% { transform: perspective(520px) none; }
-  36% { transform: perspective(520px) translateX(1.600px) rotateY(6.500deg); } 44%, 53% { transform: perspective(520px) none; } 57% { transform: perspective(520px) translateX(1.200px) rotateY(4deg); } 66%, 100% { transform: perspective(520px) none; }
-}
-@keyframes dv-otoc { 0%, 28% { transform: rotate(0); } 49%, 68% { transform: rotate(180deg); } 89%, 100% { transform: rotate(360deg); } }
-/* na počítači stojí tam, kde by bylo pravé okno; v užším okně uprostřed volného místa vedle bočního sloupce */
+.door svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.door.leve svg { transform: scaleX(-1); }
+/* z rozsvícené místnosti padá světlo ven */
+.door.teplo { filter: drop-shadow(0 0 16px rgba(255, 176, 70, .3)); }
+.door.leve.teplo { filter: drop-shadow(0 0 16px rgba(255, 130, 60, .26)); }
+/* na počítači stojí tam, kde by byla okna; v užším okně uprostřed volného místa vedle desky */
 @media (min-width: 901px) and (min-height: 560px) {
-  .door { --free: calc((100vw - var(--bs) - 28px - 22px - var(--side-w, 336px)) / 2); --w: clamp(26px, calc(var(--free) - 18px), 104px);
-    position: fixed; z-index: 2; width: var(--w); height: calc(var(--w) * 2.270); top: 50%; margin-top: calc(var(--w) * -1.135); right: max(6px, calc((var(--free) - var(--w)) / 2), calc(var(--free) - 87px - var(--w) / 2)); }
+  .door { --free: calc((100vw - var(--bs) - 28px - 22px - var(--side-w, 336px)) / 2); --w: clamp(26px, calc(var(--free) - 22px), 104px); --side: max(8px, calc((var(--free) - var(--w)) / 2), calc(var(--free) - 87px - var(--w) / 2));
+    position: fixed; z-index: 2; width: var(--w); height: calc(var(--w) * 2.270); top: 50%; margin-top: calc(var(--w) * -1.135); }
+  .door.leve { left: var(--side); }
+  .door.prave { right: var(--side); }
 }
-/* na telefonu a v nízkém okně, kde vedle hry místo není, stojí dveře pod hrou nad patičkou */
-@media (max-width: 900px), (max-height: 559px) { .door { position: relative; width: 92px; height: 209px; margin: 26px auto 0; } .door ~ .foot.kept { margin-top: 52px; } }
+/* na telefonu a v nízkém okně, kde vedle hry místo není, stojí oboje dveře pod hrou nad patičkou */
+@media (max-width: 900px), (max-height: 559px) {
+  .doors { display: flex; justify-content: center; gap: 52px; margin: 26px auto 0; }
+  .door { position: relative; flex: none; width: 92px; height: 209px; }
+  .doors ~ .foot.kept { margin-top: 68px; }
+}
 
 /* ---------- vývojářské menu ---------- */
 dialog.klicnik { width: min(430px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; margin: auto; padding: 20px 24px; border: 1px solid #3a1f08; color: #2e1d10; font: 17px/1.3 var(--font-text); background: var(--parch-fine), var(--parch-base); box-shadow: 0 0 0 1px #c79a3c, 0 20px 50px #000; }

@@ -1,23 +1,37 @@
 // Schizma – hádanka kolem dveří: co hráč našel, co odemkl a co zapálil.
 // Celý stav leží pod jediným klíčem úložiště. Vývojářské menu (js/dev.js) ho proto umí vrátit na začátek,
 // aniž by se dotklo partií, výuky nebo zásluh. V aplikaci o hádance nikde nic nestojí.
-import { keysSVG, silverSVG, coalSVG, lampSVG } from './items.js?v=69';
-import { sfx, unlock } from './sound.js?v=69';
+import { keysSVG, silverSVG, goldLeftSVG, coalSVG, heartSVG } from './items.js?v=70';
+import { sfx, unlock } from './sound.js?v=70';
 
 // Předměty a věta, která se pod nimi ukáže při nálezu: jen malá nápověda, odkud jsou nebo kam patří
 export const THINGS = {
   klice: { line: 'Kde se dva dělí o jedno…', land: () => sfx.jingle(0) },
-  uhlik: { line: 'Jeden ze serafínů vzal z oltáře žhavý uhlík.', from: 'Iz 6,6', land: () => sfx.kindle() },
-  lucerna: { line: 'Tvé slovo svítí mým nohám na cestu.', from: 'Ž 119,105', land: () => sfx.press(0.8) },
+  uhlik: { line: 'Tu vzal anděl kadidelnici, nahrnul do ní oheň z oltáře…', from: 'Zj 8,5', land: () => sfx.kindle() },
+  srdce: { line: 'Zřítila se z nebe veliká hvězda hořící jako pochodeň.', from: 'Zj 8,10', land: () => sfx.heart(1) },
 };
-// co bez čeho nemůže být: odemčené dveře bez klíčů, oheň bez uhlíku
-const NEEDS = { dvere: 'klice', ohen: 'uhlik' };
+// Vpravo odemyká zlatý klíč (dvere) a do pánve patří srdce (ohen); vlevo stříbrný (leve) a do kadidelnice uhlík (dym).
+// Co bez čeho nemůže být: odemčené dveře bez klíčů, oheň bez toho, co ho rozdělalo.
+const NEEDS = { dvere: 'klice', leve: 'klice', ohen: 'srdce', dym: 'uhlik' };
 export const PARTS = [...Object.keys(THINGS), ...Object.keys(NEEDS)];
 
+// Do verze 69 dával uhlík Serafín a za výuku byla lucerna. Kdo je má, dostane místo nich srdce a uhlík a uvidí je jako nový nález.
+// Oheň v pravé místnosti tehdy rozdělal uhlík; srdcem si ji hráč rozsvítí sám.
+const NOW = 2;
+export function upgrade(d) {
+  if (d.v === NOW) return d;
+  const { uhlik, lucerna, ohen, nove, ...rest } = d, out = { ...rest, v: NOW };
+  if (uhlik) out.srdce = uhlik;
+  if (lucerna) out.uhlik = lucerna;
+  const fresh = [...(Array.isArray(nove) && nove.includes('klice') && d.klice ? ['klice'] : []), ...(lucerna ? ['uhlik'] : []), ...(uhlik ? ['srdce'] : [])];
+  if (fresh.length) out.nove = fresh;
+  return out;
+}
+
 // ---------- stav ----------
-// { klice, uhlik, lucerna, dvere, ohen: čas, kdy se to stalo; nove: předměty, které hráč ještě neviděl; drive: dřívější partie už se prošly }
+// { klice, uhlik, srdce, dvere, leve, ohen, dym: čas, kdy se to stalo; nove: předměty, které hráč ještě neviděl; drive: dřívější partie už se prošly; v: podoba záznamu }
 export function progress(store, key) {
-  const read = () => { const d = store.get(key); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; };
+  const read = () => { const d = store.get(key); return d && typeof d === 'object' && !Array.isArray(d) ? upgrade(d) : { v: NOW }; };
   const subs = [];
   const write = (d) => { store.set(key, d); for (const f of [...subs]) f(); };
   const put = (d, id, on, fresh) => {
@@ -40,7 +54,7 @@ export function progress(store, key) {
     // jednou: předměty za to, co hráč dokázal, než hádanka vznikla
     catchUp(ids) { const d = read(); if (d.drive) return false; d.drive = 1; for (const id of ids) put(d, id, true, true); write(d); return ids.length > 0; },
     // na začátek; dřívější partie se podruhé neprocházejí, jinak by se předměty hned vrátily
-    reset() { write({ drive: 1 }); },
+    reset() { write({ drive: 1, v: NOW }); },
     onChange(f) { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; },
   };
 }
@@ -50,7 +64,7 @@ const sheets = {};
 export const sheet = (name) => sheets[name] || (sheets[name] = new Promise((done) => {
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = new URL(`../css/${name}.css?v=69`, import.meta.url).href;
+  l.href = new URL(`../css/${name}.css?v=70`, import.meta.url).href;
   l.onload = l.onerror = done;
   document.head.appendChild(l);
 }));
@@ -94,12 +108,13 @@ export const curtain = {
 
 export function setupPuzzle({ store, key, calmMotion }) {
   const quest = progress(store, key);
-  const art = (id) => (id === 'klice' ? (quest.has('dvere') ? silverSVG() : keysSVG()) : id === 'uhlik' ? coalSVG() : lampSVG());
+  const art = (id) => (id === 'klice' ? (quest.has('dvere') ? silverSVG() : quest.has('leve') ? goldLeftSVG() : keysSVG()) : id === 'uhlik' ? coalSVG() : heartSVG());
 
   // ---------- roh ----------
   // Nalezené předměty: na počítači v pravém dolním rohu okna, na telefonu vpravo v mezeře nad patičkou, kde nic nezakryjí (layout.css).
-  // Použité zmizí: zlatý klíč zůstal v zámku a uhlík hoří v místnosti.
-  const inHand = () => Object.keys(THINGS).filter((id) => quest.has(id) && !(id === 'uhlik' && quest.has('ohen')));
+  // Použité zmizí: klíče zůstaly v zámcích, uhlík doutná v kadidelnici a srdce hoří v pánvi.
+  const spent = { klice: () => quest.has('dvere') && quest.has('leve'), uhlik: () => quest.has('dym'), srdce: () => quest.has('ohen') };
+  const inHand = () => Object.keys(THINGS).filter((id) => quest.has(id) && !spent[id]());
   let bag = null;
   const place = (id) => bag && bag.querySelector(`[data-t="${id}"]`);
   function corner() {
@@ -133,7 +148,7 @@ export function setupPuzzle({ store, key, calmMotion }) {
     big.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px`;
     const end = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
     try {
-      if (calm || !to.width) await big.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished;
+      if (calm || !to.width || !from.width) await big.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).finished;
       else await big.animate([{ transform: 'none' }, { transform: end }], { duration: 1200, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'forwards' }).finished;
     } catch (e) { /* bez animace se předmět v rohu prostě objeví */ }
     const now = place(id); // roh se mezitím mohl překreslit

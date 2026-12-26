@@ -1,5 +1,5 @@
-// Schizma – kresby předmětů, které hráč najde: klíče od Vatikánu (svíčky na úvodu), žhavý uhlík (poražený Serafín)
-// a poutnická lucerna (dokončená výuka). Hodí se u dveří v partii na jednom zařízení a v místnosti za nimi.
+// Schizma – kresby předmětů, které hráč najde: klíče od Vatikánu (svíčky na úvodu), žhavý uhlík (dokončená výuka)
+// a srdce Serafína (kdo ho porazí bez pomoci). Hodí se u dveří v partii na jednom zařízení a v místnostech za nimi.
 
 const GOLD = { base: '#e3b953', lit: '#f8e5a6', dim: '#b07b25', line: '#38200a' };
 const SILVER = { base: '#cfd3da', lit: '#f5f7fa', dim: '#8b919d', line: '#26262c' };
@@ -28,15 +28,18 @@ const CORDS = `<g fill="none">${cord('M60.800 145.500C60.800 166 85 173.500 100 
   + `<g fill="none" stroke-linecap="round">${cord('M97 86C90 117 92 144 100 166.500C108 144 110 117 103 86')}${cord('M90 81L110 91M110 81L90 91')}</g>`;
 const tassel = (x, y) => `<g transform="translate(${x} ${y})"><g stroke="${DEEP}" stroke-width="1.300" stroke-linejoin="round" fill="${RED}"><path d="M-5 5H5L8 24H-8Z"/><circle cy="2" r="5"/></g><path d="M-3.500 9L-4.500 23M0 9V23M3.500 9L4.500 23" stroke="${DEEP}" stroke-width="1"/></g>`;
 
-// Celý znak: střed zkřížení v (100, 86). Po odemčení zůstane zlatý klíč ve dveřích a hráči jen stříbrný.
+// Celý znak: střed zkřížení v (100, 86). Odemčené dveře si svůj klíč nechají: pravé zlatý, levé stříbrný.
 const GOLDEN = `<g transform="translate(100 86) rotate(-45) translate(0 64)">${key(GOLD)}</g>`;
 const SILVERN = `<g transform="translate(100 86) scale(-1 1) rotate(-45) translate(0 64)">${key(SILVER)}</g>`;
 const keysBox = (inner) => `<svg viewBox="0 0 200 192" aria-hidden="true">${inner}</svg>`;
 export const keysSVG = () => keysBox(SILVERN + GOLDEN + CORDS + tassel(100, 166.5));
-export const silverSVG = () => keysBox(`${SILVERN}<g fill="none" stroke-linecap="round">${cord('M50 148C53 160 63 158 70 166.500C73 157 66 151 60 147')}</g>${tassel(70, 166.5)}`);
-export const goldSVG = () => keysBox(GOLDEN);
-// oko zlatého klíče, jak trčí ze zámku (střed v počátku, poloměr 28)
-export const BOW_IN_LOCK = `<g stroke="${GOLD.line}" stroke-width="2.600" stroke-linejoin="round"><path d="${BOW}${HOLE}" fill="${GOLD.base}" fill-rule="evenodd"/><circle cx="-30" r="5" fill="${GOLD.lit}"/><circle cx="30" r="5" fill="${GOLD.lit}"/><circle cy="30" r="5" fill="${GOLD.lit}"/></g><path d="M-19.500 -16.500A25.500 25.500 0 0 1 19.500 -16.500" fill="none" stroke="${GOLD.lit}" stroke-width="2.600" stroke-linecap="round"/>`;
+const LOOP = `<g fill="none" stroke-linecap="round">${cord('M50 148C53 160 63 158 70 166.500C73 157 66 151 60 147')}</g>${tassel(70, 166.5)}`;
+export const silverSVG = () => keysBox(SILVERN + LOOP);
+export const goldLeftSVG = () => keysBox(`${GOLDEN}<g transform="translate(200 0) scale(-1 1)">${LOOP}</g>`);
+// samotný klíč, jak letí do zámku
+export const flyingKey = (silver) => keysBox(silver ? SILVERN : GOLDEN);
+export const METAL = { gold: GOLD, silver: SILVER };
+// třapec na šňůrce, která visí z oka klíče v zámku
 export const lockTassel = () => `<g fill="none">${cord('M0 22C-9 40 6 52 0 70')}</g><g transform="translate(0 68) scale(1.350)">${tassel(0, 0)}</g>`;
 
 // Žhavý uhlík v kleštích: serafín ho vzal z oltáře (Iz 6,6)
@@ -51,12 +54,37 @@ export const coalSVG = (k = 'k' + ++uid) => `<svg viewBox="0 0 120 120" aria-hid
   <g fill="#ef8f1c"><path d="M20 50C17 45 21 41 20 36C25 40 26 47 23 51Z"/><path d="M34 38C30 32 36 26 34 19C41 25 42 33 38 39Z"/></g><path d="M36 37C34.500 34 37 31 36.500 28C39.500 31 39.500 35 38 38Z" fill="#fff0a6"/>
   <g fill="#ffc95e"><circle cx="14" cy="62" r="1.900"/><circle cx="48" cy="24" r="1.700"/><circle cx="26" cy="22" r="1.500"/></g></svg>`;
 
-// Poutnická lucerna: slovo svítí na cestu (Ž 119,105)
-export const lampSVG = (k = 'k' + ++uid) => `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="${k}-z"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset=".5" stop-color="#ffb347" stop-opacity=".2"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
-  <linearGradient id="${k}-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf6b"/><stop offset=".5" stop-color="#ffe9b0"/><stop offset="1" stop-color="#d98a2a"/></linearGradient></defs>
-  <circle cx="60" cy="74" r="46" fill="url(#${k}-z)"/>
-  <path d="M60 24A10.500 10.500 0 1 1 60.010 24ZM60 19A5.500 5.500 0 1 0 59.990 19Z" fill="#6d5f54" fill-rule="evenodd" stroke="#17110d" stroke-width="1.500"/>
-  <path d="M38 52H82V104H38Z" fill="url(#${k}-s)" stroke="#17110d" stroke-width="1.500"/>
-  <path d="M54.500 104V84Q60 81.500 65.500 84V104Z" fill="#f3e6c6" stroke="#8a6a3a" stroke-width="1"/><path d="M60 60C54.500 68 53.500 72 53.500 75A6.500 6.500 0 0 0 66.500 75C66.500 71 64.500 67 60 60Z" fill="#ef7f1a"/><path d="M60 68C57.500 72 57.200 74 57.200 75.500A2.800 2.800 0 0 0 62.800 75.500C62.800 73.500 62 71.500 60 68Z" fill="#fff6d0"/>
-  <g stroke="#17110d" stroke-width="1.600" stroke-linejoin="round"><path d="M36 50H42V106H36ZM78 50H84V106H78Z" fill="#4a3f37"/><path d="M60 22L70 34H50ZM50 34H70L90 52H30Z" fill="#5b4e44"/><path d="M34 105H86L90 114H30Z" fill="#4a3f37"/></g>
-  <path d="M46 43H50L46.500 47H41.500ZM58 43H62V47H58ZM70 43H74L78.500 47H73.500Z" fill="#ffc75a"/><path d="M42 53L78 103M78 53L42 103" stroke="#4a3f37" stroke-width="2.200"/><path d="M31 52.500H89M33 105H87" stroke="#c9983c" stroke-width="2.400"/><path d="M52 35L36 50" stroke="#8d7d6f" stroke-width="1.700" stroke-linecap="round"/></svg>`;
+// Srdce Serafína: pořád hoří a kolem něj zůstalo šest křídel (dvě nahoru, dvě do stran, dvě dolů, Iz 6,2)
+const rad = (a) => (a * Math.PI) / 180;
+// pero od kořene (x, y) pod úhlem a, délky l; w je šířka a b ohnutí špičky
+const quill = (x, y, a, l, w, b) => {
+  const c = Math.cos(rad(a)), s = Math.sin(rad(a)), q = (u, v) => `${(x + u * l * c - v * s).toFixed(1)} ${(y + u * l * s + v * c).toFixed(1)}`;
+  return `M${q(0, 0)}C${q(0.3, -w + b * 0.3)} ${q(0.75, -w * 0.9 + b * 0.7)} ${q(1, b)}C${q(0.8, w * 0.75 + b * 0.75)} ${q(0.35, w + b * 0.3)} ${q(0, 0)}Z`;
+};
+// křídlo: vějíř letek od nejdelší, přes ně krátké krycí peří
+export function wing(x, y, a, l, { n = 6, fan = 13, w = 4.6, bend = 5, cut = 0.1 } = {}) {
+  let out = '', over = '';
+  for (let i = n - 1; i >= 0; i--) out += quill(x, y, a + fan * i, l * (1 - cut * i), w, bend * (1 - i / n));
+  for (let i = n - 2; i >= 0; i--) over += quill(x, y, a + fan * 0.4 + fan * 0.95 * i, l * 0.52 * (1 - cut * i), w * 0.85, bend * 0.4);
+  return [out, over];
+}
+export const HEART = 'M60 98C45 86 34.500 75 34.500 60.500C34.500 50 42 43 50 43C55 43 58.500 45.500 60 49.500C61.500 45.500 65 43 70 43C78 43 85.500 50 85.500 60.500C85.500 75 75 86 60 98Z';
+// samo srdce s plamenem; v místnosti hoří v pánvi a křídla má z ohně
+const ember = (k) => `<radialGradient id="${k}-s" cx=".42" cy=".36" r=".78"><stop offset="0" stop-color="#ffc95c"/><stop offset=".26" stop-color="#f0632a"/><stop offset=".62" stop-color="#b3161d"/><stop offset="1" stop-color="#4d0710"/></radialGradient>`;
+const core = (k) => `<g><path d="M60 51C50 45 49 36 54 29C55 34 57.500 35 58.500 32C59.500 26 57 21 62 12C62.500 21 70.500 26 70.500 36C70.500 43 66 48 60 51Z" fill="#ff8a1f" stroke="#7a1d0a" stroke-width="1.100"/><path d="M60 50C55 45.500 55 40 58 36C59 39.500 61.500 38 62 33C67 39 66 46 60 50Z" fill="#fff0a0"/>
+  <path d="${HEART}" fill="url(#${k}-s)" stroke="#2b0409" stroke-width="2.200" stroke-linejoin="round"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M60 50L56.500 59L62.500 67L56 76L60 88M56.500 59L46 63L42 72M62.500 67L73 71M56 76L49 80" stroke="#ff8a2a" stroke-width="3.400"/><path d="M60 50L56.500 59L62.500 67L56 76L60 88M56.500 59L46 63M62.500 67L73 71" stroke="#ffeaa0" stroke-width="1.400"/><path d="M40.500 57C41 51.500 45 48 50 48" stroke="#ffe3b8" stroke-width="2.200" opacity=".85"/></g>
+  <path d="M69 52.500Q76.500 54.500 79 63Q70.500 61.500 69 52.500Z" fill="#fff6cf" stroke="#6d0f12" stroke-width="1.300" stroke-linejoin="round"/><path d="M60 97.500C56.800 103 56 105 56 106.800A4 4 0 0 0 64 106.800C64 105 63.200 103 60 97.500Z" fill="#ffd45e" stroke="#6b3a08" stroke-width="1.100"/><path d="M58.200 106.500A1.800 1.800 0 0 0 59.500 108.500" stroke="#fff6cf" stroke-width="1" fill="none" stroke-linecap="round"/></g>`;
+export const coreSVG = (k = 'k' + ++uid) => `<svg viewBox="28 8 64 104" aria-hidden="true"><defs>${ember(k)}</defs>${core(k)}</svg>`;
+export const heartSVG = (k = 'k' + ++uid) => {
+  const half = [wing(47, 78, 108, 42, { n: 5, fan: 11, w: 4.2, bend: -4 }), wing(44, 62, 189, 45, { n: 6, fan: -12, w: 4.6, bend: 6 }), wing(50, 50, 247, 46, { n: 5, fan: -12, w: 4.4, bend: 5 })];
+  const side = half.map(([a, b]) => `<path d="${a}" fill="url(#${k}-w)"/><path d="${b}" fill="url(#${k}-v)"/>`).join('');
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="${k}-z"><stop offset="0" stop-color="#ffd879" stop-opacity=".62"/><stop offset=".5" stop-color="#ff8f2e" stop-opacity=".2"/><stop offset="1" stop-color="#ff7a1c" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${k}-w" gradientUnits="userSpaceOnUse" cx="60" cy="62" r="60"><stop offset=".25" stop-color="#ffe9a6"/><stop offset=".55" stop-color="#f3b040"/><stop offset=".82" stop-color="#dd5c1f"/><stop offset="1" stop-color="#a32a17"/></radialGradient>
+  <radialGradient id="${k}-v" gradientUnits="userSpaceOnUse" cx="60" cy="62" r="42"><stop offset=".3" stop-color="#fffbe6"/><stop offset=".7" stop-color="#ffd978"/><stop offset="1" stop-color="#f09a34"/></radialGradient>
+  ${ember(k)}</defs>
+  <circle cx="60" cy="62" r="58" fill="url(#${k}-z)"/>
+  <g stroke="#4a1408" stroke-width=".9" stroke-linejoin="round">${side}<g transform="translate(120 0) scale(-1 1)">${side}</g></g>
+  ${core(k)}
+  <g fill="#ffd879"><circle cx="30" cy="26" r="1.600"/><circle cx="91" cy="22" r="1.400"/><circle cx="60" cy="5" r="1.500"/><circle cx="22" cy="92" r="1.300"/><circle cx="99" cy="90" r="1.500"/></g></svg>`;
+};

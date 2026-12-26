@@ -437,14 +437,14 @@ body:has(#lobby:not([hidden]))::before, body:has(#lobby:not([hidden]))::after { 
 /* na telefonu vpravo v mezeře nad patičkou, klíče v rohu a ostatní vlevo od nich; kde by byla mezera úzká, patička kousek ustoupí */
 .bag { position: absolute; right: 14px; bottom: calc(100% + 3px); display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px; scroll-margin: 6px; }
 .bag > * { flex: none; width: 40px; }
-.bag > [data-t="klice"] { width: 48px; }
+.bag > [data-t="klice"] { width: 44px; }
 @media (max-width: 900px), (max-height: 559px) {
   .foot.kept { margin-top: 44px; }
   #lobby:not([hidden]) ~ .foot.kept { margin-top: 8px; }
 }
 @media (max-height: 559px) { /* telefon naležato */
   .bag > * { width: 34px; }
-  .bag > [data-t="klice"] { width: 40px; }
+  .bag > [data-t="klice"] { width: 37px; }
   #lobby:not([hidden]):not([data-step="home"]) ~ .foot.kept { margin-top: 44px; }
 }
 /* na počítači v rohu okna, na ose praporu nad nimi; klíče dole, menší věci nad nimi; vedle hry jen tak velké, aby se vešly do volného okraje */
@@ -452,10 +452,10 @@ body:has(#lobby:not([hidden]))::before, body:has(#lobby:not([hidden]))::after { 
   .bag { --most: clamp(66px, 6.8vw, 116px); --w: var(--most); position: fixed; width: var(--w); bottom: 14px; flex-flow: row wrap-reverse; justify-content: center; gap: 6px;
     right: max(6px, calc(max(8px, 1.6vw) + max(120px, min(calc(50vh - 175px), 250px)) * .1333 - var(--w) / 2)); }
   .bag > * { width: max(24px, calc(50% - 3px)); }
-  .bag > [data-t="klice"] { width: 100%; }
+  .bag > [data-t="klice"] { width: 62%; }
   #game:not([hidden]) ~ .foot .bag { --free: calc((100vw - var(--bs) - 28px - 22px - var(--side-w)) / 2);
     --w: clamp(26px, calc(var(--free) - 32px), var(--most)); bottom: clamp(1px, calc(var(--free) - 66px), 14px);
     --row: clamp(0px, calc((66px - var(--free)) * 99), 66px); width: calc(var(--w) + var(--row)); right: max(6px, calc(max(8px, 1.6vw) + max(120px, min(calc(50vh - 175px), 250px)) * .1333 - var(--w) / 2 - var(--row))); } /* kde je vedle hry úzko, leží v řadě u patičky */
   #game:not([hidden]) ~ .foot .bag > * { width: max(24px, calc(var(--w) / 2 - 3px)); }
-  #game:not([hidden]) ~ .foot .bag > [data-t="klice"] { width: var(--w); }
+  #game:not([hidden]) ~ .foot .bag > [data-t="klice"] { width: max(24px, calc(var(--w) * .62)); }
 }
