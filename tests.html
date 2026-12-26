@@ -668,6 +668,15 @@ t('Klatba má pevné pořadí a časový limit', () => {
       if (r.cls === 'kaple') eq([...box.querySelectorAll('.r-p')].filter((e) => !e.classList.contains('r-t')).map((e) => e.className.replace('r-p ', '')).sort().join(), 'r-blik,r-blik,r-kolo,r-kuzel,r-kuzel zadni,r-panev,r-schranka,r-vln'); // blik a vln rozsvítí až oheň
     }
   });
+  await P.sheet('room');
+  t('Místnosti: kulisy klepnutí propouštějí, reaguje jen to, na co se klepat má', () => {
+    for (const r of ROOMS) for (const lit of [false, true]) {
+      const d = document.body.appendChild(document.createElement('div')); d.className = `room ${r.cls}${lit ? ' hori' : ''}`; d.style.display = 'none'; d.innerHTML = r.build().join('');
+      const free = [...d.querySelectorAll('.r-p, .r-p *')].filter((e) => getComputedStyle(e).pointerEvents !== 'none'), live = [r.target, ...(lit ? [r.near.sel] : [])];
+      ok(free.length && free.every((e) => live.some((s) => e.closest(s))), `${r.cls}: ${[...new Set(free.filter((e) => !live.some((s) => e.closest(s))).map((e) => e.className.baseVal ?? e.className))]}`);
+      eq(live.map((s) => free.includes(d.querySelector(s))).join(), live.map(() => true).join(), r.cls); d.remove();
+    }
+  });
   t('Předměty: roh ukazuje jen to, co má hráč v ruce', () => {
     const f = document.body.appendChild(document.createElement('footer')), d = {}; f.className = 'foot';
     const metal = (e) => ['gold', 'silver'].map((m) => (e.innerHTML.includes(I.METAL[m].base) ? { gold: ' zlatý', silver: ' stříbrný' }[m] : '')).join('');

@@ -6,7 +6,7 @@ dialog.room::backdrop { background: rgba(5, 2, 4, .55); }
 /* jednotky kresby: 900 na výšku okna, střed v oku hráče */
 .r-stage { outline: 0; position: absolute; left: 50%; top: 50%; width: 0; height: 0; perspective: 760px; transform: scale(var(--s)); }
 .r-world { position: absolute; transform-style: preserve-3d; transform-origin: 0 0; will-change: transform; }
-.r-p { position: absolute; left: 0; top: 0; transform-origin: 0 0; backface-visibility: visible; }
+.r-p { position: absolute; left: 0; top: 0; transform-origin: 0 0; backface-visibility: visible; pointer-events: none; } /* kulisy klepnutí propouštějí, reaguje jen to, na co se klepat má */
 .r-p > svg { display: block; position: absolute; left: 0; top: 0; }
 .r-p .pc { --pb: #f3ead6; --pt: #c99a36; --pl: #3a2817; --pd: #7d1f26; overflow: visible; }
 .r-p .pc.cerna { --pb: #2f2a31; --pt: #c99a36; --pl: #d8c49a; --pd: #a3121f; }
@@ -45,7 +45,7 @@ dialog.kaple { background: #000; }
 .r-prach.p2 { background-position: 34px 46px; animation-duration: 23s; animation-direction: alternate-reverse; opacity: .7; }
 @keyframes r-prach { from { transform: translate(-9px, 34px); } 50% { transform: translate(11px, -6px); } to { transform: translate(-6px, -52px); } }
 /* pánev */
-.r-panev { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-panev { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .r-panev .r-kruh { top: 6px; width: 760px; height: 760px; margin: -380px 0 0 -380px; background: radial-gradient(closest-side, rgba(255, 190, 90, .46), rgba(255, 160, 60, .1) 42%, transparent 84%); }
 .r-panev .r-spodek { transition: opacity 1s; }
 .hori .r-spodek { opacity: .35; }
@@ -137,7 +137,7 @@ dialog.kaple { background: #000; }
 .krypta.hori:not(.deje) .r-zlato, .krypta.hori:not(.deje) .r-zdola { opacity: 1; }
 .krypta.zije .r-zlato, .krypta.zije .r-zdola { transition: opacity 1.700s .4s; }
 /* kadidelnice */
-.r-kad { cursor: pointer; transform-origin: 0 0; -webkit-tap-highlight-color: transparent; }
+.r-kad { pointer-events: auto; cursor: pointer; transform-origin: 0 0; -webkit-tap-highlight-color: transparent; }
 .r-kyv { position: absolute; inset: 0; transform-origin: 50% 0; }
 .r-kyv > svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .hori .r-kyv { animation: r-kyv 6.400s ease-in-out infinite alternate; }
@@ -183,4 +183,8 @@ dialog.kaple { background: #000; }
 .r-ruka > button:hover, .r-ruka > button:focus-visible { transform: translateY(-5px) scale(1.06); }
 .r-ruka > button:focus-visible { outline: 2px solid #c79a3c; outline-offset: 4px; }
 .r-ruka svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 7px rgba(0, 0, 0, .75)); }
-@media (prefers-reduced-motion: reduce) { .room, .room * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .room, .room * { animation: none !important; transition: none !important; }
+  /* kouř nestoupá, ale je vidět: každý obláček stojí ve své výšce */
+  .zhne .r-dym, .hori .r-dym { animation-name: r-dym !important; animation-duration: 9s !important; animation-timing-function: linear !important; animation-play-state: paused !important; }
+}
