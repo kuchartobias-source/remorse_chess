@@ -1,9 +1,9 @@
 // Schizma – kruh dvanácti lebek kolem kamene pod kadidelnicí (levá místnost). Každá stojí na točně s kovovým trnem
 // a dá se otočit dovnitř, nebo ven. Když hledí všechny tak, jak míří trny na koruně v pravé místnosti, kámen se otevře.
-import { sfx } from './sound.js?v=71';
-import { FLOOR, MID, X, Y, plane } from './space.js?v=71';
-import { lens, blob, disc, hoop, hull, poly, line, minus, dot, unit, canvas, moved, painter } from './solid.js?v=71';
-import { THORNS, fits } from './crown.js?v=71';
+import { sfx } from './sound.js?v=72';
+import { FLOOR, MID, X, Y, plane } from './space.js?v=72';
+import { lens, blob, disc, hoop, hull, poly, line, minus, dot, unit, canvas, moved, painter } from './solid.js?v=72';
+import { THORNS, fits } from './crown.js?v=72';
 
 export const RING = 190; // poloměr kruhu
 const N = THORNS.length, BASE = 9, BOX = [130, 140, 65, 82]; // točna; rozměry dílu a kde v něm je místo lebky na podlaze
@@ -61,7 +61,7 @@ export function skulls({ dlg, calm, solved }) {
   };
   // lebka se otočí o půl kruhu, vždycky stejným směrem: now jde od 0 (ven) přes 1 (dovnitř) ke 2, což je zase ven
   const turning = new Map();
-  const turn = (k, ms = 640) => {
+  const turn = (k, ms = 360) => {
     look[k] ^= 1;
     if (calm) { now[k] = look[k]; paint(k); return Promise.resolve(); }
     const from = now[k] % 2, to = look[k] ? 1 : 2, t0 = performance.now(), id = {};
@@ -93,11 +93,12 @@ export function skulls({ dlg, calm, solved }) {
         k = far.indexOf(min);
       }
       sfx.press(0.7);
-      turn(k).then(() => { if (fits(look) && !turning.size) solved(); });
+      turn(k);
+      if (fits(look)) solved(); // hned, na dotočení se nečeká
       return true;
     },
     turn, set, paint,
-    light(k) { ember = k; if (k) paint(k - 1); },
+    glow() { ember = N; all.forEach((_, k) => paint(k)); }, // všem naráz zaplanou oči
     all, look,
   };
 }

@@ -1,7 +1,7 @@
 // Schizma – trnová koruna ve schránce pravé místnosti. Dvanáct trnů, některé míří dovnitř a jiné ven:
 // stejně musí v levé místnosti hledět lebky (js/skulls.js). Vzít se nedá, jen prohlédnout zblízka a ze všech stran.
-import { sfx } from './sound.js?v=71';
-import { lens, steps, mix } from './solid.js?v=71';
+import { sfx } from './sound.js?v=72';
+import { lens, steps, mix } from './solid.js?v=72';
 
 // Trny po směru hodin při pohledu shora, 1 = dovnitř: jeden a jeden, dva a dva, tři a tři
 export const THORNS = [1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0];
@@ -43,46 +43,53 @@ export function paint(ctx, list) {
 
 // ---------- koruna na podušce a zblízka ----------
 export const LYING = { pitch: 0.52, k: 0.36 }, SPAN = 340; // jak leží na podušce; na kolik jednotek se vejde i s trny
-const ABOVE = 1.13, DIST = 900;
-// Koruna se zvedne z podušky (small je její plátno), přiletí blíž a nakloní se, aby na ni bylo vidět shora. Tažením se otáčí, klepnutí ji vrátí.
+const ABOVE = 1.13, DIST = 900, FLAT = Math.sin(LYING.pitch) / Math.sin(ABOVE); // FLAT: o kolik je ležící koruna nižší než nakloněná
+// Koruna se zvedne z podušky (small je její plátno) a nakloní se, aby na ni bylo vidět shora. Tažením se otáčí, klepnutí ji vrátí.
+// Nakreslí se dopředu a letí už jen jako hotový obrázek; kreslí se znovu, jen když s ní hráč otáčí.
 export function crownView({ dlg, calm, small, back }) {
   const box = document.createElement('div'), art = document.createElement('canvas'), ctx = art.getContext('2d'), cam = lens([0, 0, DIST], 0);
   box.className = 'r-ukaz';
   box.append(art);
   dlg.insertBefore(box, dlg.querySelector('.r-zpet'));
-  let shown = 0, goal = 0, t0 = 0, from = 0, raf = 0, turn = 0, pitch = ABOVE, side = 0, grab = null, away = false;
-  const fit = () => { side = Math.round(Math.min(innerWidth * 0.94, innerHeight * 0.86, 640)); const q = Math.min(2, devicePixelRatio || 1); art.width = art.height = Math.round(side * q); art.style.width = art.style.height = `${side}px`; art.style.margin = `${-side / 2}px 0 0 ${-side / 2}px`; };
-  const draw = (t) => {
+  let raf = 0, turn = 0, pitch = ABOVE, side = 0, grab = null, on = false, flight = null;
+  const want = () => Math.round(Math.min(innerWidth * 0.94, innerHeight * 0.86, 640));
+  const draw = () => {
     raf = 0;
-    if (shown !== goal) { const p = calm ? 1 : Math.min(1, (t - t0) / (goal ? 1250 : 850)), e = p * p * (3 - 2 * p); shown = p === 1 ? goal : from + (goal - from) * e; }
-    const q = art.width / SPAN, r = small.getBoundingClientRect(), s0 = r.width / small.dataset.span / (side / SPAN) * LYING.k, s = s0 ** (1 - shown); // roste rovnoměrně, jako když se blíží
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, art.width, art.height); ctx.setTransform(q, 0, 0, q, art.width / 2, art.height / 2);
-    paint(ctx, crown(cam, { pitch: LYING.pitch + (pitch - LYING.pitch) * shown, turn: turn * shown }));
-    art.style.transform = `translate(${((r.left + r.width / 2 - innerWidth / 2) * (1 - shown)).toFixed(1)}px, ${((r.top + r.height / 2 - innerHeight / 2) * (1 - shown)).toFixed(1)}px) scale(${s.toFixed(4)})`;
-    small.style.visibility = shown || goal ? 'hidden' : '';
-    if (shown !== goal) raf = requestAnimationFrame(draw);
-    else if (!goal) { box.classList.remove('je'); if (away) { away = false; back(); } }
+    const q = Math.min(2, devicePixelRatio || 1), n = Math.round(want() * q);
+    if (side !== want() || art.width !== n) { side = want(); art.width = art.height = n; art.style.width = art.style.height = `${side}px`; art.style.margin = `${-side / 2}px 0 0 ${-side / 2}px`; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, n, n); ctx.setTransform(n / SPAN, 0, 0, n / SPAN, n / 2, n / 2);
+    paint(ctx, crown(cam, { pitch, turn }));
   };
-  const go = (to) => {
-    if (goal === to) return;
-    goal = to; from = shown; t0 = performance.now();
-    sfx.twigs(to || calm ? 0 : 0.55);
-    if (to) { turn = 0; pitch = ABOVE; fit(); box.classList.add('je'); void box.offsetWidth; } else away = true;
-    box.classList.toggle('on', !!to);
-    raf ||= requestAnimationFrame(draw);
+  const ready = () => { if (!on && (side !== want() || turn || pitch !== ABOVE)) { turn = 0; pitch = ABOVE; draw(); } };
+  const lying = () => { const r = small.getBoundingClientRect(), k = (r.width / small.dataset.span / (side / SPAN)) * LYING.k; return `translate(${(r.left + r.width / 2 - innerWidth / 2).toFixed(1)}px, ${(r.top + r.height / 2 - innerHeight / 2).toFixed(1)}px) scale(${k.toFixed(4)}, ${(k * FLAT).toFixed(4)})`; };
+  const go = (up) => {
+    if (on === up) return;
+    if (up) ready();
+    on = up;
+    sfx.twigs();
+    if (up) box.classList.add('je');
+    box.classList.toggle('on', up);
+    small.style.visibility = 'hidden';
+    const keys = [{ transform: lying() }, { transform: 'translate(0px, 0px) scale(1, 1)' }];
+    if (flight) flight.effect.setKeyframes(keys); else flight = art.animate(keys, { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'both' });
+    flight.playbackRate = (up ? 1 : -1.3) * (calm ? 1000 : 1);
+    flight.play();
+    flight.onfinish = () => { if (on) return; box.classList.remove('je'); small.style.visibility = ''; ready(); back(); };
   };
   const spin = (dx, dy) => { turn -= dx; pitch = Math.max(0.35, Math.min(Math.PI / 2, pitch + dy)); raf ||= requestAnimationFrame(draw); };
+  new ResizeObserver(() => { if (side && side !== want()) draw(); }).observe(box);
   // Dokud je koruna v popředí, patří všechny pohyby jí a místnost za ní stojí
   for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'click']) box.addEventListener(ev, (e) => {
     e.stopPropagation();
     if (ev === 'pointerdown') { grab = { x: e.clientX, y: e.clientY, far: 0 }; try { box.setPointerCapture(e.pointerId); } catch (x) { /* ukazatel už není */ } }
     else if (ev === 'pointermove' && grab) { const dx = e.clientX - grab.x, dy = e.clientY - grab.y; grab.far += Math.hypot(dx, dy); grab.x = e.clientX; grab.y = e.clientY; spin((dx / side) * 3.6, (dy / side) * 2); }
-    else if (ev === 'pointerup' && grab) { const still = grab.far < 8; grab = null; if (still && goal) go(0); }
+    else if (ev === 'pointerup' && grab) { const still = grab.far < 8; grab = null; if (still && on) go(false); }
     else if (ev === 'pointercancel') grab = null;
   });
   return {
-    show: () => go(1),
-    back: () => { if (!goal) return false; go(0); return true; },
-    key: ([x, y]) => { if (!goal) return false; spin(-x * 0.5, y * 0.4); return true; },
+    ready,
+    show: () => go(true),
+    back: () => { if (!on) return false; go(false); return true; },
+    key: ([x, y]) => { if (!on) return false; spin(-x * 0.5, y * 0.4); return true; },
   };
 }

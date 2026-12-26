@@ -1,6 +1,6 @@
 // Schizma – stavebnice místností za dveřmi: rozměry, pomůcky na kreslení a ploché díly postavené do prostoru (CSS 3D).
 // Každé světlo je součást některého dílu, takže stojí v místnosti a s pohledem hráče se nehýbe.
-import { pieceSVG } from './pieces.js?v=71';
+import { pieceSVG } from './pieces.js?v=72';
 
 // Osa x doprava, y dolů, z k hráči; oko je v (0, 0, F), podlaha v y = FLOOR. MID: jak daleko stojí to hlavní uprostřed.
 export const W = 1000, F = 760, FAR = -760, NEAR = 480, L = NEAR - FAR, FLOOR = 430, MID = -170;

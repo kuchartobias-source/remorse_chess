@@ -3,11 +3,11 @@
 // Je tu tma, jen jediným okénkem ve klenbě svítí měsíc na velkou stříbrnou kadidelnici. Žhavý uhlík ji rozdýmá, udeří hrom
 // (Zj 8,5), u hrobů se rozhoří svíce a na podlaze je vidět kámen, kolem kterého stojí v kruhu dvanáct lebek (js/skulls.js).
 // Když hledí tak, jak míří trny na koruně v pravé místnosti, kadidelnice vyjede výš a z kamene je točité schodiště.
-import { sfx } from './sound.js?v=71';
-import { ring, skulls, RING } from './skulls.js?v=71';
-import { censer, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=71';
-import { canvas, moved, painter } from './solid.js?v=71';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, vault, glow, fly } from './space.js?v=71';
+import { sfx } from './sound.js?v=72';
+import { ring, skulls, RING } from './skulls.js?v=72';
+import { censer, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=72';
+import { canvas, moved, painter } from './solid.js?v=72';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, vault, glow, fly } from './space.js?v=72';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, nad nimi valená klenba o poloměru R. Podél stěn jsou od zadního rohu čtyři hroby po B.
@@ -173,7 +173,7 @@ function build() {
     plane(W, H, [-W / 2, FLOOR - H, FAR], X, Y, farWall() + glow(W / 2, fire - FLOOR + H, 'r-sv daleko'), 'r-t'),
     plane(L, S, [-W / 2, SPRING, NEAR], IN, Y, sideWall(true) + glow(v, fire - SPRING) + candles(true), 'r-t'),
     plane(L, S, [W / 2, SPRING, FAR], OUT, Y, sideWall(false) + glow(u, fire - SPRING) + candles(false), 'r-t'),
-    plane(W, L, [-W / 2, FLOOR, FAR], X, OUT, `${floor()}${glow(W / 2, u)}<i class="r-zlato" style="left:${W / 2}px;top:${u}px"></i><div class="r-sachta" style="left:${W / 2 - PIT}px;top:${u - PIT}px"></div><i class="r-studna" style="left:${W / 2}px;top:${u}px"></i>`, 'r-t'),
+    plane(W, L, [-W / 2, FLOOR, FAR], X, OUT, `${floor()}${glow(W / 2, u)}<i class="r-zlato" style="left:${W / 2}px;top:${u}px"></i><i class="r-ano" style="left:${W / 2}px;top:${u}px"></i><div class="r-sachta" style="left:${W / 2 - PIT}px;top:${u - PIT}px"></div><i class="r-studna" style="left:${W / 2}px;top:${u}px"></i>`, 'r-t'),
     vault(at, N, (len, h, left, i) => sky(len, h, left, i) + glow(left ? v : u, h * (1.6 + i), 'r-sv nebe'), 'r-t', () => ''),
   ].join('');
   // okénko s měsícem: je vidět i ve tmě, a tak je to samostatný díl na svém pruhu klenby
@@ -234,7 +234,7 @@ function live({ dlg, calm, solve }) {
       if (ready) all.follow(); else { ready = true; all.run(true); }
     },
     sync(lit, done) { heads.sync(done); to({ up: done ? HUNG.high : HUNG.low, lid: 0, glow: +lit, sunk: done ? DEEP : 0 }); },
-    tap: (e) => !dlg.classList.contains('hotovo') && heads.tap(e),
+    tap: (e, close) => close && !dlg.classList.contains('hotovo') && heads.tap(e), // na lebky se dá sáhnout až zblízka
   };
 }
 
@@ -254,7 +254,7 @@ async function play({ dlg, stage, calm, art, from, light, near, pause, life }) {
   await pause(650);
   life.to({ lid: 0 }, 700);
   sfx.lid(0.34);
-  await pause(1500);
+  await pause(1100);
   // „a nastalo hromobití, hřmění, blesky a zemětřesení“
   sfx.thunder(0);
   dlg.classList.add('blesk');
@@ -264,30 +264,31 @@ async function play({ dlg, stage, calm, art, from, light, near, pause, life }) {
   dlg.classList.remove('blesk', 'pred');
   await pause(500);
   near(true);
-  await pause(2300);
-  for (const k of [0, 11, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6]) { sfx.grind(); life.heads.turn(k, 760); await pause(190); }
-  await pause(2200);
+  await pause(1000);
+  for (const k of [0, 11, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6]) { sfx.grind(); life.heads.turn(k, 480); await pause(120); }
+  await pause(1000);
   near(false);
   dlg.classList.remove('zhne');
 }
 
-// Lebky hledí správně: rozsvítí se jim oči, kadidelnice vyjede na řetězech výš a kámen pod ní klesá díl po dílu
-async function open({ dlg, stage, calm, near, pause, life }) {
+// Lebky hledí správně. Hráč to musí poznat hned s posledním klepnutím: všem naráz zaplanou oči, od kamene přeběhne po podlaze
+// zlatá vlna a místnost se na okamžik rozzáří. Pak kadidelnice vyjede na řetězech výš a kámen pod ní klesá díl po dílu.
+async function open({ dlg, calm, near, pause, life }) {
+  life.heads.glow();
   if (calm) { sfx.stone(); dlg.classList.add('hotovo'); life.to({ up: HUNG.high, sunk: DEEP }); await pause(500); return; }
-  await pause(260);
-  for (let k = 1; k <= 12; k++) { life.heads.light(k); sfx.spark(k); await pause(95); }
-  await pause(520);
+  dlg.classList.add('spravne');
+  [0, 7, 12].forEach((k, i) => sfx.spark(k, i * 0.07));
+  await pause(430); // poslední lebka se zatím dotočí
   sfx.stone();
-  stage.animate([[0, 0], [3, -2], [-4, 2], [3, 2], [-3, -2], [2, 1], [-1, 1], [0, 0]].map(([p, q]) => ({ translate: `${p}px ${q}px` })), { duration: 900 });
-  await pause(700);
-  sfx.winch(3.400);
-  life.to({ up: HUNG.high }, 3600);
-  await pause(500);
+  sfx.winch(2.200);
+  life.to({ up: HUNG.high }, 2300);
+  await pause(250);
   dlg.classList.add('hotovo');
-  life.to({ sunk: DEEP }, 12 * 270, (t) => t);
-  for (let k = 0; k < 12; k++) { await pause(270); sfx.slab(k); }
-  await pause(2600);
+  life.to({ sunk: DEEP }, 12 * 160, (t) => t);
+  for (let k = 0; k < 12; k++) { await pause(160); sfx.slab(k); }
+  await pause(900);
   near(false);
+  dlg.classList.remove('spravne');
 }
 // klepnutí na kadidelnici: rozhoupe se, zakroutí a řetězy cinknou
 const touch = ({ dlg, calm, life }) => {

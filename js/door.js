@@ -1,10 +1,10 @@
 // Schizma – dvoje dveře místo oken vedle desky v partii na jednom zařízení: pravé na zlatý klíč, levé na stříbrný.
 // Bez klíčů se jen pohne klika a dveře drnčí o závoru; nikde nic nestojí. S klíči se odemknou a zůstanou pootevřené
 // navždy, klíč trčí v zámku. Klepnutí na pootevřené dveře vede do místnosti za nimi (js/room.js).
-import { METAL, flyingKey, lockTassel } from './items.js?v=71';
-import { sheet } from './puzzle.js?v=71';
-import { sfx, unlock, tap } from './sound.js?v=71';
-import { steps, mix, pts, line, facing, minus, dot, lens, flat, ring, prismSVG } from './solid.js?v=71';
+import { METAL, flyingKey, lockTassel } from './items.js?v=72';
+import { sheet } from './puzzle.js?v=72';
+import { sfx, unlock, tap } from './sound.js?v=72';
+import { steps, mix, pts, line, facing, minus, dot, lens, flat, ring, prismSVG } from './solid.js?v=72';
 
 // ---------- dveře v prostoru ----------
 // Počítají se jako těleso: x doprava, y dolů, z od zdi k hráči. Kreslí se pravé, levé jsou jejich zrcadlový obraz.
@@ -232,7 +232,7 @@ function oneDoor(side, { quest, calmMotion }) {
   const glide = (t0, tau = 110) => {
     let last = t0;
     const f = (t) => {
-      now.open += (goal - now.open) * (1 - Math.exp(-(t - last) / tau));
+      now.open += (goal - now.open) * (1 - Math.exp(-Math.max(0, t - last) / tau));
       last = t;
       if (Math.abs(goal - now.open) < 0.15) now.open = goal;
       paint();
@@ -268,7 +268,7 @@ function oneDoor(side, { quest, calmMotion }) {
     paint();
     if (has()) fetchRoom().catch(() => {});
   };
-  const fetchRoom = () => import('./room.js?v=71').then((m) => m.load(side.open).then(() => m)); // místnost se stáhne, jakmile do ní hráč může
+  const fetchRoom = () => import('./room.js?v=72').then((m) => m.load(side.open).then(() => m)); // místnost se stáhne, jakmile do ní hráč může
 
   // Zamčeno: klika se zmáčkne a dveře třikrát narazí na závoru (stejné časy má sfx.rattle)
   async function locked() {
@@ -315,10 +315,9 @@ function oneDoor(side, { quest, calmMotion }) {
 
   async function enter() {
     busy = true;
-    const swing = (to, ms) => (calmMotion() ? null : play({ open: [[0, now.open], [ms, to]] }));
+    const swung = calmMotion() ? null : play({ open: [[0, now.open], [190, WIDE_OPEN]] }); // křídlo se rozevře hned, i kdyby se místnost teprve stahovala
     try {
-      const [m] = await Promise.all([fetchRoom(), swing(WIDE_OPEN, 420)]); // křídlo se rozevře dokořán a hráč projde
-      await m.enter({ id: side.open, quest, calmMotion, door });
+      await (await fetchRoom()).enter({ id: side.open, quest, calmMotion, door, swung });
     } catch (e) { /* místnost se nestáhla: zkusí se to při dalším klepnutí */ }
     busy = false;
     look(190); // křídlo se za hráčem zvolna přivře a hned na něj jde zase klepnout

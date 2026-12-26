@@ -1,6 +1,9 @@
 /* Místnosti za dveřmi (js/room.js): ploché kresby v prostoru. Světlo je součást dílů, takže se s pohledem nehýbe. */
 dialog.room { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #030207; color: #f3e3bd; touch-action: none; user-select: none; -webkit-user-select: none; }
 dialog.room::backdrop { background: rgba(5, 2, 4, .55); }
+/* průchod: tma, která se rozroste z otvoru dveří, a opona, za kterou se místnost nakreslí. Není úplně neprůhledná, jinak by prohlížeč kreslení za ní odložil. */
+.r-tma { position: fixed; z-index: 999; background: #030207; pointer-events: none; will-change: transform, opacity; }
+.r-opona { position: absolute; inset: 0; background: #030207; opacity: .99; pointer-events: none; }
 .r-defs { position: absolute; }
 .r-p > i, .r-p > div > i { display: block; position: absolute; pointer-events: none; }
 /* jednotky kresby: 900 na výšku okna, střed v oku hráče */
@@ -79,23 +82,23 @@ dialog.kaple { background: #000; }
 .r-dvirka .rub { transform: rotateY(180deg); }
 .kaple.hori:not(.vzplane) .r-dvirka.l { transform: rotateY(-128deg); }
 .kaple.hori:not(.vzplane) .r-dvirka.p { transform: rotateY(128deg); }
-.kaple.zije .r-dvirka { transition: transform 2.600s cubic-bezier(.45, 0, .2, 1); }
+.kaple.zije .r-dvirka { transition: transform 1.700s cubic-bezier(.45, 0, .2, 1); }
 .r-svatost { inset: 0; opacity: 0; background: radial-gradient(closest-side, rgba(255, 238, 176, .1) 12%, rgba(255, 226, 150, .46) 24%, rgba(255, 200, 104, .17) 44%, transparent); }
 .kaple.hori:not(.vzplane) .r-svatost { opacity: 1; }
-.kaple.zije .r-svatost { transition: opacity 2.400s .5s; }
+.kaple.zije .r-svatost { transition: opacity 1.500s .3s; }
 .r-koruna { opacity: 0; }
 .r-koruna canvas { display: block; width: 100%; height: 100%; }
 .kaple.hori:not(.vzplane) .r-koruna { opacity: 1; }
-.kaple.zije .r-koruna { transition: opacity 1s .5s; }
+.kaple.zije .r-koruna { transition: opacity .8s .3s; }
 .r-schranka { pointer-events: none; }
 .kaple.hori .r-schranka { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* koruna zblízka: zvedne se z podušky a místnost za ní ztmavne */
 .r-ukaz { position: absolute; inset: 0; visibility: hidden; touch-action: none; cursor: grab; }
 .r-ukaz.je { visibility: visible; }
 .r-ukaz:active { cursor: grabbing; }
-.r-ukaz::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(70, 34, 12, .5), rgba(14, 5, 6, .8) 46vmin, rgba(5, 2, 4, .92) 90vmin); transition: opacity .8s; }
+.r-ukaz::before { content: ''; position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(64, 32, 14, .86), rgba(18, 7, 7, .91) 46vmin, rgba(5, 2, 4, .95) 90vmin); transition: opacity .3s; }
 .r-ukaz.on::before { opacity: 1; }
-.r-ukaz canvas { position: absolute; left: 50%; top: 50%; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .55)); }
+.r-ukaz canvas { position: absolute; left: 50%; top: 50%; }
 /* svícny */
 .r-svice > .r-fl { left: 31px; top: -14px; width: 28px; height: 42px; }
 
@@ -131,7 +134,13 @@ dialog.krypta { background: #000; }
 .r-zlato { width: 560px; height: 560px; margin: -280px 0 0 -280px; opacity: 0; background: radial-gradient(closest-side, transparent 36%, rgba(255, 206, 110, .3) 38%, rgba(255, 180, 78, .12) 66%, transparent); }
 .r-zdola { inset: 0; opacity: 0; background: radial-gradient(closest-side, rgba(255, 222, 140, .1) 12%, rgba(255, 210, 120, .24) 30%, rgba(255, 186, 88, .12) 58%, transparent); }
 .krypta.hotovo .r-zlato, .krypta.hotovo .r-zdola { opacity: 1; }
-.krypta.hori .r-zlato, .krypta.hori .r-zdola { transition: opacity 3s .4s; }
+.krypta.hori .r-zlato, .krypta.hori .r-zdola { transition: opacity 1.800s .2s; }
+/* lebky hledí správně: zlatá vlna po podlaze a záblesk v celé místnosti, obojí naplno už v prvním snímku */
+.r-ano { width: 800px; height: 800px; margin: -400px 0 0 -400px; opacity: 0; background: radial-gradient(closest-side, transparent 40%, rgba(255, 238, 180, .95) 60%, rgba(255, 184, 74, .6) 74%, transparent); }
+.spravne .r-ano { animation: r-ano 1s cubic-bezier(.2, .6, .4, 1) both; }
+@keyframes r-ano { from { opacity: 1; transform: scale(.42); } 55% { opacity: .85; } to { opacity: 0; transform: scale(1.250); } }
+.spravne .r-blesk { background: #ffc35c; animation: r-rozzar .9s ease-out both; }
+@keyframes r-rozzar { from { opacity: .46; } to { opacity: 0; } }
 /* kadidelnice: tahy ke klenbě stojí, závěs se pod nimi houpe; --vys je, o kolik vyjela výš */
 .r-kad { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .r-tahy, .r-kyv, .r-telo, .r-vys { position: absolute; inset: 0; }

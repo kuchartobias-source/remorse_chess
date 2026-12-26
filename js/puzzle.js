@@ -1,8 +1,8 @@
 // Schizma – hádanka kolem dveří: co hráč našel, co odemkl a co zapálil.
 // Celý stav leží pod jediným klíčem úložiště. Vývojářské menu (js/dev.js) ho proto umí vrátit na začátek,
 // aniž by se dotklo partií, výuky nebo zásluh. V aplikaci o hádance nikde nic nestojí.
-import { keysSVG, silverSVG, goldLeftSVG, coalSVG, heartSVG } from './items.js?v=71';
-import { sfx, unlock } from './sound.js?v=71';
+import { keysSVG, silverSVG, goldLeftSVG, coalSVG, heartSVG } from './items.js?v=72';
+import { sfx, unlock } from './sound.js?v=72';
 
 // Předměty a věta, která se pod nimi ukáže při nálezu: jen malá nápověda, odkud jsou nebo kam patří
 export const THINGS = {
@@ -65,7 +65,7 @@ const sheets = {};
 export const sheet = (name) => sheets[name] || (sheets[name] = new Promise((done) => {
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = new URL(`../css/${name}.css?v=71`, import.meta.url).href;
+  l.href = new URL(`../css/${name}.css?v=72`, import.meta.url).href;
   l.onload = l.onerror = done;
   document.head.appendChild(l);
 }));

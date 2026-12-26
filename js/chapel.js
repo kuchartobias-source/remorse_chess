@@ -2,12 +2,12 @@
 // Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
 // nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
 // tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
-import { sfx } from './sound.js?v=71';
-import { coreSVG, wing } from './items.js?v=71';
-import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=71';
-import { crown, crownView, paint, LYING } from './crown.js?v=71';
-import { canvas, lens, moved, painter } from './solid.js?v=71';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=71';
+import { sfx } from './sound.js?v=72';
+import { coreSVG, wing } from './items.js?v=72';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=72';
+import { crown, crownView, paint, LYING } from './crown.js?v=72';
+import { canvas, lens, moved, painter } from './solid.js?v=72';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=72';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.
@@ -217,9 +217,9 @@ function live({ dlg, calm, near }) {
   const work = painter([[() => moved(drawn, eye, [0, FLOOR - 110, MID], 66), () => { relic.innerHTML = reliquary(drawn = eye, [STAND[0] / 2, STAND[1] - FLOOR]); }]]);
   return {
     eye(e) { eye = e; work.follow(); },
-    sync() {},
-    // kdo u schránky už stojí, zvedne korunu rovnou
-    arrived: view.show, tap: () => { view.show(); return true; }, back: view.back, key: view.key,
+    // koruna se nakreslí dopředu, až je po všem klid; klepnutí ji pak odkudkoli zvedne hned
+    sync(lit) { if (lit) setTimeout(view.ready, 300); },
+    tap: () => { view.show(); return true; }, back: view.back, key: view.key,
   };
 }
 
@@ -228,23 +228,23 @@ async function play({ dlg, target, calm, art, from, light, near, pause }) {
   if (calm) { sfx.ignis(0); sfx.heart(2, 0.5); light(); await pause(500); return; }
   const r = target.getBoundingClientRect(), x = r.left + r.width / 2 - from.left - from.width / 2, top = -from.top - from.height * 1.6, rim = r.top + (r.height * AT) / STAND[1] - from.top - from.height / 2;
   sfx.heart(1);
-  await fly(dlg, art, from, [[0, 0, 1, 0], [x * 0.75, rim * 0.55 - 40, 1.25, 0.45], [x, top, 0.7, 1]], 1500, 'cubic-bezier(.5, 0, .5, 1)');
-  await pause(420);
+  await fly(dlg, art, from, [[0, 0, 1, 0], [x * 0.75, rim * 0.55 - 40, 1.25, 0.45], [x, top, 0.7, 1]], 1100, 'cubic-bezier(.5, 0, .5, 1)');
+  await pause(260);
   sfx.fall();
-  await fly(dlg, `<i class="r-ohon"></i>${art}`, from, [[x, top, 0.8, 0], [x, rim, 1.05, 1]], 620, 'cubic-bezier(.55, 0, .9, .6)', 'pada');
+  await fly(dlg, `<i class="r-ohon"></i>${art}`, from, [[x, top, 0.8, 0], [x, rim, 1.05, 1]], 540, 'cubic-bezier(.55, 0, .9, .6)', 'pada');
   sfx.ignis(0);
   dlg.classList.add('vzplane', 'zije');
   light();
   sfx.heart(3, 0.85);
-  await pause(3500);
+  await pause(2600);
   // Místnost je vidět celá a pohled dojde blíž k zadní stěně: obraz Papeže se rozestoupí a za ním je schránka
   near(true);
-  await pause(1300);
+  await pause(900);
   sfx.bolt();
-  await pause(1150);
+  await pause(620);
   sfx.door(true); sfx.light(0.5);
   dlg.classList.remove('vzplane');
-  await pause(1900); // hráč zůstane stát u schránky, koruna je na dosah
+  await pause(1500); // hráč zůstane stát u schránky, koruna je na dosah
 }
 // klepnutí na relikviář: studené zlato zazní, hořící srdce jednou udeří
 const touch = ({ dlg, calm, lit }) => {
