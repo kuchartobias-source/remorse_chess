@@ -1,9 +1,9 @@
 // Schizma – obrazovka kampaně „Sedm dní“: Bůh, kužel světla, provází hráče úlohami na skutečné šachovnici.
 // Logika úloh je v tutorial-core.js, texty a pozice v tutorial-levels.js; tady je jen to, co je vidět.
-import * as E from './engine.js?v=67';
-import { Lesson } from './tutorial-core.js?v=67';
-import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=67';
-import { narrate, NAME, cap1 } from './narrate.js?v=67';
+import * as E from './engine.js?v=68';
+import { Lesson } from './tutorial-core.js?v=68';
+import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=68';
+import { narrate, NAME, cap1 } from './narrate.js?v=68';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const ACCENT = /^[ČĎĚŇŘŠŤŽÁÉÍÓÚŮÝ]/; // iniciála s háčkem potřebuje nad písmenem víc místa
@@ -151,7 +151,7 @@ export const tell = (ev, mine = false, s = null) => {
 
 const btn = (act, long, short, cls = '') => `<button class="btn small ${cls}" type="button" data-do="${act}">${DO[act]}<span class="lg">${long}</span><span class="sm">${short}</span></button>`;
 
-export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }) {
+export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at, whole = () => {} }) {
   const SAVE = KEY + 'kampan';
   const save = store.get(SAVE) || {};
   const done = new Set((Array.isArray(save.done) ? save.done : []).filter((id) => LEVELS.some((l) => l.id === id)));
@@ -163,7 +163,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
   await new Promise((res) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = new URL('../css/tutorial.css?v=67', import.meta.url).href;
+    l.href = new URL('../css/tutorial.css?v=68', import.meta.url).href;
     l.onload = l.onerror = res;
     document.head.appendChild(l);
   });
@@ -325,7 +325,10 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at }
       const L = this.L, t = this.tick, soon = (ms, f) => setTimeout(() => { if (t === this.tick) f(); }, ms);
       this.settled = L.status === 'play';
       this.news = true;
-      if (L.status === 'won') { done.add(L.lv.id); persist(); }
+      if (L.status === 'won') {
+        done.add(L.lv.id); persist();
+        if (done.size >= LEVELS.length) whole(this.view.busyMs() + 4200); // celá výuka: lucerna, až dozní poslední slova
+      }
       if (L.status === 'dead') this.fate = deadText(L);
       if (ev.length) this.show(ev);
       else { this.state = L.state; this.legal = this.canAct() ? E.legalMoves(this.state) : []; this.refreshPanels(); }

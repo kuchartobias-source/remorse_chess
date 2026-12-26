@@ -1,0 +1,57 @@
+/* Místnost za dveřmi (js/room.js): ploché kresby v prostoru a vrstvy světla nad nimi */
+dialog.room { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #05040b; color: #f3e3bd; touch-action: none; user-select: none; -webkit-user-select: none; }
+dialog.room::backdrop { background: rgba(5, 2, 4, .55); }
+.r-defs { position: absolute; }
+.room > i, .r-p > i { display: block; position: absolute; pointer-events: none; }
+/* jednotky kresby: 900 na výšku okna, střed v oku hráče */
+.r-stage { outline: 0; position: absolute; left: 50%; top: 50%; width: 0; height: 0; perspective: 760px; transform: scale(var(--s)); }
+.r-world { position: absolute; transform-style: preserve-3d; transform-origin: 0 0; will-change: transform; }
+.r-p { position: absolute; left: 0; top: 0; transform-origin: 0 0; backface-visibility: visible; }
+.r-p > svg { display: block; position: absolute; left: 0; top: 0; }
+.r-p .pc { --pb: #f3ead6; --pt: #c99a36; --pl: #3a2817; --pd: #7d1f26; overflow: visible; }
+.r-napis { font: 700 33px/1 var(--font-title); fill: #e9c25d; }
+.r-rose { left: 304px; top: 188px; width: 392px; height: 392px; border-radius: 50%; background: var(--glass-rose) center / 100% 100% no-repeat; }
+/* barevný odraz rozety na podlaze */
+.r-odraz { transition: opacity 1.4s; left: 300px; top: 330px; width: 400px; height: 640px; background: var(--glass-rose) center / 100% 100% no-repeat; opacity: .5; -webkit-mask: radial-gradient(closest-side, #000 40%, transparent 96%); mask: radial-gradient(closest-side, #000 40%, transparent 96%); }
+
+/* ---------- světlo ---------- */
+.room { --ox: 50%; --oy: calc(50% - 230px * var(--s)); }
+.r-noc { inset: 0; background: radial-gradient(circle at var(--ox) var(--oy), rgba(8, 9, 28, 0) 0, rgba(8, 9, 28, .06) calc(88px * var(--s)), rgba(8, 9, 28, .5) calc(170px * var(--s)), rgba(7, 7, 22, .7) calc(430px * var(--s)), rgba(4, 4, 14, .86) calc(900px * var(--s))); transition: opacity 1.4s; }
+.r-paprsek { left: 50%; top: 50%; width: calc(460px * var(--s)); height: calc(560px * var(--s)); margin: calc(-240px * var(--s)) 0 0 calc(-230px * var(--s)); clip-path: polygon(34% 0, 66% 0, 94% 100%, 6% 100%); background: linear-gradient(180deg, transparent, rgba(190, 205, 255, .3) 24%, rgba(170, 185, 255, .12) 66%, transparent); mix-blend-mode: screen; filter: blur(7px); }
+.r-teplo { inset: 0; opacity: 0; background: radial-gradient(circle at 50% calc(50% + 230px * var(--s)), rgba(255, 176, 84, .3), rgba(255, 140, 50, .12) calc(260px * var(--s)), rgba(70, 24, 8, .3) calc(620px * var(--s)), rgba(30, 8, 6, .55) calc(1050px * var(--s))); transition: opacity 1.4s; }
+.room.hori .r-noc { opacity: .12; }
+.room.hori .r-teplo { opacity: 1; }
+.room.hori .r-paprsek { opacity: .25; }
+.room.hori .r-odraz { opacity: .2; }
+/* záře kolem plamenů */
+.r-kruh { left: 50%; top: -8px; width: 330px; height: 330px; margin: -165px 0 0 -165px; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, rgba(255, 190, 90, .5), rgba(255, 160, 60, .16) 45%, transparent); transition: opacity 1.2s; }
+.r-panev .r-kruh { top: 20px; width: 620px; height: 620px; margin: -310px 0 0 -310px; }
+.room.hori .r-kruh { opacity: 1; }
+.r-zare { inset: 0; opacity: 0; background: radial-gradient(circle at var(--lx) var(--ly), rgba(255, 196, 110, .5), rgba(255, 160, 70, .2) 15vmin, transparent 34vmin); mix-blend-mode: soft-light; }
+.room.svetlo .r-noc { -webkit-mask: radial-gradient(circle at var(--lx) var(--ly), transparent 0, rgba(0, 0, 0, .12) 14vmin, #000 36vmin); mask: radial-gradient(circle at var(--lx) var(--ly), transparent 0, rgba(0, 0, 0, .12) 14vmin, #000 36vmin); }
+.room.svetlo .r-zare { opacity: 1; }
+.r-lucerna { position: absolute; left: 0; top: 0; will-change: transform; width: clamp(54px, 9vmin, 92px); margin: 6px 0 0 calc(clamp(54px, 9vmin, 92px) / -2); pointer-events: none; }
+.r-lucerna svg, .r-leti svg { display: block; width: 100%; height: auto; }
+.r-leti { position: fixed; pointer-events: none; }
+
+/* ---------- oheň a svíce ---------- */
+.r-fl { position: absolute; opacity: 0; transform-origin: 50% 92%; }
+.r-svice > .r-fl { left: 31px; top: -14px; width: 28px; height: 42px; }
+.r-ohen { position: absolute; left: 0; top: 0; }
+.r-ohen .fa { left: 74px; top: -58px; width: 72px; height: 112px; } .r-ohen .fb { left: 38px; top: -14px; width: 48px; height: 74px; } .r-ohen .fc { left: 134px; top: -18px; width: 48px; height: 76px; } .r-ohen .fd { left: 62px; top: 2px; width: 40px; height: 60px; } .r-ohen .fe { left: 116px; top: 4px; width: 40px; height: 60px; }
+.r-uhli { fill: #2c2422; }
+.room.hori .r-uhli { fill: #c5461a; }
+.room.hori .r-fl { opacity: 1; animation: r-fl 1.1s steps(6) infinite alternate; }
+.room.hori .r-ohen .fb { animation-duration: .9s; animation-delay: -.3s; } .room.hori .r-ohen .fc { animation-duration: 1.3s; animation-delay: -.8s; } .room.hori .r-ohen .fd { animation-duration: .8s; animation-delay: -.5s; } .room.hori .r-ohen .fe { animation-duration: 1s; animation-delay: -.2s; }
+@keyframes r-fl { 0% { transform: scale(1, .94); } 40% { transform: scale(.93, 1.07) skewX(3deg); } 70% { transform: scale(1.05, .97) skewX(-3deg); } 100% { transform: scale(.97, 1.1); } }
+
+/* ---------- ovládání ---------- */
+.r-zpet { position: absolute; left: 16px; top: 16px; }
+.r-ruka { position: absolute; right: 18px; bottom: 16px; display: flex; align-items: flex-end; gap: 14px; }
+.r-ruka > * { display: block; width: clamp(54px, 9.500vmin, 88px); padding: 0; border: 0; background: none; }
+.r-ruka > button { cursor: pointer; transition: transform .2s; -webkit-tap-highlight-color: transparent; }
+.r-ruka > button:hover, .r-ruka > button:focus-visible { transform: translateY(-5px) scale(1.06); }
+.r-ruka > button:focus-visible { outline: 2px solid #c79a3c; outline-offset: 4px; }
+.r-ruka > button[aria-pressed="true"] svg { opacity: .28; }
+.r-ruka svg { display: block; width: 100%; height: auto; }
+@media (prefers-reduced-motion: reduce) { .room.hori .r-fl { animation: none; } .room i, .r-ruka > button { transition: none; } }

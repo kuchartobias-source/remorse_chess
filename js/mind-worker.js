@@ -1,7 +1,7 @@
 // Schizma – rádce v pracovním vlákně: nejlepší tah v pozici (Rada) a rozbor celé partie
-import * as E from './engine.js?v=67';
-import { Mind, loadNet, supported } from './mind-core.js?v=67';
-import { review } from './analysis.js?v=67';
+import * as E from './engine.js?v=68';
+import { Mind, loadNet, supported } from './mind-core.js?v=68';
+import { review } from './analysis.js?v=68';
 
 let mind = null, running = 0; // running = číslo rozboru, který právě běží
 const ready = () => mind || (mind = loadNet(new URL('../model/mind.bin?n=1', import.meta.url).href).then((net) => new Mind(net)).catch((e) => { mind = null; throw e; }));

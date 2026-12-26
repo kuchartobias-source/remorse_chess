@@ -1,7 +1,8 @@
 // Schizma – svíčky na úvodu: šest oltářních svícnů po stranách stolce.
 // Na každé svíčce je vyrytý jeden znak z lemu Kodexu. Co všechno svíčky umějí, se v aplikaci nikde nepíše.
-import { PLACE, inOrder, sign } from './signs.js?v=67';
-import { keysSVG, settle } from './keys.js?v=67';
+import { PLACE, inOrder, sign } from './signs.js?v=68';
+import { curtain, sheet } from './puzzle.js?v=68';
+import { tap } from './sound.js?v=68';
 
 // Pravá klatba má pevné pořadí: zvon, kniha, svíce. Cokoli jiného mezi tím obřad zruší.
 export function rite(limit = 90000, now = Date.now) {
@@ -39,24 +40,16 @@ function stick(h, g) {
 // Výšky svícnů zleva doprava, v jednotkách obrázku stolce vysokého 406; ke stolci stoupají
 const ROW = [60, 85, 110, 110, 85, 60];
 
-export function setupCandles({ $, sfx, unlock, calmMotion, secret = () => {}, found = () => {} }) {
+export function setupCandles({ $, sfx, unlock, calmMotion, quest, secret = () => {} }) {
   const lobby = $('lobby'), title = lobby.querySelector('.hero h1'), name = title.textContent;
-  if (!document.querySelector('link[href*="candles.css"]')) {
-    const l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = new URL('../css/candles.css?v=67', import.meta.url).href;
-    document.head.appendChild(l);
-  }
+  sheet('candles'); sheet('puzzle');
   const layer = document.createElement('div');
   layer.className = 'candles';
   layer.setAttribute('aria-hidden', 'true');
   const defs = ROW.map((h, i) => ({ H: h + WAX, svg: stick(h, PLACE[i]) }));
   layer.innerHTML = defs.map((c) => `<div class="cdl"><u></u>${c.svg}<b class="cd-smk"></b><i class="cd-hit"></i></div>`).join('');
   lobby.appendChild(layer);
-  const six = [...layer.children], dark = document.createElement('div');
-  dark.className = 'cd-dark';
-  dark.hidden = true;
-  document.body.appendChild(dark);
+  const six = [...layer.children];
   const wait = (ms) => new Promise((r) => setTimeout(r, calmMotion() ? Math.min(ms, 60) : ms));
 
   // ---------- místo: po stranách stolce; na telefonu po stranách stolce pod nadpisem ----------
@@ -102,31 +95,12 @@ export function setupCandles({ $, sfx, unlock, calmMotion, secret = () => {}, fo
   const cast = rite();
   let busy = false;
 
-  const show = (html, cls) => {
-    dark.className = 'cd-dark ' + cls;
-    dark.innerHTML = html;
-    dark.hidden = false;
-    void dark.offsetWidth;
-    dark.classList.add('on');
-  };
-  // Tma trvá, dokud hráč něco neudělá. První klepnutí nebo klávesa ji jen rozptýlí.
-  const untilTouched = () => new Promise((done) => {
-    const go = (e) => {
-      if (e.type === 'keydown' && /^(Shift|Control|Alt|Meta)$/.test(e.key)) return;
-      if (e.type === 'click') { e.preventDefault(); e.stopPropagation(); } // klávesy (F5, Tab…) fungují dál
-      document.removeEventListener('click', go, true);
-      document.removeEventListener('keydown', go, true);
-      done();
-    };
-    document.addEventListener('click', go, true);
-    document.addEventListener('keydown', go, true);
-  });
   const kindle = async () => { sfx.light(0); for (const k of [[2, 3], [1, 4], [0, 5]]) { k.forEach((i) => light(six[i])); await wait(190); } };
   const relight = async () => {
-    dark.classList.remove('on');
+    curtain.lift();
     await kindle();
     await wait(700);
-    dark.hidden = true;
+    curtain.hide();
   };
 
   // Zhaslo všech šest: ve správném pořadí přijde tma, jinak se svíce po chvíli samy rozhoří a nic se nestane
@@ -142,17 +116,8 @@ export function setupCandles({ $, sfx, unlock, calmMotion, secret = () => {}, fo
   // Temné hodinky: svíce zhasly v pořadí, které píše lem Kodexu. Ve tmě se ukážou klíče a pak zůstanou v rohu.
   async function tenebrae() {
     busy = true;
-    found();
-    const had = document.getElementById('keys');
-    if (had) had.classList.add('away');
-    show(`<div class="cd-keys">${keysSVG()}</div><p>Zvon, kniha a svíce.<br>Kdo zná pořadí, zná klatbu.</p>`, 'teneb');
-    sfx.sede(0.3);
-    await wait(1500);
-    await untilTouched();
-    dark.querySelector('p').classList.add('gone');
-    dark.insertAdjacentHTML('beforeend', '<p class="fiat">Budiž světlo.</p>');
-    await wait(1100);
-    settle(dark.querySelector('.cd-keys'), calmMotion()).then(() => sfx.unchain(0));
+    quest.set('klice', true, true);
+    await quest.reveal('klice', 'Budiž světlo.');
     await relight();
     busy = false;
     secret('teneb');
@@ -163,11 +128,11 @@ export function setupCandles({ $, sfx, unlock, calmMotion, secret = () => {}, fo
     busy = true;
     sfx.anathema(0.2);
     for (const i of [0, 5, 1, 4, 2, 3]) { if (!isOut(six[i])) { snuff(six[i]); await wait(130); } }
-    show(`<div class="bula"><h2>Klatba</h2><p>Zvon dozněl, kniha se zavřela, svíce zhasla. Tímto tě vylučujeme z církve.</p><p class="sig">Papež</p>
+    curtain.draw(`<div class="bula"><h2>Klatba</h2><p>Zvon dozněl, kniha se zavřela, svíce zhasla. Tímto tě vylučujeme z církve.</p><p class="sig">Papež</p>
       <p class="anti">My zas vylučujeme Papeže.</p><p class="sig anti">Vzdoropapež</p></div>`, 'klatba');
     await wait(2400);
     split(true);
-    await untilTouched();
+    await curtain.touched();
     await relight();
     busy = false;
     secret('klatba');
@@ -178,12 +143,11 @@ export function setupCandles({ $, sfx, unlock, calmMotion, secret = () => {}, fo
   }
   title.addEventListener('click', () => { if (!busy && title.classList.contains('schism')) { split(false); unlock(); sfx.amen(0); } });
 
-  layer.addEventListener('click', (ev) => {
+  tap(layer, (ev) => {
     const e = ev.target.closest('.cdl');
     if (!e || busy) return;
-    unlock();
-    if (isOut(e)) { light(e); sfx.ignis(0); cast(''); return; }
-    snuff(e); sfx.extinguish(0);
+    if (isOut(e)) { light(e); sfx.kindle(); cast(''); return; }
+    snuff(e); sfx.snuff();
     if (cast('svice')) excommunicate();
     else if (six.every(isOut)) allOut();
   });

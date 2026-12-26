@@ -2,13 +2,17 @@
 
 let ctx = null;
 let master = null;
-let noiseBuf = null;
+let noiseBuf = null; // bílý šum
+let paperBuf = null; // praskání papíru
+let hall = null; // ozvěna kamenné místnosti za dveřmi; dokud je zapnutá, jde do ní každý zvuk
+let offline = false; // render() počítá zvuk do paměti
+let waking = 0; // do kdy se čeká, až se zvuk po prvním doteku rozběhne
 let muted = false;
 try { muted = localStorage.getItem('sz-sound') === 'off'; } catch (e) { /* nic */ }
 
 export const isMuted = () => muted;
 export const audioState = () => (ctx ? ctx.state : 'none');
-// Sdílený AudioContext pro hudbu (vzniká až po gestu uživatele v unlock())
+// Sdílený AudioContext pro hudbu (běžet smí až po gestu uživatele, viz unlock())
 export const getCtx = () => ctx;
 
 export function setMuted(m) {
@@ -18,37 +22,78 @@ export function setMuted(m) {
   if (!m) unlock();
 }
 
-// Volat při každém pointerdown – prohlížeče dovolí zvuk až po gestu uživatele
-export function unlock() {
-  const AC = window.AudioContext || window.webkitAudioContext;
-  if (!AC) return;
-  if (!ctx) {
-    ctx = new AC();
-    const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 14;
-    comp.ratio.value = 4;
-    comp.attack.value = 0.003;
-    comp.release.value = 0.25;
-    master = ctx.createGain();
-    master.gain.value = muted ? 0 : 0.85;
-    master.connect(comp);
-    comp.connect(ctx.destination);
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    const d = noiseBuf.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+function build(c) {
+  ctx = c;
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -16;
+  comp.knee.value = 14;
+  comp.ratio.value = 4;
+  comp.attack.value = 0.003;
+  comp.release.value = 0.25;
+  master = ctx.createGain();
+  master.gain.value = muted && !offline ? 0 : 0.85;
+  master.connect(comp);
+  comp.connect(ctx.destination);
+  const rate = ctx.sampleRate, n = rate * 2;
+  noiseBuf = ctx.createBuffer(1, n, rate);
+  paperBuf = ctx.createBuffer(1, n, rate);
+  const d = noiseBuf.getChannelData(0), p = paperBuf.getChannelData(0);
+  const fast = Math.exp(-1 / (0.0011 * rate)), slow = Math.exp(-1 / (0.012 * rate));
+  let snap = 0, rub = 0; // papír: ostrá prasknutí a delší zašustění
+  for (let i = 0; i < n; i++) {
+    d[i] = Math.random() * 2 - 1;
+    const r = Math.random();
+    if (r < 320 / rate) snap += 1.4 * Math.random() ** 3;
+    else if (r > 1 - 30 / rate) rub += 0.5 * Math.random() ** 2;
+    snap *= fast; rub *= slow;
+    p[i] = d[i] * (0.05 + snap + rub);
   }
-  if (ctx.state === 'suspended') ctx.resume();
 }
 
-const ok = (force) => ctx && master && !muted && ctx.state === 'running' && (force || !document.hidden);
-const T = (delay) => ctx.currentTime + (delay || 0);
+// Chystá se už při načtení stránky: založit zvuk trvá desítky ms a o ty by se první klepnutí opozdilo
+export function prepare() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!ctx && AC) build(new AC({ latencyHint: 'interactive' }));
+}
+
+// Volat při každém stisku – prohlížeče dovolí zvuk až po gestu uživatele
+export function unlock() {
+  prepare();
+  if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
+  const ua = navigator.userActivation;
+  if (!ua || ua.isActive) waking = performance.now() + 500; // co se spustí teď, zazní hned, jak se zvuk rozběhne
+  const p = ctx.resume();
+  if (p && p.catch) p.catch(() => {});
+}
+
+// Myší se věc stane hned při stisku, aby zvuk nečekal na puštění tlačítka; prstem až klepnutím (dotek může být začátek
+// posouvání stránky) a klávesou nebo ze skriptu přes click.
+export function tap(el, run) {
+  let mouse = false;
+  el.addEventListener('pointerdown', (e) => { mouse = e.pointerType === 'mouse'; if (mouse && e.button === 0) { unlock(); run(e); } });
+  el.addEventListener('click', (e) => { if (!(e.detail && mouse)) { unlock(); run(e); } });
+}
+
+const ok = (force) => ctx && master && (offline || (!muted && (ctx.state === 'running' || performance.now() < waking) && (force || !document.hidden)));
 const rnd = (a, b) => a + Math.random() * (b - a);
+
+// Reproduktory mají zpoždění kolem 40 ms, sluchátka bez drátu i 200 ms. Zvuk, který má zaznít až za chvíli
+// (dopad figurky, vzplanutí), se proto pustí o tolik dřív a sedí na obraz. O kolik, určí první tón každého efektu.
+let ahead = null;
+const lag = () => (offline ? 0 : Math.min(0.3, (ctx.baseLatency || 0) + (ctx.outputLatency || 0)));
+function T(delay = 0) {
+  if (ahead === null) ahead = Math.min(delay, lag());
+  return ctx.currentTime + Math.max(0, delay - ahead);
+}
 
 function env(g, t0, peak, attack, dur) {
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t0 + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur);
+}
+function out(g) {
+  g.connect(master);
+  if (hall) g.connect(hall);
 }
 
 function tone({ type = 'sine', f, f2, delay = 0, dur = 0.3, gain = 0.3, attack = 0.005, lp, detune = 0 }) {
@@ -69,7 +114,7 @@ function tone({ type = 'sine', f, f2, delay = 0, dur = 0.3, gain = 0.3, attack =
     node = flt;
   }
   node.connect(g);
-  g.connect(master);
+  out(g);
   o.start(t0);
   o.stop(t0 + attack + dur + 0.05);
 }
@@ -87,9 +132,58 @@ function noise({ delay = 0, dur = 0.2, gain = 0.3, attack = 0.005, type = 'bandp
   env(g, t0, gain, attack, dur);
   src.connect(flt);
   flt.connect(g);
-  g.connect(master);
+  out(g);
   src.start(t0, Math.random() * 1.5);
   src.stop(t0 + attack + dur + 0.05);
+}
+
+// Průběh parametru po úsečkách: [[čas, hodnota], …]
+const curve = (param, t0, pts, k = 1) => pts.forEach(([at, v], i) => (i ? param.linearRampToValueAtTime(v * k, t0 + at) : param.setValueAtTime(v * k, t0 + at)));
+
+// Papír a pergamen: praskavý šum, který zesílí a zeslábne podle pohybu listu
+function paper({ delay = 0, shape, f = 2600, f2 = f, q = 0.55, gain = 0.4 }) {
+  const t0 = T(delay), end = shape[shape.length - 1][0];
+  const src = ctx.createBufferSource(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = paperBuf; src.loop = true;
+  flt.type = 'bandpass'; flt.Q.value = q;
+  curve(flt.frequency, t0, [[0, f], [end * 0.45, f2], [end, f]]);
+  curve(g.gain, t0, shape, gain);
+  src.connect(flt); flt.connect(g); out(g);
+  src.start(t0, Math.random() * 1.9);
+  src.stop(t0 + end + 0.03);
+}
+
+// Vrzání: dřevo a kov po sobě klouzají trhaně a rozeznívají desku. Každý „vzdech“ [začátek, délka, trhnutí za vteřinu na
+// začátku, uprostřed a na konci, síla] má vlastní oblouk a trhnutí jsou nepravidelná, jinak by to znělo jako motorek.
+function creak({ delay = 0, sighs, bands, gain = 0.2 }) {
+  const t0 = T(delay), g = ctx.createGain(), low = ctx.createBiquadFilter(), end = Math.max(...sighs.map(([at, dur]) => at + dur));
+  const o = ctx.createOscillator(), rub = ctx.createBufferSource(), rg = ctx.createGain();
+  o.type = 'sawtooth'; rub.buffer = noiseBuf; rub.loop = true; rg.gain.value = 0.16;
+  low.type = 'highpass'; low.frequency.value = 170;
+  g.gain.setValueAtTime(0, t0);
+  for (const [at, dur, r0, r1, r2, v] of sighs) {
+    const n = Math.max(6, Math.round(dur * 90)), t = t0 + at;
+    let skip = 0;
+    for (let i = 0; i <= n; i++) {
+      const x = i / n, base = x < 0.5 ? r0 + (r1 - r0) * x * 2 : r1 + (r2 - r1) * (x - 0.5) * 2;
+      if (Math.random() < 0.12) skip = 2; // zadrhnutí
+      o.frequency.setValueAtTime(base * (skip-- > 0 ? 0.45 : rnd(0.86, 1.16)), t + dur * x);
+      if (i && i < n) g.gain.linearRampToValueAtTime(gain * v * Math.sin(Math.PI * Math.min(1, x * 1.25 + 0.08)) ** 0.6 * rnd(0.55, 1) || 0, t + dur * x);
+    }
+    g.gain.linearRampToValueAtTime(0, t + dur);
+  }
+  for (const [f, q, a] of bands) {
+    const flt = ctx.createBiquadFilter(), k = ctx.createGain();
+    flt.type = 'bandpass'; flt.Q.value = q; k.gain.value = a;
+    flt.frequency.setValueAtTime(f, t0);
+    flt.frequency.linearRampToValueAtTime(f * 1.14, t0 + end * 0.6);
+    flt.frequency.linearRampToValueAtTime(f * 0.94, t0 + end);
+    o.connect(flt); rg.connect(flt); flt.connect(k); k.connect(low);
+  }
+  rub.connect(rg); low.connect(g);
+  out(g);
+  o.start(t0); o.stop(t0 + end + 0.03);
+  rub.start(t0, Math.random()); rub.stop(t0 + end + 0.03);
 }
 
 // Zvon: neharmonické alikvoty s exponenciálním doznějím
@@ -111,14 +205,137 @@ function knock(delay = 0, pitch = 1, gain = 0.5) {
   noise({ delay, dur: 0.025, gain: gain * 0.5, f: 1900 * pitch, q: 2.5, attack: 0.001 });
 }
 
+// Těžká deska dosedne: rána dřeva a závan vzduchu (střední tóny kvůli malým reproduktorům, které hluboké nezahrají)
+function thud(delay, gain = 0.4, pitch = 1) {
+  tone({ f: 118 * pitch, f2: 52 * pitch, delay, dur: 0.2, gain: gain * 0.8, attack: 0.003 });
+  tone({ type: 'triangle', f: 330 * pitch, f2: 170 * pitch, delay, dur: 0.1, gain: gain * 0.7, attack: 0.002 });
+  noise({ delay, dur: 0.1, gain: gain * 0.9, type: 'lowpass', f: 900 * pitch, f2: 240, attack: 0.002 });
+}
+// Kov o kov: klika, západka, klíč v zámku
+function clack(delay, gain = 0.2, pitch = 1) {
+  for (const [f, a, d] of [[1480, 1, 0.05], [2310, 0.7, 0.035], [3720, 0.45, 0.022]]) tone({ type: 'triangle', f: f * pitch, delay, dur: d, gain: gain * a, attack: 0.001 });
+  noise({ delay, dur: 0.018, gain: gain * 1.3, type: 'highpass', f: 2400, q: 0.7, attack: 0.001 });
+}
+
 export const sfx = {
+  // ---------- ovládání ----------
+  // stisk tlačítka: dřevěná západka; velká tlačítka znějí hlouběji
+  press(pitch = 1) {
+    if (!ok()) return;
+    const p = pitch * rnd(0.96, 1.04);
+    noise({ dur: 0.014, gain: 0.34, f: 3200 * p, q: 1, attack: 0.001 });
+    tone({ type: 'triangle', f: 640 * p, f2: 430 * p, dur: 0.05, gain: 0.26, attack: 0.001 });
+    tone({ f: 215 * p, f2: 150 * p, dur: 0.06, gain: 0.2, attack: 0.002 });
+  },
+  // posuvník přeskočil o zub
+  notch(step = 0) {
+    if (!ok()) return;
+    noise({ dur: 0.012, gain: 0.22, f: 4200, q: 1.4, attack: 0.001 });
+    tone({ type: 'triangle', f: 760 * 1.12 ** step, dur: 0.045, gain: 0.19, attack: 0.001 });
+  },
+  // Kodex a jiné svitky: pergamen se rozvine nebo sroluje a válečky ťuknou (časy podle animací v scroll.css)
+  scroll(open = true, calm = false) {
+    if (!ok()) return;
+    if (calm) { paper({ shape: [[0, 0.8], [0.05, 1], [0.24, 0]], f2: 3400, gain: 0.3 }); knock(0.17, 1.5, 0.22); return; }
+    if (open) {
+      knock(0, 1.3, 0.25);
+      paper({ delay: 0.02, shape: [[0, 0.25], [0.2, 0.4], [0.4, 1], [0.58, 0.6], [0.88, 0]], f: 1700, f2: 3700, gain: 0.27 });
+      knock(0.82, 1.5, 0.25); knock(0.9, 1.32, 0.17);
+    } else {
+      paper({ shape: [[0, 0.5], [0.16, 0.75], [0.34, 1], [0.45, 0]], f: 1900, f2: 3300, gain: 0.27 });
+      knock(0.4, 1.4, 0.32); knock(0.47, 1.2, 0.2);
+    }
+  },
+  // Kronika: desky zavržou, listy zašustí a kniha dosedne na stůl
+  book(open = true, calm = false) {
+    if (!ok()) return;
+    if (calm) { paper({ shape: [[0, 0.7], [0.06, 1], [0.2, 0]], f: 1500, gain: 0.26 }); thud(0.12, 0.2); return; }
+    if (open) {
+      thud(0, 0.14, 1.4);
+      creak({ delay: 0.34, sighs: [[0, 0.2, 40, 90, 70, 0.8], [0.24, 0.22, 60, 120, 60, 1]], bands: [[430, 7, 1], [890, 9, 0.8], [1500, 10, 0.5]], gain: 0.3 });
+      paper({ delay: 0.5, shape: [[0, 0], [0.14, 0.8], [0.32, 1], [0.6, 0]], f: 1300, f2: 2600, gain: 0.24 });
+      thud(1.05, 0.27);
+    } else {
+      paper({ shape: [[0, 0.5], [0.2, 0.9], [0.42, 1], [0.54, 0]], f: 1400, f2: 2800, gain: 0.23 });
+      thud(0.52, 0.36, 0.92);
+    }
+  },
+  // otočení listu
+  page() {
+    if (!ok()) return;
+    paper({ shape: [[0, 0.6], [0.08, 0.8], [0.3, 1], [0.44, 0.35], [0.62, 0]], f: 1600, f2: 4300, gain: 0.24 });
+    noise({ delay: 0.46, dur: 0.07, gain: 0.16, type: 'lowpass', f: 1300, f2: 400, attack: 0.004 });
+  },
+  // svíčka: sfouknutí a škrtnutí
+  snuff() {
+    if (!ok()) return;
+    noise({ dur: 0.13, gain: 1.1, f: 1500, f2: 420, q: 0.7, attack: 0.002 });
+    noise({ dur: 0.55, gain: 0.08, type: 'highpass', f: 5200, f2: 3000, q: 0.5, attack: 0.004 });
+  },
+  kindle() {
+    if (!ok()) return;
+    noise({ dur: 0.08, gain: 0.32, type: 'highpass', f: 2600, f2: 5400, q: 0.7, attack: 0.002 });
+    noise({ delay: 0.05, dur: 0.36, gain: 0.5, f: 380, f2: 1050, q: 0.8, attack: 0.03 });
+    for (let i = 0; i < 5; i++) noise({ delay: rnd(0.08, 0.4), dur: 0.01, gain: rnd(0.06, 0.14), type: 'highpass', f: 2600, q: 0.7, attack: 0.001 });
+  },
+  // ---------- dveře a místnost za nimi (js/door.js) ----------
+  // zamčeno: klika cvakne, dveře třikrát narazí na závoru a klika se vrátí (časy podle animace v door.css)
+  rattle() {
+    if (!ok()) return;
+    clack(0, 0.26, 0.8);
+    [[0.12, 0.3], [0.27, 0.36], [0.43, 0.22]].forEach(([d, g]) => {
+      thud(d, g, 1.25);
+      for (let i = 0; i < 4; i++) clack(d + 0.012 + i * rnd(0.018, 0.03), g * rnd(0.35, 0.6), rnd(0.55, 1));
+    });
+    clack(0.66, 0.18, 0.95);
+  },
+  // odemčení: klíč zajede do zámku, dvakrát se otočí a závora odskočí
+  bolt() {
+    if (!ok()) return;
+    clack(0, 0.24, 1.2); clack(0.09, 0.16, 1.35);
+    for (const at of [0.32, 0.72]) for (let i = 0; i < 5; i++) clack(at + i * 0.055, 0.11 + 0.02 * i, rnd(0.68, 0.88));
+    clack(1.06, 0.24, 0.55); thud(1.07, 0.27, 1.1);
+  },
+  // cinknutí svazku klíčů
+  jingle(delay = 0) {
+    if (!ok()) return;
+    for (let i = 0; i < 6; i++) {
+      const at = delay + i * 0.045 + (i ? rnd(0, 0.02) : 0), f = rnd(2300, 3900), g = rnd(0.05, 0.1);
+      tone({ type: 'triangle', f, delay: at, dur: rnd(0.1, 0.22), gain: g, attack: 0.001 });
+      tone({ f: f * 2.76, delay: at, dur: 0.07, gain: g * 0.5, attack: 0.001 });
+    }
+  },
+  // těžké dveře se otevřou, nebo zavřou a zapadnou
+  door(open = true) {
+    if (!ok()) return;
+    const bands = [[290, 5, 0.7], [470, 7, 1], [830, 9, 0.9], [1340, 11, 0.7], [2150, 12, 0.35]];
+    if (open) {
+      creak({ sighs: [[0, 0.3, 34, 80, 62, 0.8], [0.36, 0.56, 70, 175, 120, 1], [0.97, 0.36, 130, 90, 38, 0.65]], bands, gain: 0.42 });
+      noise({ dur: 1.2, gain: 0.12, type: 'lowpass', f: 300, f2: 620, q: 0.5, attack: 0.4 });
+      thud(1.4, 0.13, 0.9);
+    } else {
+      creak({ sighs: [[0, 0.32, 60, 120, 150, 0.8], [0.35, 0.3, 150, 100, 60, 0.7]], bands, gain: 0.4 });
+      thud(0.7, 0.42, 0.85); clack(0.73, 0.26, 0.6);
+    }
+  },
+  // kroky po kamenné podlaze
+  steps(n = 3, gap = 0.52) {
+    if (!ok()) return;
+    for (let i = 0; i < n; i++) {
+      const d = i * gap + (i ? rnd(0, 0.03) : 0), g = 1 - i * 0.16;
+      tone({ type: 'triangle', f: 190, f2: 105, delay: d, dur: 0.06, gain: 0.3 * g, attack: 0.002 });
+      noise({ delay: d, dur: 0.03, gain: 0.34 * g, f: 1250, q: 1.1, attack: 0.002 });
+      noise({ delay: d + 0.07, dur: 0.05, gain: 0.13 * g, f: 2300, q: 0.9, attack: 0.006 });
+    }
+  },
+  // ---------- hra ----------
   // trhání látky: krátké praskavé záchvěvy šumu a pod nimi táhlé zašustění
   tear(delay = 0) {
     if (!ok()) return;
     noise({ delay, dur: 0.42, gain: 0.05, f: 2400, q: 0.7, attack: 0.01 });
     for (let i = 0; i < 11; i++) noise({ delay: delay + i * 0.034 + rnd(0, 0.014), dur: 0.045, gain: 0.1 * rnd(0.55, 1), f: rnd(1700, 4200), q: 1.4, attack: 0.002 });
   },
-  select() { if (ok()) noise({ dur: 0.02, gain: 0.08, f: 3200, q: 3, attack: 0.001 }); },
+  select() { if (ok()) { noise({ dur: 0.02, gain: 0.24, f: 2900, q: 1.6, attack: 0.001 }); tone({ type: 'triangle', f: 520, f2: 420, dur: 0.035, gain: 0.09, attack: 0.001 }); } },
   error() { if (ok()) tone({ type: 'square', f: 95, dur: 0.12, gain: 0.08, lp: 450 }); },
   move(delay = 0.2) { if (ok()) knock(delay, rnd(0.92, 1.08)); },
   hop(delay = 0.05) { if (ok()) { knock(delay, 1.15, 0.28); knock(delay + 0.24, rnd(0.95, 1.05), 0.5); } },
@@ -282,9 +499,49 @@ export const sfx = {
   chat() { if (ok(true)) { tone({ type: 'triangle', f: 988, dur: 0.12, gain: 0.07 }); tone({ type: 'triangle', f: 1319, delay: 0.09, dur: 0.18, gain: 0.07 }); } },
 };
 
+// Předstih (viz T) se počítá pro každý efekt zvlášť; efekt volaný zevnitř jiného ho přebírá
+let deep = 0;
+for (const k of Object.keys(sfx)) {
+  const run = sfx[k];
+  sfx[k] = (...a) => {
+    if (!deep) ahead = null;
+    deep++;
+    try { run(...a); } finally { deep--; }
+  };
+}
+
+// Ozvěna kamenné místnosti: doznívající šum, který postupně temní
+export function echo(on) {
+  if (hall && !on) { const h = hall; hall = null; setTimeout(() => h.disconnect(), 4000); }
+  if (hall || !on || !ctx) return;
+  const n = Math.ceil(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate), wet = ctx.createGain(), conv = ctx.createConvolver();
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    let low = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, k = 0.75 * (1 - t) ** 2 + 0.05;
+      low += k * ((Math.random() * 2 - 1) * Math.exp(-6.2 * t) - low);
+      d[i] = i < ctx.sampleRate * 0.012 ? 0 : low;
+    }
+  }
+  conv.buffer = ir;
+  wet.gain.value = 0.55;
+  hall = ctx.createGain();
+  hall.connect(conv); conv.connect(wet); wet.connect(master);
+}
+
+// Pro zkoušky: efekt spočítaný do paměti, nic nezazní
+export async function render(name, args = [], seconds = 3, rate = 48000, stone = false) {
+  const keep = [ctx, master, noiseBuf, paperBuf, hall], c = new OfflineAudioContext(1, Math.ceil(seconds * rate), rate);
+  offline = true; hall = null;
+  try { build(c); if (stone) echo(true); sfx[name](...args); } finally { offline = false; [ctx, master, noiseBuf, paperBuf, hall] = keep; }
+  return c.startRendering();
+}
+
 // Zvuky pro události jednoho tahu (časování odpovídá animacím).
 // Zvuky ohlášení (Ignis, Konkláve, Deus vult, Žár, Zajetí, konec) spouští fronta ohlášení v app.js.
-export function playEvents(evs) {
+// Přetaženou figurku (dropped) už drží ruka na cílovém poli: ťukne hned, nečeká na konec přesunu.
+export function playEvents(evs, dropped = false) {
   if (!ok()) return;
   const mv = evs.find((e) => e.type === 'move');
   const cap = evs.find((e) => e.type === 'capture');
@@ -299,6 +556,7 @@ export function playEvents(evs) {
     else if (cap.kind === 'ep') sfx.secret();
   } else if (mv) {
     if (mv.piece.t === 'R') sfx.leap();
+    else if (dropped) sfx.move(0);
     else if (mv.piece.t === 'N' || mv.piece.t === 'C') sfx.hop();
     else sfx.move();
   }

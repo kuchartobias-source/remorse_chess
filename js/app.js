@@ -1,19 +1,19 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=67';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=67';
-import { FX } from './fx.js?v=67';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=67';
-import { setupSeek } from './seek.js?v=67';
-import { Study } from './study.js?v=67'; // rada proti stroji a rozbor partie
-import * as Lim from './limit.js?v=67';
-import { trim } from './signs.js?v=67';
-import { RULES_HTML } from './rules.js?v=67';
-import { sfx, playEvents, unlock, isMuted, setMuted, getCtx } from './sound.js?v=67';
-import { MusicPlayer } from './music.js?v=67';
+import * as E from './engine.js?v=68';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=68';
+import { FX } from './fx.js?v=68';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=68';
+import { setupSeek } from './seek.js?v=68';
+import { Study } from './study.js?v=68'; // rada proti stroji a rozbor partie
+import * as Lim from './limit.js?v=68';
+import { trim } from './signs.js?v=68';
+import { RULES_HTML } from './rules.js?v=68';
+import { sfx, playEvents, prepare, unlock, tap, isMuted, setMuted, getCtx } from './sound.js?v=68';
+import { MusicPlayer } from './music.js?v=68';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=67';
-import { narrate, NAME, PLAYER } from './narrate.js?v=67';
+import { LEVELS, loadModel } from './ai.js?v=68';
+import { narrate, NAME, PLAYER } from './narrate.js?v=68';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -29,7 +29,6 @@ const POLITE = ['Zdravím!', ...QUICK, 'Chvilku…', 'Díky za hru!']; // s náh
 const SIDE_HR = { w: 'Bílé', b: 'Černé' };
 const ACTION_RE = /^([a-h][1-8][a-h][1-8][qbn]?(>[a-h][1-8])?|@[a-h][1-8])$/;
 const KEY = 'sz2-';
-const KEYS_KEY = KEY + 'klice'; // hráč našel klíče od Vatikánu
 const CAMPAIGN = 39; // počet úloh kampaně (hlídá test)
 const inqWord = (n) => (n >= 1 && n <= 4 ? 'inkvizice' : 'inkvizic');
 const mini = (t, c) => `<span class="mini ${c}">${pieceSVG(t)}</span>`;
@@ -67,7 +66,7 @@ function toast(msg, ms = 3200) {
 const MERITS_KEY = KEY + 'zasluhy';
 let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
 const loadMerits = () => {
-  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=67'), import('./merits-ui.js?v=67')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=68'), import('./merits-ui.js?v=68')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
 let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
@@ -85,12 +84,35 @@ async function pastMerits() {
   if (n) x.U.summary(n, { after: 900, ...MERIT_SHOW }); else if (whole) awardMerit('sedmy', 900);
 }
 
+// ---------------- Hádanka kolem dveří ----------------
+// Klíče dají svíčky na úvodu, žhavý uhlík poražený Serafín a lucernu dokončená výuka. Stav, roh s předměty a nálezy má js/puzzle.js.
+let questMod = null;
+const loadQuest = () => {
+  if (!questMod) questMod = import('./puzzle.js?v=68').then((m) => {
+    const quest = m.setupPuzzle({ store, key: KEY + 'hadanka', calmMotion });
+    m.listen(() => import('./dev.js?v=68').then((d) => d.openMenu({ quest, calmMotion })).catch(() => {}));
+    return quest;
+  }).catch(() => (questMod = null));
+  return questMod;
+};
+const gainThing = (id, after) => loadQuest().then((q) => { if (q) q.gain(id, after); });
+// Kdo Serafína porazil nebo výuku dokončil dřív, než předměty vznikly, dostane je při první návštěvě úvodu
+async function pastThings() {
+  const q = await loadQuest(), c = campaignDone();
+  if (!q) return;
+  const beaten = (store.get(KEY + 'archive') || []).some((x) => x && x.kind === 'ai' && /\(Serafín/.test(x.desc) && x.res && x.res.winner === x.me) || (store.get(MERITS_KEY) || {}).andel >= 4;
+  q.catchUp([...(beaten ? ['uhlik'] : []), ...(c.done >= c.all ? ['lucerna'] : [])]);
+  q.present(1400);
+}
+
 // ---------------- Svitky (Kodex a Kronika) ----------------
 // Otevření: svitek se rozvine od středu nahoru i dolů (CSS animace). Zavření: nejdřív se sroluje, pak se dialog zavře.
 const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rustle = (dlg, open) => (dlg.classList.contains('book') ? sfx.book : sfx.scroll)(open, calmMotion()); // zvuk knihy nebo svitku
 function openScroll(dlg) {
   dlg.classList.remove('closing');
   if (dlg.open) return;
+  rustle(dlg, true);
   if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
 }
 function closeScroll(dlg) {
@@ -100,6 +122,7 @@ function closeScroll(dlg) {
     dlg.classList.remove('closing');
     if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
   };
+  rustle(dlg, false);
   if (calmMotion()) { dlg.classList.add('closing'); finish(); return; }
   dlg.classList.add('closing');
   dlg.classList.remove('has-left');
@@ -133,9 +156,9 @@ function setupFlags() {
   document.querySelectorAll('.flag').forEach((b) => {
     if (b._flag) return;
     b._flag = true;
-    b.addEventListener('click', () => {
+    tap(b, () => {
       if (b.classList.contains('torn')) return;
-      unlock(); b.classList.add('torn'); sfx.tear();
+      b.classList.add('torn'); sfx.tear();
     });
   });
 }
@@ -157,12 +180,11 @@ function showLobby() {
   setupFlags();
   // hranice v úvodu hoří vždy; kliknutím se rozhoří na 2. úroveň Žáru
   const heroRook = document.querySelector('#hero-pieces .hp-rook');
-  if (heroRook) heroRook.onclick = () => {
-    unlock();
+  if (heroRook) tap(heroRook, () => {
     const up = heroRook.dataset.heat !== '2';
     heroRook.dataset.heat = up ? '2' : '1';
     if (up) sfx.heat(0, 2); else sfx.extinguish(0);
-  };
+  });
   let color = 'w', flip = false;
   const seg = (id, attr, cb) => {
     const el = $(id);
@@ -197,7 +219,7 @@ function showLobby() {
     lvlName.textContent = n; lvl.setAttribute('aria-valuetext', n);
     lvl.style.setProperty('--p', ((lvl.value - 1) / 3 * 100) + '%');
   };
-  lvl.addEventListener('input', setLvl); setLvl();
+  lvl.addEventListener('input', () => { setLvl(); sfx.notch(lvl.value - 1); }); setLvl();
   // postup: Hrát / Kodex / Kronika → mód → nastavení módu
   const lobby = $('lobby');
   // „Pokračovat ve hře“ stojí vedle „Hrát“ ve stejně velké dlaždici
@@ -260,8 +282,9 @@ function showLobby() {
   };
   setupContinue();
   setupLearn();
-  import('./candles.js?v=67').then((m) => m.setupCandles({ $, sfx, unlock, calmMotion, secret: (id) => awardMerit(id, 700), found: () => store.set(KEYS_KEY, true) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  Promise.all([import('./candles.js?v=68'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, unlock, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
+  if (!params.has('nahodny')) pastThings();
   // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
   if (params.has('nahodny')) { history.replaceState(null, '', location.pathname + location.search); step('online'); seek.start(); }
 }
@@ -407,6 +430,7 @@ function setupHistory() {
   const turn = (d) => {
     const ns = Math.max(0, Math.min(maxSpread(), spread + d));
     if (ns === spread || turning) return;
+    sfx.page();
     if (single() || calmMotion()) { spread = ns; show(); return; }
     const R = dlg.querySelector('.bk-right'), L = dlg.querySelector('.bk-lcont');
     const leaf = document.createElement('div');
@@ -423,8 +447,8 @@ function setupHistory() {
     leaf.addEventListener('animationend', done, { once: true });
     setTimeout(done, 1200);
   };
-  $('bk-next').onclick = () => turn(1);
-  $('bk-prev').onclick = $('bk-prev-m').onclick = () => turn(-1);
+  tap($('bk-next'), () => turn(1));
+  tap($('bk-prev'), () => turn(-1)); tap($('bk-prev-m'), () => turn(-1));
   dlg.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight' || e.key === 'PageDown') { turn(1); e.preventDefault(); e.stopPropagation(); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { turn(-1); e.preventDefault(); e.stopPropagation(); }
@@ -434,6 +458,7 @@ function setupHistory() {
   // Jiný oddíl: ze zásluh se listuje zpátky, do zásluh dopředu; titulní strana oddílu je na rubu otáčeného listu
   const turnTo = (p) => {
     if (p === part || turning) return;
+    sfx.page();
     const fwd = p === 'zasluhy', R = dlg.querySelector('.bk-right'), L = dlg.querySelector('.bk-lcont'), T = dlg.querySelector('.bk-left');
     if (single() || calmMotion()) { part = p; spread = 0; render(); show(); return; }
     const leaf = document.createElement('div');
@@ -452,7 +477,7 @@ function setupHistory() {
     leaf.addEventListener('animationend', done, { once: true });
     setTimeout(done, 1200);
   };
-  $('bk-tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-part]'); if (b) turnTo(b.dataset.part); });
+  tap($('bk-tabs'), (e) => { const b = e.target.closest('[data-part]'); if (b) turnTo(b.dataset.part); });
   openBook = (p, id = '') => {
     if (dlg.open) { turnTo(p); return; }
     part = p; spread = 0;
@@ -632,7 +657,7 @@ class BoardView {
         for (const id of special) { const el = this.els.get(id); if (el) this.applyLook(el); }
       } else {
         this.animate(evs);
-        playEvents(evs);
+        playEvents(evs, this.dropped);
         music.react(evs);
       }
     }
@@ -1748,6 +1773,7 @@ class Game {
     const key = this.actions.length + ':' + (res ? res.reason : '');
     if (res && this.finalShownFor !== key) {
       this.finalShownFor = key;
+      if (animated && this.ai && this.ai.level === 4 && res.winner === this.me) gainThing('uhlik', delay + 2600); // Serafín po sobě nechal žhavý uhlík
       setTimeout(() => { if (this.result()) this.showFinal(this.result()); }, delay);
       return;
     }
@@ -2108,7 +2134,7 @@ class Game {
         if (this.selMode === 'pre') this.setPremove(d.sq, sq);
         else if (this.selMode === 'cond') this.pickCond(d.sq, sq);
         else if (this.selMode === 'condReply') this.setCond(d.sq, sq);
-        else if (this.selMode === 'play') this.tryMove(d.sq, sq);
+        else if (this.selMode === 'play') { this.view.dropped = true; this.tryMove(d.sq, sq); this.view.dropped = false; }
       } else if (sq >= 0 && sq !== d.sq && this.selMode === 'play') this.refuse(d.sq, sq);
     } else if (d.again) this.deselect();
   }
@@ -2154,7 +2180,7 @@ class Game {
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     this.workerOk = false; // ozval se už pracovník?
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=67', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=68', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
@@ -2190,7 +2216,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=67').then(async (A) => {
+    return import('./ai.js?v=68').then(async (A) => {
       let model = this.aiModel; // nestažená síť se příště zkusí znovu
       for (let i = 0; i < this.aiBases.length && !model; i++) {
         try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
@@ -2619,13 +2645,23 @@ function setupSound() {
   };
   paintMusic();
   mbtn.onclick = () => { unlock(); music.setOn(!music.isOn()); paintMusic(); };
+  // Tlačítka ťuknou: myší hned při stisku, prstem při klepnutí, klávesou při použití. Zvon, listy Kroniky a dveře mají vlastní zvuk.
+  let mouse = false;
+  const press = (e) => {
+    const b = e.isTrusted && e.target.closest && e.target.closest('button, [role="button"], a[href]');
+    if (!b || b.disabled || b.matches('#btn-sound, #door, .bk-arrow, .bk-tab')) return;
+    unlock();
+    sfx.press(b.matches('.tome, .card, .primary') ? 0.8 : b.closest('.seg') ? 1.25 : 1);
+  };
+  document.addEventListener('pointerdown', (e) => { mouse = e.pointerType === 'mouse'; if (mouse && e.button === 0) press(e); }, true);
+  document.addEventListener('click', (e) => { if (!(e.detail && mouse)) press(e); }, true);
   const wake = () => { unlock(); music.autostart(); };
   document.addEventListener('pointerdown', wake, { passive: true });
   document.addEventListener('keydown', wake);
   document.addEventListener('touchend', wake, { passive: true });
   // hudba: nahrávky se stahují hned a zvuk se zkusí spustit už při načtení stránky (prohlížeč ho
   // případně pustí až po prvním kliknutí či klávese – do té doby je hudba připravená a čeká)
-  const begin = () => { music.prefetch(); if (music.isOn()) { unlock(); music.autostart(); } };
+  const begin = () => { music.prefetch(); if (music.isOn()) { unlock(); music.autostart(); } else if (!isMuted()) prepare(); };
   // několik MB nahrávek nesmí brzdit první vykreslení: začnou se stahovat, až je stránka načtená
   if (document.readyState === 'complete') setTimeout(begin, 200); else addEventListener('load', () => setTimeout(begin, 200), { once: true });
 }
@@ -2639,7 +2675,7 @@ function main() {
   addEventListener('hashchange', () => location.reload());
   $('home-link').onclick = (e) => { e.preventDefault(); location.hash = ''; if (!location.hash) location.reload(); };
   if (!params.has('kampan')) { setupHistory(); setTimeout(loadMerits, 2500); } // moduly zásluh budou připravené dřív, než je hra potřebuje
-  if (store.get(KEYS_KEY)) import('./keys.js?v=67').then((m) => m.keep()).catch(() => {});
+  loadQuest();
   const room = params.get('hra');
   if (room && ROOM_RE.test(room)) {
     $('game').hidden = false;
@@ -2666,10 +2702,12 @@ function main() {
     const g = new Game({ mode: 'local', autoFlip: params.get('otacet') === '1' || !!(saved && saved.flip) });
     window.__game = g;
     g.startLocal();
+    document.body.classList.add('s-dvermi');
+    loadQuest().then((quest) => quest && import('./door.js?v=68').then((m) => m.setupDoor({ quest, calmMotion }))).catch(() => {}); // dveře místo pravého okna
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
-    const load = (n) => import('./tutorial.js?v=67' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
-    load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan') }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
+    const load = (n) => import('./tutorial.js?v=68' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan'), whole: (after) => gainThing('lucerna', after) }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();
   }

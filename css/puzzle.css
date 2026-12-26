@@ -1,0 +1,83 @@
+/* Hádanka kolem dveří: nález předmětu, dveře, místnost a vývojářské menu (js/puzzle.js, door.js, room.js, dev.js) */
+
+/* ---------- tma a nález ---------- */
+.cd-dark { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: rgba(5, 2, 4, .93); opacity: 0; transition: opacity .7s; }
+.cd-dark[hidden] { display: none; }
+.cd-dark.on { opacity: 1; }
+.cd-dark > p { margin: 0; padding: 34px 60px; background: radial-gradient(closest-side, rgba(5, 2, 4, .9) 45%, transparent); text-align: center; font: italic 22px/1.5 var(--font-text); color: #b9a585; opacity: 0; animation: cd-in 1.2s ease .8s forwards; }
+.cd-dark > p.fiat { font-size: 30px; color: #f3e3bd; animation-delay: 0s; animation-duration: .6s; }
+@keyframes cd-in { to { opacity: 1; } }
+/* předmět ve tmě: nad textem, obě věty stojí na stejném místě */
+.cd-dark.teneb { align-content: center; }
+.cd-dark.teneb > p { grid-area: 2 / 1; padding-top: 22px; line-height: 45px; } /* stejně vysoké řádky, aby se předmět při výměně vět nehnul */
+.cd-dark.teneb > p:not(.fiat) { animation-delay: 1.3s; }
+.cd-dark.teneb > p.gone { animation: none; }
+.cd-thing { grid-area: 1 / 1; width: min(68vw, calc((100vh - 190px) * 1.04), 310px); opacity: 0; animation: cd-thing 1.5s ease .4s forwards; }
+.cd-thing svg { display: block; width: 100%; height: auto; }
+@keyframes cd-thing { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.cd-dark.teneb > p small { display: block; font-size: 15px; line-height: 20px; opacity: .75; }
+@media (max-width: 480px) { .cd-dark > p { padding: 34px 12px; font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .cd-dark { transition: none; } .cd-thing { animation: cd-in .3s forwards; } }
+
+/* ---------- dveře v partii na jednom zařízení ---------- */
+@media (min-width: 1300px) and (min-height: 560px) { body.s-dvermi:has(#game:not([hidden]))::after { content: none; } }
+.door { display: block; padding: 0; border: 0; border-radius: 50% 50% 0 0 / 36% 36% 0 0; background: none; cursor: pointer; opacity: .8; transition: opacity .3s; -webkit-tap-highlight-color: transparent; }
+.door:hover, .door:focus-visible { opacity: 1; }
+.door:focus-visible { outline: 2px solid #c79a3c; outline-offset: 4px; }
+.door > span { position: absolute; inset: 0; display: block; }
+.door svg { display: block; width: 100%; height: 100%; }
+.dv-za { overflow: hidden; }
+.dv-ohen { opacity: 0; transition: opacity 1s; }
+.door.teplo .dv-ohen { opacity: 1; }
+.dv-kridlo { transform-origin: 12.500% 50%; }
+.dv-klika { transform-box: view-box; transform-origin: 80.500px 135.200px; }
+.dv-klic { visibility: hidden; }
+.dv-oko { transform-box: view-box; transform-origin: 0 0; }
+.door.ajar .dv-klic, .door.klicem .dv-klic { visibility: visible; }
+/* na pootočeném křídle je klíč vidět ze strany, jak trčí ze zámku: dřík se protáhne a oko se vyrovná do kruhu */
+.dv-kridlo svg { overflow: visible; }
+.dv-drik { transform-box: view-box; transform-origin: 0 0; transform: scaleX(0); }
+.dv-hlava { transform-box: view-box; transform-origin: 0 0; }
+.door.ajar .dv-drik { transform: none; }
+.door.ajar .dv-hlava { transform: translateX(30px) scaleX(1.550); }
+/* pootevřené navždy: křídlo se otočilo na levých pantech dovnitř */
+.door.ajar .dv-kridlo { transform: perspective(520px) rotateY(50deg); }
+.door.ajar:hover .dv-kridlo, .door.ajar:focus-visible .dv-kridlo { transform: perspective(520px) rotateY(58deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .dv-kridlo { transition: transform .5s cubic-bezier(.3, 0, .3, 1); }
+  .door.klicem .dv-kridlo, .door.klicem .dv-drik, .door.klicem .dv-hlava { transition: transform 1.450s cubic-bezier(.35, 0, .25, 1); }
+  .door.klicem .dv-oko { animation: dv-otoc 1.060s linear both; }
+  .door.lomcuje .dv-klika { animation: dv-klika .780s linear; }
+  .door.lomcuje .dv-kridlo { animation: dv-lomcuj .780s linear; }
+}
+/* bez pohybu: klika zůstane chvíli stisknutá */
+@media (prefers-reduced-motion: reduce) { .door.lomcuje .dv-klika { transform: rotate(-32deg); } }
+@keyframes dv-klika { 0% { transform: none; } 11%, 82% { transform: rotate(-34deg); } 90% { transform: rotate(-6deg); } 100% { transform: none; } }
+@keyframes dv-lomcuj {
+  0%, 13% { transform: perspective(520px) none; } 17% { transform: perspective(520px) translateX(1.400px) rotateY(5deg); } 24%, 32% { transform: perspective(520px) none; }
+  36% { transform: perspective(520px) translateX(1.600px) rotateY(6.500deg); } 44%, 53% { transform: perspective(520px) none; } 57% { transform: perspective(520px) translateX(1.200px) rotateY(4deg); } 66%, 100% { transform: perspective(520px) none; }
+}
+@keyframes dv-otoc { 0%, 28% { transform: rotate(0); } 49%, 68% { transform: rotate(180deg); } 89%, 100% { transform: rotate(360deg); } }
+/* na počítači stojí tam, kde by bylo pravé okno; v užším okně uprostřed volného místa vedle bočního sloupce */
+@media (min-width: 901px) and (min-height: 560px) {
+  .door { --free: calc((100vw - var(--bs) - 28px - 22px - var(--side-w, 336px)) / 2); --w: clamp(26px, calc(var(--free) - 18px), 104px);
+    position: fixed; z-index: 2; width: var(--w); height: calc(var(--w) * 2.270); top: 50%; margin-top: calc(var(--w) * -1.135); right: max(6px, calc((var(--free) - var(--w)) / 2), calc(var(--free) - 87px - var(--w) / 2)); }
+}
+/* na telefonu a v nízkém okně, kde vedle hry místo není, stojí dveře pod hrou nad patičkou */
+@media (max-width: 900px), (max-height: 559px) { .door { position: relative; width: 92px; height: 209px; margin: 26px auto 0; } .door ~ .foot.kept { margin-top: 52px; } }
+
+/* ---------- vývojářské menu ---------- */
+dialog.klicnik { width: min(430px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; margin: auto; padding: 20px 24px; border: 1px solid #3a1f08; color: #2e1d10; font: 17px/1.3 var(--font-text); background: var(--parch-fine), var(--parch-base); box-shadow: 0 0 0 1px #c79a3c, 0 20px 50px #000; }
+dialog.klicnik::backdrop { background: rgba(5, 2, 4, .7); }
+.klicnik h2 { margin: 0 0 6px; font: 700 26px/1.1 var(--font-title); color: #a3201a; }
+.klicnik p { margin: 0 0 10px; font-size: 16px; }
+.kl-r { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(90, 50, 20, .3); }
+.kl-r label { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.kl-r small { display: block; font-size: 14px; color: #6b5433; }
+.kl-r input { appearance: none; flex: none; position: relative; width: 44px; height: 24px; margin: 0; border: 1px solid #5b3a18; border-radius: 12px; background: #cdb888; cursor: pointer; transition: background .15s; }
+.kl-r input::after { content: ''; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #4a2f16; transition: transform .15s; }
+.kl-r input:checked { background: #8b1a14; }
+.kl-r input:checked::after { transform: translateX(20px); background: #f3d98d; }
+.kl-r input:focus-visible { outline: 2px solid #a3201a; outline-offset: 2px; }
+.kl-r .btn { flex: none; white-space: nowrap; }
+.kl-d { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(90, 50, 20, .3); }

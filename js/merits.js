@@ -1,7 +1,7 @@
 // Schizma – Zásluhy (achievementy): seznam, vyhodnocení partie a uložení v tomto prohlížeči. Bez DOM.
 // Partie se vždy vyhodnotí celá od prvního tahu a výsledek se uloží pod jejím číslem, takže obnovená stránka,
 // znovu otevřená hra ani opravený průběh online partie nic nezapočítají dvakrát.
-import * as E from './engine.js?v=67';
+import * as E from './engine.js?v=68';
 
 // 1 Kardinála, 2–4 Kardinály, 5 a víc Kardinálů
 const plural = (n, one, few, many) => (n === 1 ? one : n < 5 ? few : many);
