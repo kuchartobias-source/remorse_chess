@@ -31,8 +31,10 @@ export async function openMenu({ quest }) {
     const b = e.target.closest('button');
     if (e.target === dlg) { dlg.close(); return; }
     if (!b) return;
-    if (b.dataset.show) { // stejný nález, jaký uvidí hráč
+    if (b.dataset.show) { // stejný nález, jaký uvidí hráč; z místnosti se nejdřív odejde, ukazuje se až venku
       dlg.close();
+      const back = document.querySelector('dialog.room .r-zpet');
+      if (back) back.click();
       quest.set(b.dataset.show);
       quest.again(b.dataset.show);
       quest.present(400);
