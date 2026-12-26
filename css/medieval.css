@@ -119,6 +119,7 @@ dialog.rules { border: 1px solid #7a5426; border-radius: 4px; box-shadow: inset 
 .uvod .prvni { font: 700 .92em/1 var(--font-title); letter-spacing: .06em; text-transform: uppercase; color: var(--rubric); }
 .uvod .skryte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 600px) { .uvod .inic { width: 92px; height: 92px; margin: 4px 11px 0 0; } .uvod .ini-dol { display: none; } }
+@media (max-width: 316px) { .uvod .inic { width: 70px; height: 70px; margin-right: 8px; } }
 .rules td, .rules th { border-bottom-color: rgba(110, 70, 25, .25); }
 .rules th { color: var(--rubric); }
 .rules .cheat { background: rgba(163, 32, 26, .07); border-left-color: var(--rubric); }

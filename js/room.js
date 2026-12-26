@@ -104,9 +104,10 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   // Nápis se rozvine, jakmile se poslední věc v místnosti vyřeší, při každém dalším příchodu a pokaždé, když k ní hráč popojde.
   let roll = null;
   const tell = (on) => {
-    if (!on) { if (roll) roll(); return; }
-    if (roll || !open || !scene.end || !quest.has(scene.done)) return;
-    roll = ribbon(dlg, scene.end.lines, { calm, gone: () => { roll = null; } });
+    if (!on) { if (roll) roll.up(); return; }
+    if (!open || !scene.end || !quest.has(scene.done)) return;
+    if (roll) { if (to.z) roll.low(); return; }
+    roll = ribbon(dlg, scene.end.lines, { calm, low: !!to.z, gone: () => { roll = null; } }); // zblízka patří dolů, aby nezakryl to, k čemu hráč přišel
     secret(scene.end.merit, calm ? 0 : 1500);
   };
 

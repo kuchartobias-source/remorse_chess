@@ -191,10 +191,11 @@ dialog.krypta { background: #000; }
 }
 
 /* ---------- pruh s nápisem (js/ribbon.js) ---------- */
-.r-pruh-napis { position: absolute; left: 50%; bottom: clamp(18px, 4.500%, 44px); width: min(540px, calc(100vw - 40px)); height: 92px; margin-left: calc(min(540px, 100vw - 40px) / -2); pointer-events: none; }
+.r-pruh-napis { position: absolute; left: 50%; bottom: 27.500%; width: min(540px, calc(100vw - 40px)); height: 92px; margin-left: calc(min(540px, 100vw - 40px) / -2); pointer-events: none; transition: bottom .9s ease-in-out; }
+.r-pruh-napis.dole { bottom: clamp(18px, 4.500%, 44px); }
 .r-pruh-napis > div { position: absolute; inset: 7px 9px; display: grid; place-content: center; gap: 3px; padding: 0 16px; text-align: center; color: #35200f;
   background: var(--parch-fine), var(--parch-base); box-shadow: inset 0 0 26px rgba(120, 70, 20, .42), 0 8px 16px rgba(0, 0, 0, .5); }
-.r-pruh-napis b { font: 700 28px/1.1 var(--font-title); letter-spacing: .03em; }
+.r-pruh-napis b { font: 700 clamp(16px, 5.800vw, 28px)/1.1 var(--font-title); letter-spacing: .03em; white-space: nowrap; }
 .r-pruh-napis b::first-letter { font-size: 1.3em; color: #a3201a; }
 .r-pruh-napis i { font: italic 16px/1.1 var(--font-text); color: #7a4a1e; }
 .r-pruh-napis > u { position: absolute; top: 0; bottom: 0; width: 20px; border-radius: 50% / 9px; box-shadow: 0 6px 12px rgba(0, 0, 0, .5);
@@ -206,4 +207,5 @@ dialog.krypta { background: #000; }
   background: radial-gradient(circle at 50% var(--ky), #fff0b8 0 1.4px, #d9ad4c 2.2px 3.6px, #6b4612 4.3px, transparent 4.9px), linear-gradient(90deg, #2a1406, #7b4b1f 45%, #2e1607); z-index: -1; }
 .r-pruh-napis > u::before { top: -9px; --ky: 5px; }
 .r-pruh-napis > u::after { bottom: -9px; --ky: calc(100% - 5px); }
-@media (max-width: 480px) { .r-pruh-napis { height: 80px; } .r-pruh-napis b { font-size: 21px; } .r-pruh-napis i { font-size: 14px; } }
+@media (max-width: 480px) { .r-pruh-napis { height: 80px; } .r-pruh-napis i { font-size: 14px; } }
+@media (max-height: 420px) { .r-pruh-napis { height: 68px; width: min(400px, calc(100vw - 40px)); margin-left: calc(min(400px, 100vw - 40px) / -2); bottom: 16%; } .r-pruh-napis.dole { bottom: 12px; } .r-pruh-napis b { font-size: 21px; } .r-pruh-napis i { font-size: 13px; } }

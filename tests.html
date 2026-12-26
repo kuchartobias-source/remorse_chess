@@ -461,6 +461,7 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 // ---------- Úvod: svíčky musí být vidět a jít trefit na každém telefonu, bez nich by se hádanka nedala dohrát ----------
 {
   const w = document.body.appendChild(document.createElement('iframe')), bad = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const key = 'sz2-hadanka', keep = localStorage.getItem(key); localStorage.setItem(key, '{"v":2,"drive":1}'); // hádanka od začátku, jinak by svíčky mohl zakrýt výjev s nálezem
   w.style.cssText = 'position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;width:360px;height:612px'; w.src = './?uvod';
   for (let i = 0; i < 100 && !(w.contentDocument && w.contentDocument.querySelector('.candles.set')); i++) await wait(100);
   for (const [x, y] of [[300, 480], [320, 540], [360, 560], [360, 612], [412, 790], [640, 268], [740, 305], [915, 360], [1000, 620], [1440, 760]]) {
@@ -475,6 +476,7 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
     }
   }
   w.remove();
+  if (keep === null) localStorage.removeItem(key); else localStorage.setItem(key, keep);
   t('Úvod: všech šest svíček je vidět a jde na ně klepnout na telefonu i na počítači', () => { eq(bad, []); });
 }
 
@@ -780,7 +782,7 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
   });
   {
     const { ribbon } = await import('./js/ribbon.js?v=72'), M = await import('./js/merits.js?v=72'), host = document.createElement('div'); let n = 0;
-    const roll = ribbon(host, ['Nápis', 'pod ním'], { calm: true, ms: 40, gone: () => { n++; } }), shown = host.textContent; await new Promise((r) => setTimeout(r, 160)); roll(); await 0;
+    const roll = ribbon(host, ['Nápis', 'pod ním'], { calm: true, ms: 40, gone: () => { n++; } }), shown = host.textContent; await new Promise((r) => setTimeout(r, 160)); roll.up(); await 0;
     t('Konec cesty: nápis se po chvíli sám svine, jen jednou, a zásluha k němu existuje', () => { eq([shown, host.childElementCount, n], ['Nápispod ním', 0, 1]); eq(ROOMS.map((r) => (r.end ? r.done + ' ' + !!M.byId(r.end.merit) : '')), ['', 'schody true']); });
   }
   t('Krypta: uhlík dopadne do mísy kadidelnice, ať na ni hráč hledí odkudkoli', () => {

@@ -593,7 +593,7 @@ for (const k of Object.keys(sfx)) {
 // Ozvěna kamenné místnosti: doznívající šum, který postupně temní. Spočítat ho trvá skoro desetinu vteřiny, a tak se chystá předem.
 let stone = null; // [zvuk, pro který je spočítaná, její vstup]
 export function prepareEcho() {
-  if (!ctx || (stone && stone[0] === ctx)) return;
+  if (!ctx || (muted && !offline) || (stone && stone[0] === ctx)) return;
   const n = Math.ceil(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate), wet = ctx.createGain(), conv = ctx.createConvolver(), into = ctx.createGain();
   for (let c = 0; c < 2; c++) {
     const d = ir.getChannelData(c);
@@ -611,7 +611,7 @@ export function prepareEcho() {
 }
 export function echo(on) {
   if (on) prepareEcho();
-  hall = on && ctx ? stone[1] : null; // co už zní, doznívá samo
+  hall = on && stone && stone[0] === ctx ? stone[1] : null; // co už zní, doznívá samo
 }
 
 // Pro zkoušky: efekt spočítaný do paměti, nic nezazní

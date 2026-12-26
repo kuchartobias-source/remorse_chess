@@ -1,10 +1,11 @@
 // Schizma – pergamenový pruh s nápisem. Rozvine se od středu do stran mezi dvěma svitky, a když svou větu řekne, zase se svine.
 import { sfx } from './sound.js?v=72';
 
-// lines = [nápis, řádek pod ním]; po `ms` se pruh svine sám, nebo ho dřív svine vrácená funkce; gone se zavolá, jakmile se začne svinovat
-export function ribbon(host, lines, { calm = false, ms = 7000, gone = () => {} } = {}) {
+// lines = [nápis, řádek pod ním]; low: visí až dole, jinak u zadní zdi; gone se zavolá, jakmile se začne svinovat.
+// Po `ms` se pruh svine sám. Vrátí { up: svinout hned, low: sjet dolů }.
+export function ribbon(host, lines, { calm = false, ms = 7000, low = false, gone = () => {} } = {}) {
   const el = document.createElement('div');
-  el.className = 'r-pruh-napis';
+  el.className = 'r-pruh-napis' + (low ? ' dole' : '');
   el.setAttribute('role', 'status');
   el.innerHTML = `<div><b>${lines[0]}</b>${lines[1] ? `<i lang="la">${lines[1]}</i>` : ''}</div><u></u><u></u>`;
   host.appendChild(el);
@@ -18,7 +19,7 @@ export function ribbon(host, lines, { calm = false, ms = 7000, gone = () => {} }
     return list.animate([{ clipPath: 'inset(-24px 50% -24px 50%)' }, { clipPath: 'inset(-24px 0 -24px 0)' }], o).finished.catch(() => {});
   };
   let done = false;
-  const roll = () => {
+  const up = () => {
     if (done) return;
     done = true;
     clearTimeout(timer);
@@ -28,6 +29,6 @@ export function ribbon(host, lines, { calm = false, ms = 7000, gone = () => {} }
   };
   sfx.scroll(true, calm);
   play(false);
-  const timer = setTimeout(roll, ms);
-  return roll;
+  const timer = setTimeout(up, ms);
+  return { up, low: () => el.classList.add('dole') };
 }
