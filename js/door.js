@@ -1,9 +1,9 @@
 // Schizma – dveře místo pravého okna v partii na jednom zařízení.
 // Bez klíčů se jen pohne klika a dveře drnčí o závoru; nikde nic nestojí. S klíči se odemknou a zůstanou pootevřené
 // navždy, zlatý klíč trčí v zámku. Klepnutí na pootevřené dveře vede do místnosti za nimi (js/room.js).
-import { goldSVG, BOW_IN_LOCK, lockTassel } from './items.js?v=68';
-import { sheet } from './puzzle.js?v=68';
-import { sfx, unlock, tap } from './sound.js?v=68';
+import { goldSVG, BOW_IN_LOCK, lockTassel } from './items.js?v=69';
+import { sheet } from './puzzle.js?v=69';
+import { sfx, unlock, tap } from './sound.js?v=69';
 
 // Kreslí se v jednotkách 104 × 236: kamenný portál je stejný jako u levého okna, otvor má levý okraj 13 a pravý 91
 const ARCH = 'M13 236V86Q13 25 52 15Q91 25 91 86V236Z';
@@ -36,7 +36,7 @@ const LEAF = `<svg viewBox="0 0 104 236" aria-hidden="true"><defs><clipPath id="
   <g class="dv-klic" transform="translate(80.500 156)"><path class="dv-drik" d="M0 -2H16V2H0Z" fill="#e3b953" stroke="#38200a" stroke-width="1"/><g class="dv-hlava"><g transform="scale(.36)"><g class="dv-oko">${BOW_IN_LOCK}</g>${lockTassel()}</g></g></g></svg>`;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const load = () => { sheet('room'); return import('./room.js?v=68'); }; // místnost se stáhne, jakmile do ní hráč může
+const load = () => { sheet('room'); return import('./room.js?v=69'); }; // místnost se stáhne, jakmile do ní hráč může
 
 export async function setupDoor({ quest, calmMotion }) {
   await sheet('puzzle');

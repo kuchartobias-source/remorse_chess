@@ -81,3 +81,4 @@ dialog.klicnik::backdrop { background: rgba(5, 2, 4, .7); }
 .kl-r input:focus-visible { outline: 2px solid #a3201a; outline-offset: 2px; }
 .kl-r .btn { flex: none; white-space: nowrap; }
 .kl-d { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(90, 50, 20, .3); }
+@media (max-width: 460px) { dialog.klicnik { padding: 16px; } .kl-r { flex-wrap: wrap; gap: 8px 12px; } .kl-r label { flex: 1 1 100%; } .kl-r .btn { margin-left: 56px; } } /* telefon: tlačítko pod popiskem */

@@ -7,8 +7,8 @@
 //   dead = vlastní důvod slepé uličky (text, nebo funkce stavu; null → obecný důvod spočítaný z pozice),
 //   stuck = totéž, ale jen pro případ, kdy ani výpočet z pozice nic konkrétního nenajde,
 //   noHalo = svatozář (zpověď po tahu) se při výběru neukáže, protože by úlohu prozradila.
-import * as E from './engine.js?v=68';
-import { whyNot, diagnose, Solver } from './tutorial-core.js?v=68';
+import * as E from './engine.js?v=69';
+import { whyNot, diagnose, Solver } from './tutorial-core.js?v=69';
 
 // ---------- cíle ----------
 const at = (s, sq) => s.board[E.sqIndex(sq)];

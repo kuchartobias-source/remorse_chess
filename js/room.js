@@ -2,9 +2,9 @@
 // Stěny, podlaha a klenba jsou ploché kresby postavené do prostoru (CSS 3D), takže se v ní dá rozhlížet.
 // Je noc a světlo jde jen rozetou. Lucerna svítí tam, kam hráč ukáže. Žhavý uhlík rozdělá v pánvi oheň,
 // od něj se rozhoří svíce a je vidět všude; oheň pak hoří natrvalo.
-import { pieceSVG } from './pieces.js?v=68';
-import { sheet } from './puzzle.js?v=68';
-import { sfx, unlock, tap, echo } from './sound.js?v=68';
+import { pieceSVG } from './pieces.js?v=69';
+import { sheet } from './puzzle.js?v=69';
+import { sfx, unlock, tap, echo } from './sound.js?v=69';
 
 // ---------- rozměry ----------
 // Osa x doprava, y dolů, z k hráči; oko je v (0, 0, F). Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.

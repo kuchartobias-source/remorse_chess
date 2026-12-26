@@ -1,8 +1,8 @@
 // Schizma – svíčky na úvodu: šest oltářních svícnů po stranách stolce.
 // Na každé svíčce je vyrytý jeden znak z lemu Kodexu. Co všechno svíčky umějí, se v aplikaci nikde nepíše.
-import { PLACE, inOrder, sign } from './signs.js?v=68';
-import { curtain, sheet } from './puzzle.js?v=68';
-import { tap } from './sound.js?v=68';
+import { PLACE, inOrder, sign } from './signs.js?v=69';
+import { curtain, sheet } from './puzzle.js?v=69';
+import { tap } from './sound.js?v=69';
 
 // Pravá klatba má pevné pořadí: zvon, kniha, svíce. Cokoli jiného mezi tím obřad zruší.
 export function rite(limit = 90000, now = Date.now) {

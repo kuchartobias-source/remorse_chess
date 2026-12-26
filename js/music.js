@@ -479,7 +479,7 @@ function connectPan(g, node, pan) {
 // Stáhne všechny nahrávky (jen data, bez AudioContextu – jde to hned při načtení stránky).
 // Jsou ve FLAC, tedy bezeztrátově v poloviční velikosti; původní WAV zůstává jako záloha pro prohlížeč, který by FLAC neuměl.
 export async function fetchSamples(base) {
-  const meta = await fetch(base + 'samples.json?v=68').then((r) => { if (!r.ok) throw new Error('samples ' + r.status); return r.json(); });
+  const meta = await fetch(base + 'samples.json?v=69').then((r) => { if (!r.ok) throw new Error('samples ' + r.status); return r.json(); });
   const jobs = [];
   for (const [inst, list] of Object.entries(meta)) for (const e of list) jobs.push({ inst, e, base });
   const getOne = async (e, tries = 2) => {
