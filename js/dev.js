@@ -1,7 +1,7 @@
 // Schizma – vývojářské menu k hádance kolem dveří. Otevře ho slovo „klicnik“ napsané na klávesnici,
 // na telefonu sedm rychlých klepnutí na patičku (obojí hlídá js/puzzle.js).
 // Mění jen stav hádanky v tomto prohlížeči; partií, výuky ani zásluh se nedotkne.
-import { THINGS, sheet } from './puzzle.js?v=70';
+import { THINGS, sheet } from './puzzle.js?v=71';
 
 const ROWS = [
   ['klice', 'Klíče od Vatikánu', 'za svíčky na úvodu ve správném pořadí'],
@@ -9,8 +9,9 @@ const ROWS = [
   ['srdce', 'Srdce Serafína', 'za výhru nad Serafínem bez pomoci'],
   ['leve', 'Levé dveře odemčené', 'stříbrný klíč, ve hře Na jednom zařízení'],
   ['dvere', 'Pravé dveře odemčené', 'zlatý klíč, ve hře Na jednom zařízení'],
-  ['dym', 'Uhlík v kadidelnici', 'levá místnost svítí a schodiště je otevřené'],
-  ['ohen', 'Srdce v pánvi', 'pravá místnost svítí a schránka je otevřená'],
+  ['dym', 'Uhlík v kadidelnici', 'levá místnost svítí a lebky jdou otáčet'],
+  ['schody', 'Lebky otočené podle koruny', 'kadidelnice visí výš a schodiště je otevřené'],
+  ['ohen', 'Srdce v relikviáři', 'pravá místnost svítí a ve schránce leží trnová koruna'],
 ];
 
 let dlg = null;

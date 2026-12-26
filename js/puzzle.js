@@ -1,8 +1,8 @@
 // Schizma – hádanka kolem dveří: co hráč našel, co odemkl a co zapálil.
 // Celý stav leží pod jediným klíčem úložiště. Vývojářské menu (js/dev.js) ho proto umí vrátit na začátek,
 // aniž by se dotklo partií, výuky nebo zásluh. V aplikaci o hádance nikde nic nestojí.
-import { keysSVG, silverSVG, goldLeftSVG, coalSVG, heartSVG } from './items.js?v=70';
-import { sfx, unlock } from './sound.js?v=70';
+import { keysSVG, silverSVG, goldLeftSVG, coalSVG, heartSVG } from './items.js?v=71';
+import { sfx, unlock } from './sound.js?v=71';
 
 // Předměty a věta, která se pod nimi ukáže při nálezu: jen malá nápověda, odkud jsou nebo kam patří
 export const THINGS = {
@@ -10,9 +10,10 @@ export const THINGS = {
   uhlik: { line: 'Tu vzal anděl kadidelnici, nahrnul do ní oheň z oltáře…', from: 'Zj 8,5', land: () => sfx.kindle() },
   srdce: { line: 'Zřítila se z nebe veliká hvězda hořící jako pochodeň.', from: 'Zj 8,10', land: () => sfx.heart(1) },
 };
-// Vpravo odemyká zlatý klíč (dvere) a do pánve patří srdce (ohen); vlevo stříbrný (leve) a do kadidelnice uhlík (dym).
-// Co bez čeho nemůže být: odemčené dveře bez klíčů, oheň bez toho, co ho rozdělalo.
-const NEEDS = { dvere: 'klice', leve: 'klice', ohen: 'srdce', dym: 'uhlik' };
+// Vpravo odemyká zlatý klíč (dvere) a do relikviáře patří srdce (ohen); vlevo stříbrný (leve) a do kadidelnice uhlík (dym).
+// Když vlevo lebky hledí tak, jak míří trny na koruně vpravo, otevře se schodiště (schody).
+// Co bez čeho nemůže být: odemčené dveře bez klíčů, oheň bez toho, co ho rozdělalo, schodiště bez světla.
+const NEEDS = { dvere: 'klice', leve: 'klice', ohen: 'srdce', dym: 'uhlik', schody: 'dym' };
 export const PARTS = [...Object.keys(THINGS), ...Object.keys(NEEDS)];
 
 // Do verze 69 dával uhlík Serafín a za výuku byla lucerna. Kdo je má, dostane místo nich srdce a uhlík a uvidí je jako nový nález.
@@ -29,7 +30,7 @@ export function upgrade(d) {
 }
 
 // ---------- stav ----------
-// { klice, uhlik, srdce, dvere, leve, ohen, dym: čas, kdy se to stalo; nove: předměty, které hráč ještě neviděl; drive: dřívější partie už se prošly; v: podoba záznamu }
+// { klice, uhlik, srdce, dvere, leve, ohen, dym, schody: čas, kdy se to stalo; nove: předměty, které hráč ještě neviděl; drive: dřívější partie už se prošly; v: podoba záznamu }
 export function progress(store, key) {
   const read = () => { const d = store.get(key); return d && typeof d === 'object' && !Array.isArray(d) ? upgrade(d) : { v: NOW }; };
   const subs = [];
@@ -42,7 +43,7 @@ export function progress(store, key) {
     } else {
       delete d[id];
       d.nove = (d.nove || []).filter((x) => x !== id);
-      for (const [k, need] of Object.entries(NEEDS)) if (need === id) delete d[k];
+      for (const [k, need] of Object.entries(NEEDS)) if (need === id && d[k]) put(d, k, false);
     }
   };
   return {
@@ -64,7 +65,7 @@ const sheets = {};
 export const sheet = (name) => sheets[name] || (sheets[name] = new Promise((done) => {
   const l = document.createElement('link');
   l.rel = 'stylesheet';
-  l.href = new URL(`../css/${name}.css?v=70`, import.meta.url).href;
+  l.href = new URL(`../css/${name}.css?v=71`, import.meta.url).href;
   l.onload = l.onerror = done;
   document.head.appendChild(l);
 }));
@@ -112,7 +113,7 @@ export function setupPuzzle({ store, key, calmMotion }) {
 
   // ---------- roh ----------
   // Nalezené předměty: na počítači v pravém dolním rohu okna, na telefonu vpravo v mezeře nad patičkou, kde nic nezakryjí (layout.css).
-  // Použité zmizí: klíče zůstaly v zámcích, uhlík doutná v kadidelnici a srdce hoří v pánvi.
+  // Použité zmizí: klíče zůstaly v zámcích, uhlík doutná v kadidelnici a srdce hoří v relikviáři.
   const spent = { klice: () => quest.has('dvere') && quest.has('leve'), uhlik: () => quest.has('dym'), srdce: () => quest.has('ohen') };
   const inHand = () => Object.keys(THINGS).filter((id) => quest.has(id) && !spent[id]());
   let bag = null;

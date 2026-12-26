@@ -1,9 +1,13 @@
 // Schizma – levá místnost za dveřmi (stříbrný klíč): krypta osmi papežů velkého rozkolu. Vlevo leží ti z Říma,
 // vpravo ti z Avignonu a z Pisy, vzadu mezi bílým a černým papežem stojí Smrt a pod ní prázdný stolec.
-// Měsíc sem svítí jediným okénkem ve klenbě, a to na velkou stříbrnou kadidelnici. Žhavý uhlík ji rozdýmá,
-// udeří hrom (Zj 8,5), u hrobů se rozhoří svíce a oheň otevře v podlaze schodiště; kadidelnice pak doutná natrvalo.
-import { sfx } from './sound.js?v=70';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=70';
+// Je tu tma, jen jediným okénkem ve klenbě svítí měsíc na velkou stříbrnou kadidelnici. Žhavý uhlík ji rozdýmá, udeří hrom
+// (Zj 8,5), u hrobů se rozhoří svíce a na podlaze je vidět kámen, kolem kterého stojí v kruhu dvanáct lebek (js/skulls.js).
+// Když hledí tak, jak míří trny na koruně v pravé místnosti, kadidelnice vyjede výš a z kamene je točité schodiště.
+import { sfx } from './sound.js?v=71';
+import { ring, skulls, RING } from './skulls.js?v=71';
+import { censer, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=71';
+import { canvas, moved, painter } from './solid.js?v=71';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, vault, glow, fly } from './space.js?v=71';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, nad nimi valená klenba o poloměru R. Podél stěn jsou od zadního rohu čtyři hroby po B.
@@ -17,10 +21,9 @@ const DEFS = `<svg class="r-defs" width="0" height="0" aria-hidden="true"><defs>
   <pattern id="kr-s" width="46" height="46" patternUnits="userSpaceOnUse">${rect(0, 0, 46, 46, BLU)}<g fill="#e3c372"><path d="M12 6L13.500 10.500L18 12L13.500 13.500L12 18L10.500 13.500L6 12L10.500 10.500Z"/><circle cx="35" cy="34" r="2"/><circle cx="35" cy="10" r="1.200"/><circle cx="11" cy="35" r="1.200"/></g></pattern>
   <pattern id="kr-u" width="60" height="58" patternUnits="userSpaceOnUse"><path d="M0 0H60V58H0Z" fill="#17100d"/><path d="M4 53H26M34 53H56M4 25H26M34 25H56" stroke="#8b7c61" stroke-width="5" stroke-linecap="round"/></pattern>
   <linearGradient id="kr-col" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#7f7059"/><stop offset=".34" stop-color="#efe5cf"/><stop offset="1" stop-color="#75664f"/></linearGradient>
-  <linearGradient id="kr-ag" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5c616e"/><stop offset=".2" stop-color="#a9afbb"/><stop offset=".38" stop-color="#f7f9fc"/><stop offset=".62" stop-color="#b9bfca"/><stop offset="1" stop-color="#4c505c"/></linearGradient>
   <linearGradient id="kr-sv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0b0713" stop-opacity=".4"/><stop offset=".16" stop-color="#0b0713" stop-opacity="0"/><stop offset=".86" stop-color="#0b0713" stop-opacity="0"/><stop offset="1" stop-color="#0b0713" stop-opacity=".5"/></linearGradient>
-  <linearGradient id="kr-pr" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#e6ecff" stop-opacity=".5"/><stop offset=".55" stop-color="#cdd8ff" stop-opacity=".3"/><stop offset="1" stop-color="#b9c8ff" stop-opacity="0"/></linearGradient>
   <symbol id="kr-l" viewBox="0 0 40 46"><path d="M20 2C8 2 2 10 2 20C2 27 6 30 8 33V40C8 44 11 45 14 45H26C29 45 32 44 32 40V33C34 30 38 27 38 20C38 10 32 2 20 2Z" fill="${BONE}" stroke="${INK}" stroke-width="2"/><path d="M6.500 21C6.500 15 17 15.500 17 22C17 28.500 7.500 29 6.500 21ZM23 22C23 15.500 33.500 15 33.500 21C32.500 29 23 28.500 23 22ZM17.500 32L20 26.500L22.500 32Z" fill="${INK}"/><path d="M11 37H29M14.500 35V42M18.200 35V43M21.800 35V43M25.500 35V42" stroke="${INK}" stroke-width="1.300"/></symbol>
+  <radialGradient id="kr-mz"><stop offset=".6" stop-color="#aabeff" stop-opacity=".55"/><stop offset="1" stop-color="#96acfa" stop-opacity="0"/></radialGradient>
   </defs></svg>`;
 
 // ---------- hroby ----------
@@ -133,53 +136,27 @@ function floor() {
   let out = rect(0, 0, W, L, '#4c4238'), seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let y = 0; y < L; y += 88) for (let x = -rnd() * 90; x < W;) { const w = 96 + rnd() * 96, k = Math.floor(rnd() * 5); out += rect(x + 2, y + 2, w - 4, 84, ['#b3a68e', '#a89a82', '#bdb09a', '#a0937c', '#b0a187'][k]) + (k === 2 ? `<path d="M${x + w * 0.3} ${y + 4}L${x + w * 0.42} ${y + 34}L${x + w * 0.36} ${y + 58}" fill="none" stroke="#6d5f4d" stroke-width="1.500"/>` : ''); x += w; }
-  // kruhové bludiště pod kadidelnicí, uprostřed šachta s točitým schodištěm (dokud neproběhne oheň, leží na ní kámen)
-  const c = W / 2, m = MID - FAR, ring = (r, a, b) => `M${on(r, a)}A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${on(r, b)}`;
-  out += `<circle cx="${c}" cy="${m}" r="212" fill="${MAR}" stroke="${INK}" stroke-width="4"/>`;
-  let d = '';
-  [[196, 188, 532], [172, 8, 262], [172, 278, 352], [148, 98, 440], [124, 8, 172], [124, 188, 352], [100, 278, 622], [76, 98, 262], [76, 278, 442], [58, 188, 532]].forEach(([r, a, b]) => { d += ring(r, a, b); });
-  d += [[0, 172, 196], [0, 124, 148], [90, 148, 172], [90, 76, 100], [180, 172, 196], [180, 100, 124], [270, 148, 172], [270, 100, 124], [0, 58, 76]].map(([a, r0, r1]) => `M${on(r0, a)}L${on(r1, a)}`).join('');
-  const n = 15, stairs = Array.from({ length: n }, (_, i) => { const a = 200 + (i * 360) / n, b = a + 360 / n + 0.6; return `<path d="M${on(7, a)}L${on(47, a)}A47 47 0 0 1 ${on(47, b)}L${on(7, b)}Z" fill="${mix('#22150f', '#ffcf70', (i / (n - 1)) ** 1.5)}" stroke="#2a1710" stroke-width="1.800"/>`; }).join('');
-  return svg(W, L, out + `<path d="${d}" fill="none" stroke="#5b2a24" stroke-width="8" stroke-linecap="round"/><circle cx="${c}" cy="${m}" r="50" fill="#2a1710"/>${stairs}<circle cx="${c}" cy="${m}" r="8" fill="#fff1bf"/><circle cx="${c}" cy="${m}" r="48" fill="none" stroke="#8b7c61" stroke-width="5"/>`);
+  // pod kadidelnicí mramorový kruh: uprostřed kámen z dvanácti dílů (js/censer.js), kolem nápis a pletenec, na kterém stojí lebky
+  const c = W / 2, m = MID - FAR, hoop = (r, stroke, w, more = '') => `<circle cx="${c}" cy="${m}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${w}"${more}/>`;
+  out += `<circle cx="${c}" cy="${m}" r="236" fill="${MAR}" stroke="${INK}" stroke-width="4"/>` + hoop(226, RED, 12, ' stroke-dasharray="29.580 29.580"') + hoop(219, INK, 2) + hoop(163, INK, 2) + hoop(123, INK, 2) + hoop(113, '#a08f70', 17) + hoop(HOLE + 1, INK, 4);
+  const braid = (s) => { let d = ''; for (let i = 0; i <= 180; i++) { const a = (i * Math.PI) / 90, r = RING + s * 15 * Math.sin(12 * a); d += `${i ? 'L' : 'M'}${(c + r * Math.sin(a)).toFixed(1)} ${(m - r * Math.cos(a)).toFixed(1)}`; } return `<path d="${d}Z" fill="none" stroke="${INK}" stroke-width="11"/><path d="${d}Z" fill="none" stroke="${s > 0 ? '#8a6238' : '#6d4a28'}" stroke-width="7.500"/>`; };
+  const around = [...'PLECTENTES CORONAM DE SPINIS POSVERVNT SVPER CAPVT EIVS ✠ '].map((ch, i, all) => (ch === ' ' ? '' : `<text transform="translate(${c} ${m}) rotate(${((i * 360) / all.length - 90).toFixed(2)}) translate(0 -134)" text-anchor="middle" class="r-kolem">${ch}</text>`)).join('');
+  return svg(W, L, out + braid(1) + braid(-1) + around);
 }
-// bod bludiště na podlaze: poloměr a úhel (0 je od hráče, po směru hodin)
-const on = (r, t) => `${(W / 2 + r * Math.sin((t * Math.PI) / 180)).toFixed(1)} ${(MID - FAR - r * Math.cos((t * Math.PI) / 180)).toFixed(1)}`;
-const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
-// Cesta bludištěm od vchodu do středu: [poloměr chodby, odkud, kam]. Proběhne jí oheň.
-const WAY = [[184, 176, 4], [160, 4, 85], [136, 85, 184], [112, 184, 266], [88, 266, 95], [66, 95, 180]];
-const way = () => {
-  const d = `M${on(222, 176)}` + WAY.map(([r, a, b]) => `L${on(r, a)}A${r} ${r} 0 ${Math.abs(b - a) > 180 ? 1 : 0} ${b > a ? 1 : 0} ${on(r, b)}`).join('') + `L${on(50, 180)}`;
-  return `<div class="r-cesta">${svg(W, L, `<path d="${d}" pathLength="1000" class="zar"/><path d="${d}" pathLength="1000" class="ohen"/><path d="${d}" pathLength="1000" class="jadro"/><path d="${d}" pathLength="1000" class="jiskra"/>`)}</div>`;
-};
-// Kámen, který šachtu přikrývá: po ohni se odsune stranou
-const cover = () => `<div class="r-kamen" style="left:${W / 2 - 60}px;top:${MID - FAR - 60}px">${svg(120, 128, `<ellipse cx="60" cy="66" rx="55" ry="55" fill="#140c0a"/><circle cx="60" cy="60" r="53" fill="${MAR}" stroke="${INK}" stroke-width="3"/><circle cx="60" cy="60" r="43" fill="${RED}" stroke="${INK}" stroke-width="2"/><path d="M54 28H66V49H85V60H66V93H54V60H35V49H54Z" fill="${GLD}" stroke="#5e3a12" stroke-width="1.500"/>`)}</div>`;
 
 const N = 7, WIN = 2; // pruhů na půlku klenby; ve kterém pruhu vpravo je okénko
 const at = (i) => { const a = (Math.PI / 2) * (i / N); return [-R * Math.cos(a), SPRING - R * Math.sin(a)]; };
 function sky(len, h, left, i) {
   let out = `<g transform="translate(${i % 2 ? 0 : 75} 0)"><path d="M-75 0H${len}V${h}H-75Z" fill="url(#kr-z)"/></g>`;
   for (let k = 0; k * B < len; k++) { const x = left ? len - k * B : k * B; out += rect(x - 22, 0, 44, h, INK) + rect(x - 20, 0, 40, h, '#cdbd9d') + `<path d="M${x - 20} ${h * 0.5}H${x + 20}M${x - 20} 0H${x + 20}" stroke="${INK}" stroke-width="1.500"/>${rect(x - 7, 0, 14, h, RED)}`; }
-  if (!left && i === WIN) { const u = MID - FAR, r = 46; out += `<circle cx="${u}" cy="${h / 2}" r="${r + 8}" fill="#8b7c61" stroke="${INK}" stroke-width="3"/><circle cx="${u}" cy="${h / 2}" r="${r - 6}" fill="#e9eeff"/><path d="M${u} ${h / 2 - r + 6}V${h / 2 + r - 6}M${u - r + 6} ${h / 2}H${u + r - 6}" stroke="${INK}" stroke-width="4"/>`; }
+  if (!left && i === WIN) out += `<circle cx="${MID - FAR}" cy="${h / 2}" r="54" fill="#8b7c61" stroke="${INK}" stroke-width="3"/>`;
   return svg(len, h, out + `<path d="M0 0H${len}V${h}H0Z" fill="#070512" opacity="${(0.04 + 0.05 * i).toFixed(2)}"/>`);
 }
 
 // ---------- kadidelnice ----------
-// visí na dvou řetězech od klenby, aby mezi nimi bylo vidět na zadní stěnu; víko (r-viko) se dá zvednout a prolamovaná okénka (r-okna) žhnou
-const TH = FLOOR - 28 - (SPRING - R); // délka závěsu i s kadidelnicí
-const AX = 262, AY = R - Math.sqrt(R * R - AX * AX); // kde jsou na klenbě oka řetězů
-function censer() {
-  const c = 120, y = TH - 300, link = (d) => `<path d="${d}" stroke="#17141b" stroke-width="8" stroke-dasharray="11 5"/><path d="${d}" stroke="#c9ced8" stroke-width="4.500" stroke-dasharray="9 7" stroke-dashoffset="-1"/>`;
-  const lancet = (x, v, w, h) => `M${x - w} ${v}V${v - h}Q${x - w} ${v - h - w * 1.3} ${x} ${v - h - w * 2.1}Q${x + w} ${v - h - w * 1.3} ${x + w} ${v - h}V${v}Z`, four = (x, v, r) => `M${x} ${v - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}a${r} ${r} 0 0 1 0 ${2 * r}a${r} ${r} 0 0 1 ${-2 * r} 0a${r} ${r} 0 0 1 0 ${-2 * r}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
-  const hook = (x) => `<circle cx="${x}" cy="${AY + 4}" r="11" fill="none" stroke="#17141b" stroke-width="10"/><circle cx="${x}" cy="${AY + 4}" r="11" fill="none" stroke="#8d929e" stroke-width="5"/>`;
-  const st = `fill="url(#kr-ag)" stroke="#1a161d" stroke-width="2.800" stroke-linejoin="round"`;
-  const lid = `<path d="M24 ${y + 174}V${y + 160}H216V${y + 174}Z" ${st}/><path d="M34 ${y + 160}V${y + 118}H206V${y + 160}Z" ${st}/><path d="M26 ${y + 118}L74 ${y + 70}H166L214 ${y + 118}Z" ${st}/><path d="M40 ${y + 106}H200M54 ${y + 92}H186M66 ${y + 80}H174" stroke="#6a6f7c" stroke-width="2"/><path d="M78 ${y + 70}V${y + 36}H162V${y + 70}Z" ${st}/><path d="M70 ${y + 36}L120 ${y - 40}L170 ${y + 36}Z" ${st}/><path d="M88 ${y + 22}H152M99 ${y + 5}H141M109 ${y - 12}H131" stroke="#6a6f7c" stroke-width="2"/><path d="M30 ${y + 118}V${y + 92}L40 ${y + 76}L50 ${y + 92}V${y + 104}M210 ${y + 118}V${y + 92}L200 ${y + 76}L190 ${y + 92}V${y + 104}" ${st}/>`
-    + `<circle cx="${c}" cy="${y - 48}" r="9" ${st}/><g class="r-okna"><path d="${[54, 87, 120, 153, 186].map((x) => lancet(x, y + 155, 8, 13)).join('')}${[98, 120, 142].map((x) => lancet(x, y + 66, 6, 11)).join('')}"/></g>`;
-  return svg(240, TH, `${hook(c - AX)}${hook(c + AX)}<g fill="none" stroke-linecap="round">${link(`M${c - 14} ${y - 222}L${c - AX} ${AY + 14}`)}${link(`M${c + 14} ${y - 222}L${c + AX} ${AY + 14}`)}${link(`M${c - 30} ${y - 196}L26 ${y + 176}`)}${link(`M${c + 30} ${y - 196}L214 ${y + 176}`)}</g>
-    <g class="r-viko"><g fill="none" stroke-linecap="round">${link(`M${c} ${y - 196}V${y - 58}`)}</g>${lid}</g>
-    <path d="M${c - 40} ${y - 204}Q${c} ${y - 228} ${c + 40} ${y - 204}Q${c + 40} ${y - 188} ${c} ${y - 186}Q${c - 40} ${y - 188} ${c - 40} ${y - 204}Z" ${st}/><circle cx="${c}" cy="${y - 222}" r="8" fill="none" stroke="#1a161d" stroke-width="8"/><circle cx="${c}" cy="${y - 222}" r="8" fill="none" stroke="#dfe3ea" stroke-width="4"/>
-    <g class="r-uhli2"><ellipse cx="${c}" cy="${y + 180}" rx="88" ry="13"/></g><path d="M22 ${y + 180}Q28 ${y + 262} ${c} ${y + 270}Q212 ${y + 262} 218 ${y + 180}Z" ${st}/><path d="M48 ${y + 190}Q56 ${y + 246} 100 ${y + 262}M84 ${y + 192}Q88 ${y + 244} 110 ${y + 264}M156 ${y + 192}Q152 ${y + 244} 130 ${y + 264}M192 ${y + 190}Q184 ${y + 246} 140 ${y + 262}" fill="none" stroke="#6a6f7c" stroke-width="2.200"/>
-    <path d="M16 ${y + 174}H224V${y + 188}H16Z" ${st}/><g class="r-okna"><path d="${[62, 100, 140, 178].map((x, i) => four(x, y + [214, 220, 220, 214][i], 5.500)).join('')}"/></g><path d="M88 ${y + 268}H152L158 ${y + 286}H82Z" ${st}/><path d="M72 ${y + 286}H168V${y + 298}H72Z" ${st}/>`);
-}
+// Visí na dvou řetězech od klenby, aby mezi nimi bylo vidět na zadní stěnu; low a high je výška nad podlahou, než a když se otevře schodiště
+const HUNG = { low: 165, high: 345 }, AX = 262, AY = R - Math.sqrt(R * R - AX * AX), PLACE = { hooks: [[-AX, SPRING - R + AY], [AX, SPRING - R + AY]], shift: [W / 2, H - FLOOR] };
+const REST = [0, 0, 760];
 
 // obláček dýmu: nejdřív obrys všech kol, pak výplň, aby mezi nimi nebyly čáry
 const PUFFS = [[36, 62, 22], [60, 40, 28], [88, 58, 23], [62, 68, 25]];
@@ -187,65 +164,137 @@ const PUFF = svg(124, 104, `<g fill="#b3a69a" stroke="#b3a69a" stroke-width="5">
 
 // ---------- stavba ----------
 const PX = R * Math.cos(((WIN + 0.5) / N) * (Math.PI / 2)), PY = SPRING - R * Math.sin(((WIN + 0.5) / N) * (Math.PI / 2)); // okénko
-const HANG = FLOOR - 170; // střed kadidelnice nad podlahou
+const HANG = FLOOR - HUNG.low - 118; // střed kadidelnice
 const LX = PX + ((0 - PX) * (FLOOR - PY)) / (HANG - PY); // kam na podlahu dopadne měsíc
 
 function build() {
-  const u = MID - FAR, v = NEAR - MID, fire = HANG, night = (x, y, cls = '') => glow(x, y, 'r-noc ' + cls);
+  const u = MID - FAR, v = NEAR - MID, fire = HANG, moon = [];
   const out = [
-    plane(W, H, [-W / 2, FLOOR - H, FAR], X, Y, farWall() + glow(W / 2, fire - FLOOR + H, 'r-sv daleko') + night(W / 2, 760, 'daleko')),
-    plane(L, S, [-W / 2, SPRING, NEAR], IN, Y, sideWall(true) + glow(v, fire - SPRING) + night(v, S) + candles(true)),
-    plane(L, S, [W / 2, SPRING, FAR], OUT, Y, sideWall(false) + glow(u, fire - SPRING) + night(u, 60) + candles(false)),
-    plane(W, L, [-W / 2, FLOOR, FAR], X, OUT, floor() + cover() + glow(W / 2, u) + `<i class="r-noc zem" style="--cx:${Math.round(LX + W / 2)}px;--cy:${u}px"></i><i class="r-mesic" style="left:${Math.round(LX + W / 2)}px;top:${u}px"></i>${way()}<i class="r-zlato" style="left:${W / 2}px;top:${u}px"></i><i class="r-studna" style="left:${W / 2}px;top:${u}px"></i>`),
-    vault(at, N, (len, h, left, i) => sky(len, h, left, i) + glow(left ? v : u, h * (1.6 + i), 'r-sv nebe') + (left || i !== WIN ? night(left ? v : u, h * (i + 1)) : `<i class="r-noc okno" style="--cx:${u}px;--cy:${Math.round(h * (i + 1))}px;--ox:${u}px;--oy:${Math.round(h / 2)}px"></i><i class="r-okoli" style="left:${u}px;top:${Math.round(h / 2)}px"></i>`), '', () => ''),
+    plane(W, H, [-W / 2, FLOOR - H, FAR], X, Y, farWall() + glow(W / 2, fire - FLOOR + H, 'r-sv daleko'), 'r-t'),
+    plane(L, S, [-W / 2, SPRING, NEAR], IN, Y, sideWall(true) + glow(v, fire - SPRING) + candles(true), 'r-t'),
+    plane(L, S, [W / 2, SPRING, FAR], OUT, Y, sideWall(false) + glow(u, fire - SPRING) + candles(false), 'r-t'),
+    plane(W, L, [-W / 2, FLOOR, FAR], X, OUT, `${floor()}${glow(W / 2, u)}<i class="r-zlato" style="left:${W / 2}px;top:${u}px"></i><div class="r-sachta" style="left:${W / 2 - PIT}px;top:${u - PIT}px"></div><i class="r-studna" style="left:${W / 2}px;top:${u}px"></i>`, 'r-t'),
+    vault(at, N, (len, h, left, i) => sky(len, h, left, i) + glow(left ? v : u, h * (1.6 + i), 'r-sv nebe'), 'r-t', () => ''),
   ].join('');
-  // paprsek měsíce od okénka na podlahu a kadidelnice v něm
-  const dx = LX - PX, dy = FLOOR - PY, len = Math.hypot(dx, dy), [nx, ny] = [dy / len, -dx / len], a = 44, b = 150 / nx, pt = (x, y) => `${(x + W / 2).toFixed(1)},${(y - SPRING + R).toFixed(1)}`;
-  const ray = `<svg class="r-luna" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><defs><linearGradient id="kr-luna" gradientUnits="userSpaceOnUse" x1="${PX + W / 2}" y1="${PY - SPRING + R}" x2="${LX + W / 2}" y2="${H}"><stop offset="0" stop-color="#eaf0ff" stop-opacity=".62"/><stop offset=".5" stop-color="#ccd8ff" stop-opacity=".34"/><stop offset="1" stop-color="#b4c4ff" stop-opacity=".04"/></linearGradient></defs>`
-    + [1, 0.8, 0.58].map((k) => `<polygon points="${pt(PX - nx * a * k, PY - ny * a * k)} ${pt(PX + nx * a * k, PY + ny * a * k)} ${pt(LX + b * k, FLOOR)} ${pt(LX - b * k, FLOOR)}" fill="url(#kr-luna)" opacity=".4"/>`).join('') + '</svg>';
+  // okénko s měsícem: je vidět i ve tmě, a tak je to samostatný díl na svém pruhu klenby
+  const [x0, y0] = at(WIN), [x1, y1] = at(WIN + 1), h = Math.hypot(x0 - x1, y0 - y1), ey = [(x1 - x0) / h, (y0 - y1) / h, 0], o = [-x1 - 0.8 * ey[1], y1 + 0.8 * ey[0], FAR];
+  moon.push(plane(120, 120, [o[0] + ey[0] * (h / 2 - 60), o[1] + ey[1] * (h / 2 - 60), FAR + u - 60], OUT, ey, svg(120, 120, `<circle cx="60" cy="60" r="60" fill="url(#kr-mz)"/><circle cx="60" cy="60" r="38" fill="#e9eeff"/><path d="M60 22V98M22 60H98" stroke="${INK}" stroke-width="4"/><circle cx="60" cy="60" r="39" fill="none" stroke="${INK}" stroke-width="3"/>`), 'r-okno'));
+  // paprsek měsíce od okénka na kadidelnici a dolů, kde se ztrácí
+  const dx = LX - PX, dy = FLOOR - PY, len = Math.hypot(dx, dy), [nx, ny] = [dy / len, -dx / len], a = 40, b = 112 / nx, pt = (x, y) => `${(x + W / 2).toFixed(1)},${(y - SPRING + R).toFixed(1)}`;
+  const light = `<defs><linearGradient id="kr-luna" gradientUnits="userSpaceOnUse" x1="${PX + W / 2}" y1="${PY - SPRING + R}" x2="${LX + W / 2}" y2="${H}"><stop offset="0" stop-color="#eaf0ff" stop-opacity=".66"/><stop offset=".5" stop-color="#ccd8ff" stop-opacity=".36"/><stop offset=".74" stop-color="#b4c4ff" stop-opacity=".12"/><stop offset=".92" stop-color="#b4c4ff" stop-opacity="0"/></linearGradient></defs>`;
+  const ray = [1, 0.8, 0.58].map((k) => `<polygon points="${pt(PX - nx * a * k, PY - ny * a * k)} ${pt(PX + nx * a * k, PY + ny * a * k)} ${pt(LX + b * k, FLOOR)} ${pt(LX - b * k, FLOOR)}" fill="url(#kr-luna)" opacity=".4"/>`).join('');
   const smoke = '<div class="r-dymy">' + [1, 2, 3, 4, 5, 6].map((i) => `<div class="r-dym d${i}">${PUFF}</div>`).join('') + '</div>';
-  return [out, plane(640, 640, [-320, FLOOR - 330, MID - 2], X, Y, '<i class="r-zdola"></i>') + stand(240, TH, 0, MID, `<div class="r-kyv"><i class="r-kruh"></i>${censer()}${smoke}</div>`, 'r-kad', 28) + plane(W, H, [-W / 2, SPRING - R, MID + 2], X, Y, ray, 'r-kuzel')];
+  const beam = (z, cls, defs = '') => plane(W, H, [-W / 2, FLOOR - H, z], X, Y, svg(W, H, defs + ray, ' class="r-luna"'), 'r-kuzel ' + cls);
+  return [out + moon.join(''), beam(MID - 4, 'zadni', light) + plane(640, 640, [-320, FLOOR - 330, MID - 2], X, Y, '<i class="r-zdola"></i>', 'r-t')
+    + plane(W, H, [-W / 2, FLOOR - H, MID], X, Y, `<div class="r-tahy"></div><div class="r-kyv"><div class="r-vys"><i class="r-kruh"></i></div><div class="r-telo"></div><div class="r-vys">${smoke}</div></div>`, 'r-kad')
+    + ring('r-t') + beam(MID + 2, '')];
 }
 
-// Víko se zvedne, uhlík zapadne dovnitř, okénka se rozžhaví a ze střechy se vyvalí dým. Pak udeří hrom,
-// bludištěm proběhne oheň až do středu a kámen se tam odsune. Schodiště pod ním už zůstane otevřené.
-async function play({ dlg, stage, target, calm, art, from, light, near, pause }) {
-  const cup = target.querySelector('.r-uhli2').getBoundingClientRect(), x = cup.left + cup.width / 2 - from.left - from.width / 2, y = cup.top - from.top - from.height * 0.62;
+// ---------- co se hýbe ----------
+const PIT = HOLE + 8, ease = (t) => t * t * (3 - 2 * t);
+function live({ dlg, calm, solve }) {
+  const kad = dlg.querySelector('.r-kad'), body = kad.querySelector('.r-kyv'), pit = dlg.querySelector('.r-sachta');
+  const pulls = canvas(kad.querySelector('.r-tahy'), W, H, '', false), tower = canvas(kad.querySelector('.r-telo'), W, H, SILVER, true);
+  const hole = canvas(pit, 2 * PIT, 2 * PIT, `${STAIR_DEFS}<clipPath id="kr-o"><circle cx="${PIT}" cy="${PIT}" r="${HOLE}"/></clipPath>`, false);
+  hole.setAttribute('clip-path', 'url(#kr-o)');
+  // up a lid: výška kadidelnice a jejího víka, glow: žár, turn: pootočení, sunk: jak hluboko klesl kámen
+  const at = { up: HUNG.low, lid: 0, glow: 0, turn: 0, sunk: 0 }, moves = new Map();
+  let eye = REST, cup = [0, 0], raf = 0, hung = null, dug = null, ready = false; // hung, dug: odkud je nakreslená kadidelnice a schodiště; null: kreslit znovu
+  const heads = skulls({ dlg, calm, solved: () => solve(open) });
+  const jobs = [
+    [() => moved(hung, eye, [0, FLOOR - at.up - 60, MID], 76), () => {
+      const [a, b, crown, c] = censer(hung = eye, { ...at, ...PLACE });
+      pulls.innerHTML = a; tower.innerHTML = b; cup = c;
+      body.style.transformOrigin = `${crown[0].toFixed(1)}px ${crown[1].toFixed(1)}px`;
+      kad.style.setProperty('--vys', `${(HUNG.low - at.up).toFixed(1)}px`);
+    }],
+    // schody se kreslí na rovinu podlahy a posouvají se tím víc, čím jsou hlouběji
+    [() => !dug || (at.sunk > 0 && (Math.max(Math.abs(eye[0] - dug[0]), Math.abs(eye[2] - dug[2]), 1.4 * Math.abs(eye[1] - dug[1])) * at.sunk * 760) / (FLOOR + at.sunk - eye[1]) / (eye[2] - MID) > 0.8), () => { hole.innerHTML = stairs(dug = eye, at.sunk, PIT); }],
+  ];
+  const own = painter(jobs), all = painter([...jobs, ...heads.jobs]);
+  const touch = (n) => { if (n === 'sunk') dug = null; else hung = null; };
+  // Plynulý přechod k daným hodnotám; way říká průběh od 0 do 1
+  const step = (t) => {
+    raf = 0;
+    for (const [n, m] of moves) { const p = Math.max(0, Math.min(1, (t - m.t0) / m.ms)); at[n] = m.from + (m.to - m.from) * m.way(p); touch(n); if (p === 1) moves.delete(n); }
+    own.run(true);
+    if (moves.size && dlg.isConnected) raf = requestAnimationFrame(step);
+  };
+  const to = (values, ms = 0, way = ease) => {
+    for (const [n, v] of Object.entries(values)) { moves.delete(n); if (ms && !calm) moves.set(n, { from: at[n], to: v, ms, way, t0: performance.now() }); else if (at[n] !== v) { at[n] = v; touch(n); } }
+    if (moves.size) raf ||= requestAnimationFrame(step); else own.run(true);
+  };
+  return {
+    heads, to,
+    // kde je na obrazovce střed kadidelnice: změří se značkou v kresbě, s přepočtem přes prostorové natočení si prohlížeče nerozumějí stejně
+    cup: () => { tower.insertAdjacentHTML('beforeend', `<circle cx="${cup[0]}" cy="${cup[1]}" r="1" fill="none"/>`); const m = tower.lastChild, r = m.getBoundingClientRect(); m.remove(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
+    eye(e) {
+      eye = e;
+      heads.eye(e);
+      if (ready) all.follow(); else { ready = true; all.run(true); }
+    },
+    sync(lit, done) { heads.sync(done); to({ up: done ? HUNG.high : HUNG.low, lid: 0, glow: +lit, sunk: done ? DEEP : 0 }); },
+    tap: (e) => !dlg.classList.contains('hotovo') && heads.tap(e),
+  };
+}
+
+// Víko se zvedne, uhlík zapadne dovnitř, okénka se rozžhaví a ze střechy se vyvalí dým. Pak udeří hrom, rozhoří se svíce
+// a lebky na podlaze se jedna po druhé otočí od kamene k hráči.
+async function play({ dlg, stage, calm, art, from, light, near, pause, life }) {
   sfx.chain(0);
   if (calm) { sfx.kindle(); light(); await pause(500); return; }
-  dlg.classList.add('otevrena', 'deje', 'zije');
+  const cup = life.cup(), x = cup.x - from.left - from.width * 0.41, y = cup.y - from.top - from.height * 0.63; // střed uhlíku, ne kleští
+  life.heads.set(life.heads.look.map(() => 1));
+  life.to({ lid: 74 }, 700);
   await pause(720);
   await fly(dlg, art, from, [[0, 0, 1, 0], [x * 0.6, Math.min(y, 0) - innerHeight * 0.16, 1.15, 0.55], [x, y, 0.5, 1]], 950, 'cubic-bezier(.4, 0, .5, 1)');
   sfx.kindle();
-  dlg.classList.add('zhne');
+  dlg.classList.add('zhne', 'pred'); // vrstvy pro blesk se připraví v tichu před ním, aby se pak obraz nezadrhl
+  life.to({ glow: 1 }, 600);
   await pause(650);
-  dlg.classList.remove('otevrena');
+  life.to({ lid: 0 }, 700);
   sfx.lid(0.34);
-  await pause(500);
-  dlg.classList.add('pred'); // vrstvy pro blesk se připraví v tichu před ním, aby se pak obraz nezadrhl
-  await pause(1000);
+  await pause(1500);
   // „a nastalo hromobití, hřmění, blesky a zemětřesení“
   sfx.thunder(0);
   dlg.classList.add('blesk');
   stage.animate([[0, 0], [7, -4], [-8, 5], [6, 3], [-5, -4], [4, 2], [-2, 1], [0, 0]].map(([p, q]) => ({ translate: `${p}px ${q}px` })), { duration: 820, delay: 90 });
-  await pause(420);
+  await pause(1400);
   light();
-  await pause(1900);
+  dlg.classList.remove('blesk', 'pred');
+  await pause(500);
   near(true);
-  await pause(1500);
-  sfx.fuse(3.6);
-  dlg.classList.add('bezi');
-  await pause(3650);
-  sfx.stone();
-  dlg.classList.remove('deje');
-  await pause(6000);
+  await pause(2300);
+  for (const k of [0, 11, 1, 10, 2, 9, 3, 8, 4, 7, 5, 6]) { sfx.grind(); life.heads.turn(k, 760); await pause(190); }
+  await pause(2200);
   near(false);
-  dlg.classList.remove('blesk', 'zhne', 'bezi', 'pred');
+  dlg.classList.remove('zhne');
 }
-// klepnutí na kadidelnici: rozhoupe se a řetězy cinknou
-const touch = ({ dlg, calm }) => {
+
+// Lebky hledí správně: rozsvítí se jim oči, kadidelnice vyjede na řetězech výš a kámen pod ní klesá díl po dílu
+async function open({ dlg, stage, calm, near, pause, life }) {
+  if (calm) { sfx.stone(); dlg.classList.add('hotovo'); life.to({ up: HUNG.high, sunk: DEEP }); await pause(500); return; }
+  await pause(260);
+  for (let k = 1; k <= 12; k++) { life.heads.light(k); sfx.spark(k); await pause(95); }
+  await pause(520);
+  sfx.stone();
+  stage.animate([[0, 0], [3, -2], [-4, 2], [3, 2], [-3, -2], [2, 1], [-1, 1], [0, 0]].map(([p, q]) => ({ translate: `${p}px ${q}px` })), { duration: 900 });
+  await pause(700);
+  sfx.winch(3.400);
+  life.to({ up: HUNG.high }, 3600);
+  await pause(500);
+  dlg.classList.add('hotovo');
+  life.to({ sunk: DEEP }, 12 * 270, (t) => t);
+  for (let k = 0; k < 12; k++) { await pause(270); sfx.slab(k); }
+  await pause(2600);
+  near(false);
+}
+// klepnutí na kadidelnici: rozhoupe se, zakroutí a řetězy cinknou
+const touch = ({ dlg, calm, life }) => {
   sfx.chain(0);
-  if (!calm) dlg.querySelector('.r-kad').animate([0, 2.6, -2.2, 1.7, -1.2, 0.8, -0.4, 0].map((a) => ({ rotate: `z ${a}deg` })), { duration: 5200, easing: 'ease-in-out' });
+  if (calm) return;
+  dlg.querySelector('.r-kyv').animate([0, 2.600, -2.200, 1.700, -1.200, 0.800, -0.400, 0].map((a) => ({ rotate: `z ${a}deg` })), { duration: 5200, easing: 'ease-in-out' });
+  life.to({ turn: 1 }, 5200, (t) => 0.42 * Math.sin(t * 13) * (1 - t) ** 1.5);
 };
 
-export const scene = { cls: 'krypta', use: 'dym', item: 'uhlik', target: '.r-kad', near: { sel: '.r-studna', z: 330, y: 170, tilt: 25 }, defs: DEFS, build, play, touch };
+export const scene = { cls: 'krypta', use: 'dym', done: 'schody', item: 'uhlik', target: '.r-kad', near: { sel: '.r-studna, .r-leb', z: (half) => Math.min(480, half * 1.4 - 52), tilt: 42 }, defs: DEFS + '<i class="r-blesk"></i>', build, live, play, touch };

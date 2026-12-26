@@ -1,10 +1,13 @@
-// Schizma – pravá místnost za dveřmi (zlatý klíč): malá papežská kaple podle lateránské Sancta Sanctorum, zatím prázdná.
-// Je v ní úplná tma. Shora padá jediný kužel světla na vyhaslou pánev a dál nic neosvětlí. Teprve srdce Serafína
-// v pánvi rozhoří oheň, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka tajné schránky.
-// Oheň pak hoří natrvalo a schránka zůstane otevřená.
-import { sfx } from './sound.js?v=70';
-import { coreSVG, wing } from './items.js?v=70';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=70';
+// Schizma – pravá místnost za dveřmi (zlatý klíč): malá papežská kaple podle lateránské Sancta Sanctorum.
+// Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
+// nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
+// tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
+import { sfx } from './sound.js?v=71';
+import { coreSVG, wing } from './items.js?v=71';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=71';
+import { crown, crownView, paint, LYING } from './crown.js?v=71';
+import { canvas, lens, moved, painter } from './solid.js?v=71';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=71';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.
@@ -22,10 +25,8 @@ const DEFS = `<svg class="r-defs" width="0" height="0" aria-hidden="true"><defs>
   <pattern id="rm-s" width="96" height="123.600" patternUnits="userSpaceOnUse"><path d="M0 0H96V123.600H0Z" fill="${BLU}"/><g fill="#e9c767"><path id="rm-st" d="M24 14L27 25L38 22L31 31L38 40L27 37L24 48L21 37L10 40L17 31L10 22L21 25Z"/><path d="M72 76L75 87L86 84L79 93L86 102L75 99L72 110L69 99L58 102L65 93L58 84L69 87Z"/><circle cx="72" cy="30" r="2.600"/><circle cx="24" cy="92" r="2.600"/></g></pattern>
   <linearGradient id="rm-fold" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8d7a5c" stop-opacity=".55"/><stop offset=".25" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#8d7a5c" stop-opacity=".4"/><stop offset=".75" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#8d7a5c" stop-opacity=".55"/></linearGradient>
   <linearGradient id="rm-col" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8f8068"/><stop offset=".35" stop-color="#f1e7d2"/><stop offset="1" stop-color="#84755d"/></linearGradient>
-  <linearGradient id="rm-bronz" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#5d3a19"/><stop offset=".4" stop-color="#c08a45"/><stop offset="1" stop-color="#553315"/></linearGradient>
   <linearGradient id="rm-gold" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8a6120"/><stop offset=".4" stop-color="#edc965"/><stop offset="1" stop-color="#8a6120"/></linearGradient>
   <linearGradient id="rm-sv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0b0713" stop-opacity=".42"/><stop offset=".2" stop-color="#0b0713" stop-opacity="0"/><stop offset=".84" stop-color="#0b0713" stop-opacity="0"/><stop offset="1" stop-color="#0b0713" stop-opacity=".5"/></linearGradient>
-  <linearGradient id="rm-dolu" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#05060f" stop-opacity="0"/><stop offset=".34" stop-color="#05060f" stop-opacity=".08"/><stop offset="1" stop-color="#05060f" stop-opacity=".72"/></linearGradient>
   <radialGradient id="rm-kr" gradientUnits="userSpaceOnUse" cx="320" cy="330" r="268"><stop offset="0" stop-color="#fffbe2"/><stop offset=".26" stop-color="#ffe07e"/><stop offset=".55" stop-color="#ff9f2f" stop-opacity=".95"/><stop offset=".82" stop-color="#ee4d1a" stop-opacity=".72"/><stop offset="1" stop-color="#c3211a" stop-opacity="0"/></radialGradient>
   <radialGradient id="rm-ks" gradientUnits="userSpaceOnUse" cx="320" cy="330" r="150"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff2b0" stop-opacity=".95"/><stop offset="1" stop-color="#ffc44a" stop-opacity=".1"/></radialGradient>
   </defs></svg>`;
@@ -48,7 +49,7 @@ function niche(x, y, w, h, t) {
     + [x, x + w].map((k) => `${rect(k - 6, sy + 8, 12, foot - sy - 8, 'url(#rm-col)')}<path d="M${k - 11} ${sy - 6}H${k + 11}L${k + 6} ${sy + 9}H${k - 6}ZM${k - 10} ${foot}V${foot - 9}H${k + 10}V${foot}Z" fill="${GLD}" stroke="${INK}" stroke-width="1.500"/>`).join('');
 }
 
-// Schránka za obrazem Papeže: zlatý výklenek a v něm na sloupku poduška, na které zatím nic neleží
+// Schránka za obrazem Papeže: zlatý výklenek a v něm na sloupku poduška, na které leží trnová koruna
 function shrine({ cx, a, sy, foot, arch }) {
   const by = foot - 44, my = by - 92;
   let rays = '';
@@ -57,7 +58,8 @@ function shrine({ cx, a, sy, foot, arch }) {
     <g clip-path="url(#rm-sz)">${rect(cx - 60, sy - 80, 120, 260, '#f0c65c')}${rect(cx - 60, sy - 80, 120, 260, 'url(#rm-d)', ' opacity=".55"')}<path d="${rays}" stroke="#fff4c8" stroke-width="3" stroke-linecap="round" opacity=".9"/><circle cx="${cx}" cy="${my}" r="22" fill="#fffbe8" opacity=".9"/></g>
     <path d="M${cx - a} ${foot}L${cx - 55} ${by}H${cx + 55}L${cx + a} ${foot}Z" fill="#5a1a22" stroke="${GLD}" stroke-width="2.500"/></g>
     ${rect(cx - 15, by - 34, 30, 56, 'url(#rm-col)')}<path d="M${cx - 24} ${by - 44}H${cx + 24}L${cx + 15} ${by - 28}H${cx - 15}ZM${cx - 24} ${by + 30}V${by + 21}H${cx - 17}V${by + 13}H${cx + 17}V${by + 21}H${cx + 24}V${by + 30}Z" fill="${GLD}" stroke="${INK}" stroke-width="2"/>
-    <path d="M${cx - 40} ${by - 66}Q${cx} ${by - 74} ${cx + 40} ${by - 66}Q${cx + 45} ${by - 55} ${cx + 40} ${by - 46}Q${cx} ${by - 38} ${cx - 40} ${by - 46}Q${cx - 45} ${by - 55} ${cx - 40} ${by - 66}Z" fill="#a3212c" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/><ellipse cx="${cx}" cy="${by - 63}" rx="22" ry="5.500" fill="#6b121b"/><g fill="${GLD}" stroke="${INK}" stroke-width="1.500">${[[-41, -67], [41, -67], [-41, -45], [41, -45]].map(([p, q]) => `<circle cx="${cx + p}" cy="${by + q}" r="4.500"/>`).join('')}</g>`;
+    <path d="M${cx - 37} ${by - 88}Q${cx} ${by - 93} ${cx + 37} ${by - 88}Q${cx + 41} ${by - 70} ${cx + 47} ${by - 54}Q${cx + 49} ${by - 44} ${cx + 46} ${by - 38}Q${cx} ${by - 31} ${cx - 46} ${by - 38}Q${cx - 49} ${by - 44} ${cx - 47} ${by - 54}Q${cx - 41} ${by - 70} ${cx - 37} ${by - 88}Z" fill="#7d1620" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/>
+    <path d="M${cx - 35} ${by - 86}Q${cx} ${by - 91} ${cx + 35} ${by - 86}Q${cx + 39} ${by - 70} ${cx + 45} ${by - 54}Q${cx} ${by - 45} ${cx - 45} ${by - 54}Q${cx - 39} ${by - 70} ${cx - 35} ${by - 86}Z" fill="#b22a36"/><path d="M${cx - 45} ${by - 53}Q${cx} ${by - 44} ${cx + 45} ${by - 53}" fill="none" stroke="${GLD}" stroke-width="2"/><g fill="${GLD}" stroke="${INK}" stroke-width="1.500">${[[-38, -89], [38, -89], [-48, -42], [48, -42]].map(([p, q]) => `<circle cx="${cx + p}" cy="${by + q}" r="4.500"/>`).join('')}</g>`;
 }
 
 // malovaný závěs: látka visí z kroužků, dole červený lem
@@ -162,26 +164,23 @@ const candelabrum = () => svg(90, 400, `<path d="M45 96V360" stroke="${INK}" str
   <path d="M14 100H76L66 114H24Z" fill="url(#rm-gold)" stroke="${INK}" stroke-width="2.500"/>${[150, 226, 302].map((y) => `<ellipse cx="45" cy="${y}" rx="15" ry="10" fill="url(#rm-gold)" stroke="${INK}" stroke-width="2.500"/>`).join('')}<path d="M45 340Q22 366 8 392H24Q36 376 45 374Q54 376 66 392H82Q68 366 45 340Z" fill="url(#rm-gold)" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/>
   <path d="M34 34Q45 29 56 34V101H34Z" fill="#efe2c2" stroke="#6b5334" stroke-width="2"/><path d="M37 37V52Q39 57 41 52V40" fill="#fff8e4"/><path d="M45 33V25" stroke="#2a1608" stroke-width="2.500"/>`) + '<i class="r-kruh"></i>' + flame();
 
-// Serafínovo srdce nad pánví a šest křídel z ohně: dvě vzhůru, dvě do stran, dvě dolů
+// Šest křídel z ohně kolem srdce v relikviáři: dvě vzhůru, dvě do stran, dvě dolů
 const seraph = () => {
   const pair = (cls, x, y, a, l, o) => { const [f, c] = wing(x, y, a, l, o), side = `<path d="${f}" fill="url(#rm-kr)"/><path d="${c}" fill="url(#rm-ks)"/>`; return `<svg class="r-kr ${cls}" viewBox="0 0 640 560" aria-hidden="true">${side}<g transform="translate(640 0) scale(-1 1)">${side}</g></svg>`; };
   return `<div class="r-sera">${pair('k3', 288, 366, 118, 190, { n: 6, fan: 11, w: 14, bend: -18 })}${pair('k2', 286, 330, 188, 258, { n: 8, fan: -8, w: 15, bend: 26 })}${pair('k1', 300, 300, 249, 262, { n: 7, fan: -8, w: 15, bend: 24 })}</div>`;
 };
-// bronzová pánev na trojnožce, v ní vyhaslé uhlí
-const brazier = () => '<i class="r-kruh"></i>' + seraph() + svg(220, 210, `<ellipse cx="110" cy="200" rx="100" ry="10" fill="#0a0508" opacity=".45"/><g fill="url(#rm-bronz)" stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M42 84Q50 140 26 190Q22 200 30 201H50Q56 199 52 191Q64 150 66 96ZM178 84Q170 140 194 190Q198 200 190 201H170Q164 199 168 191Q156 150 154 96Z"/><path d="M99 110Q102 160 96 192Q94 203 102 204H118Q126 203 124 192Q118 160 121 110Z"/><path d="M58 150Q110 166 162 150V158Q110 174 58 158Z"/></g>
-  <path d="M14 58Q22 124 110 127Q198 124 206 58Z" fill="url(#rm-bronz)" stroke="${INK}" stroke-width="3"/><path d="M34 86Q110 118 186 86" fill="none" stroke="#e8bd78" stroke-width="3" opacity=".6"/><g fill="#e3b663" stroke="${INK}" stroke-width="1.500">${[52, 81, 110, 139, 168].map((x, i) => `<circle cx="${x}" cy="${[99, 107, 110, 107, 99][i]}" r="5"/>`).join('')}</g>
-  <ellipse cx="110" cy="58" rx="97" ry="21" fill="#d39c50" stroke="${INK}" stroke-width="3"/><ellipse cx="110" cy="59" rx="85" ry="16" fill="#140c0c"/>
-  <g class="r-uhli" stroke="#0c0707" stroke-width="1.500"><path d="M40 60L48 50L62 51L66 61L56 67L44 66Z"/><path d="M62 58L72 46L88 48L92 58L80 66L66 65Z"/><path d="M88 60L96 45L114 44L122 56L112 67L94 67Z"/><path d="M118 59L128 47L144 48L148 60L136 67L122 66Z"/><path d="M144 60L154 51L168 53L176 61L164 67L150 66Z"/><path d="M78 66L88 59L102 61L104 70L92 73L80 71Z"/><path d="M112 68L122 60L136 62L138 70L126 73Z"/></g>
-  <path class="r-spodek" d="M14 58Q16 84 32 101Q48 146 26 190Q22 200 30 201H50Q56 199 52 191Q58 170 60 159Q78 164 100 165Q100 180 96 192Q94 203 102 204H118Q126 203 124 192Q120 180 120 165Q142 164 160 159Q162 170 168 191Q164 199 170 201H190Q198 200 194 190Q172 146 188 101Q204 84 206 58Q160 80 110 80Q60 80 14 58Z" fill="url(#rm-dolu)"/>`)
-  + `<div class="r-srdce">${coreSVG()}</div><div class="r-ohen">${['a', 'b', 'c', 'd', 'e'].map((c) => flame('f' + c)).join('')}</div>`;
+// relikviář; srdce má v něm přesně své místo, jen ve tmě ještě není vidět
+const STAND = [220, 210], AT = STAND[1] - HEART_AT.high, HW = 64 * HEART_AT.size, HH = 104 * HEART_AT.size;
+const holder = () => `<i class="r-kruh"></i>${seraph()}<div class="r-telo"></div><div class="r-srdce" style="left:${STAND[0] / 2 - HW / 2}px;top:${AT - 62 * HEART_AT.size}px;width:${HW}px;height:${HH}px">${coreSVG()}</div>`;
 
 // ---------- stavba ----------
 // Díly s třídou r-t jsou ve tmě neviditelné. Rozsvítí se od podlahy ke klenbě; --d říká, kdy na který dojde.
 const later = (s) => `--d:${s.toFixed(2)}s`;
-const SPOT = 420; // osvětlený kruh podlahy pod pánví
+const SPOT = 420; // osvětlený kruh podlahy pod relikviářem
+const CROWN = [132, 84]; // plátno s korunou na podušce
 
 function build() {
-  const u = MID - FAR, v = NEAR - MID, fire = FLOOR - 230; // kde je oheň: od zadní stěny, od předního okraje, výška
+  const u = MID - FAR, v = NEAR - MID, fire = FLOOR - HEART_AT.high; // kde je oheň: od zadní stěny, od předního okraje, výška
   const out = [
     plane(W, H, [-W / 2, FLOOR - H, FAR], X, Y, farWall() + '<i class="r-rose"></i>' + glow(W / 2, fire - FLOOR + H, 'r-sv daleko'), 'r-t', later(0.75)),
     plane(L, S, [-W / 2, SPRING, NEAR], IN, Y, sideWall(true) + glow(v, fire - SPRING), 'r-t', later(0.35)),
@@ -198,20 +197,36 @@ function build() {
   // dvířka schránky v zadní stěně a zlaté světlo, které se z ní vylije
   const d = arched(...PORTA), py = FLOOR - H;
   for (const left of [true, false]) out.push(plane(d.a, d.foot - d.top, [(left ? d.cx - d.a : d.cx) - W / 2, py + d.top, FAR + 1.5], X, Y, halfDoor(left), 'r-t r-3d', later(0.75)));
-  out.push(plane(900, 900, [-450, py + d.top + 120 - 450, FAR + 74], X, Y, '<i class="r-svatost"></i>', 'r-blik'), plane(PORTA[2], PORTA[3], [-PORTA[2] / 2, py + PORTA[1], FAR + 76], X, Y, '', 'r-schranka'));
-  // Před místností, ve vlastní vrstvě: tři páry svícnů podél stěn; svíce chytají od pánve dozadu a dopředu
+  out.push(plane(900, 900, [-450, py + d.top + 120 - 450, FAR + 74], X, Y, '<i class="r-svatost"></i>', 'r-blik'), plane(...CROWN, [-CROWN[0] / 2, py + d.foot - 44 - 70 - CROWN[1] / 2, FAR + 40], X, Y, `<canvas width="${CROWN[0] * 4}" height="${CROWN[1] * 4}" data-span="${CROWN[0]}"></canvas>`, 'r-koruna'), plane(PORTA[2], PORTA[3], [-PORTA[2] / 2, py + PORTA[1], FAR + 76], X, Y, '', 'r-schranka'));
+  // Před místností, ve vlastní vrstvě: tři páry svícnů podél stěn; svíce chytají od relikviáře dozadu a dopředu
   const front = [];
   [[-600, 1.5], [-330, 1.1], [-40, 1.3]].forEach(([z, d]) => { for (const x of [-415, 415]) front.push(stand(90, 400, x, z, candelabrum(), 'r-svice r-t', 0, later(d + (x > 0 ? 0.12 : 0)))); });
-  // kužel světla: tři plátky v různé hloubce, ve kterých se vznáší prach; stojí v místnosti stejně jako pánev
-  front.push(stand(460, 1300, 0, MID - 60, '<i class="r-prach p1"></i>', 'r-kuzel zadni'), stand(220, 210, 0, MID, brazier(), 'r-panev'), stand(460, 1300, 0, MID + 40, '<i class="r-svazek"></i><i class="r-prach p2"></i>', 'r-kuzel'));
+  // kužel světla: tři plátky v různé hloubce, ve kterých se vznáší prach; stojí v místnosti stejně jako relikviář
+  front.push(stand(460, 1300, 0, MID - 60, '<i class="r-prach p1"></i>', 'r-kuzel zadni'), stand(...STAND, 0, MID, holder(), 'r-relik'), stand(460, 1300, 0, MID + 40, '<i class="r-svazek"></i><i class="r-prach p2"></i>', 'r-kuzel'));
   front.push(plane(1100, 1100, [-550, fire - 550, MID + 44], X, Y, '<i class="r-zablesk"></i>', 'r-blik'));
   return [out.join(''), front.join('')];
 }
 
-// Srdce vystoupí kuželem vzhůru, zmizí v něm a jako hořící hvězda spadne do pánve
+function live({ dlg, calm, near }) {
+  const relic = canvas(dlg.querySelector('.r-relik > .r-telo'), ...STAND, RELIC, true), small = dlg.querySelector('.r-koruna canvas'), ctx = small.getContext('2d');
+  // na podušku se hráč dívá pořád skoro stejně, a tak malá koruna stačí nakreslená jednou
+  ctx.setTransform(4, 0, 0, 4, small.width / 2, small.height / 2);
+  paint(ctx, crown(lens([0, 0, 900], 0), LYING));
+  const view = crownView({ dlg, calm, small, back: () => near(false) });
+  let eye = null, drawn = null;
+  const work = painter([[() => moved(drawn, eye, [0, FLOOR - 110, MID], 66), () => { relic.innerHTML = reliquary(drawn = eye, [STAND[0] / 2, STAND[1] - FLOOR]); }]]);
+  return {
+    eye(e) { eye = e; work.follow(); },
+    sync() {},
+    // kdo u schránky už stojí, zvedne korunu rovnou
+    arrived: view.show, tap: () => { view.show(); return true; }, back: view.back, key: view.key,
+  };
+}
+
+// Srdce vystoupí kuželem vzhůru, zmizí v něm a jako hořící hvězda spadne do relikviáře
 async function play({ dlg, target, calm, art, from, light, near, pause }) {
   if (calm) { sfx.ignis(0); sfx.heart(2, 0.5); light(); await pause(500); return; }
-  const pan = target.getBoundingClientRect(), x = pan.left + pan.width / 2 - from.left - from.width / 2, top = -from.top - from.height * 1.6, rim = pan.top + pan.height * 0.1 - from.top - from.height / 2;
+  const r = target.getBoundingClientRect(), x = r.left + r.width / 2 - from.left - from.width / 2, top = -from.top - from.height * 1.6, rim = r.top + (r.height * AT) / STAND[1] - from.top - from.height / 2;
   sfx.heart(1);
   await fly(dlg, art, from, [[0, 0, 1, 0], [x * 0.75, rim * 0.55 - 40, 1.25, 0.45], [x, top, 0.7, 1]], 1500, 'cubic-bezier(.5, 0, .5, 1)');
   await pause(420);
@@ -229,14 +244,13 @@ async function play({ dlg, target, calm, art, from, light, near, pause }) {
   await pause(1150);
   sfx.door(true); sfx.light(0.5);
   dlg.classList.remove('vzplane');
-  await pause(6800);
-  near(false);
+  await pause(1900); // hráč zůstane stát u schránky, koruna je na dosah
 }
-// klepnutí na pánev: studený bronz zazní, hořící srdce jednou udeří
+// klepnutí na relikviář: studené zlato zazní, hořící srdce jednou udeří
 const touch = ({ dlg, calm, lit }) => {
   if (!lit) { sfx.lid(0); return; }
   sfx.heart(1);
   if (!calm) dlg.querySelector('.r-srdce svg').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.2 }, { transform: 'scale(1.02)', offset: 0.45 }, { transform: 'scale(1.1)', offset: 0.62 }, { transform: 'scale(1)' }], { duration: 760 });
 };
 
-export const scene = { cls: 'kaple', use: 'ohen', item: 'srdce', target: '.r-panev', near: { sel: '.r-schranka', z: 620 }, defs: DEFS, build, play, touch };
+export const scene = { cls: 'kaple', use: 'ohen', item: 'srdce', target: '.r-relik', near: { sel: '.r-schranka', z: () => 620 }, defs: DEFS, build, live, play, touch };

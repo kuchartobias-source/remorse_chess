@@ -1,10 +1,10 @@
 // Schizma – místnosti za dveřmi: rozhlížení, předměty v ruce, příchod a odchod. Co v které místnosti je,
 // kreslí js/chapel.js (vpravo, zlatý klíč) a js/crypt.js (vlevo, stříbrný klíč).
-import { sheet } from './puzzle.js?v=70';
-import { sfx, unlock, tap, echo } from './sound.js?v=70';
-import { F, wait } from './space.js?v=70';
+import { sheet } from './puzzle.js?v=71';
+import { sfx, unlock, tap, echo } from './sound.js?v=71';
+import { F, wait } from './space.js?v=71';
 
-const SCENES = { dvere: () => import('./chapel.js?v=70'), leve: () => import('./crypt.js?v=70') };
+const SCENES = { dvere: () => import('./chapel.js?v=71'), leve: () => import('./crypt.js?v=71') };
 const NAMES = { uhlik: 'Žhavý uhlík', srdce: 'Hořící srdce' };
 export const load = (id) => Promise.all([sheet('room'), SCENES[id]()]).then(([, m]) => m.scene);
 
@@ -16,34 +16,40 @@ export async function enter({ id, quest, calmMotion, door }) {
     <button type="button" class="btn small r-zpet">Zpět</button><div class="r-ruka"></div>`;
   document.body.appendChild(dlg);
   const worlds = dlg.querySelectorAll('.r-world'), hand = dlg.querySelector('.r-ruka'), stage = dlg.querySelector('.r-stage'), aimAt = dlg.querySelector(scene.target);
+  // Co se v místnosti kreslí podle místa, kde má hráč oko, a na co se v ní dá klepat, si vede každá sama (scene.live)
+  const life = scene.live({ dlg, stage, calm, near: (on) => near(on), solve: (part) => run(part, scene.done) });
 
   // ---------- pohled ----------
   // Místnost a to, co stojí před ní, jsou dvě vrstvy se stejným pohledem: řadit do hloubky se pak musí jen v každé zvlášť.
   // Zadní stěna má na výšku i na šířku vždycky stejné místo v okně; zbytek místnosti se rozkládá kolem ní.
   // V úzkém okně boční stěny vidět nejsou, a tak se tam hráč může otočit dál.
+  const NEAR = { reach: scene.near.z, z: 0, y: scene.near.y || 0, tilt: scene.near.tilt || 0 };
   let turn = 5.5, tip = 3;
   const fit = () => {
     const s = Math.max(Math.min(innerHeight / 900, innerWidth / 560), innerWidth / 2300), half = (Math.atan(innerWidth / 2 / s / F) * 180) / Math.PI;
     dlg.style.setProperty('--s', s.toFixed(4));
     turn = Math.max(5.5, Math.min(26, 46 - half));
+    NEAR.z = NEAR.reach(innerWidth / 2 / s); // jak blízko se dá přijít, aby se to vešlo i do úzkého okna
     tip = turn > 12 ? 7 : 3;
   };
   fit();
   const cur = { x: calm || turn < 12 ? 0 : id === 'leve' ? 0.6 : -0.6, y: 0, z: 0 }, to = { x: 0, y: 0, z: 0 }; // z: o kolik hráč popošel dopředu (díl z cesty)
-  const NEAR = { z: 0, y: 0, tilt: 0, ...scene.near };
-  let walk0 = 0, from0 = 0, raf = 0, last = 0, slow = performance.now() + 3200; // při příchodu se pohled v úzkém okně pomalu stočí na střed
+  let walk0 = 0, from0 = 0, raf = 0, last = 0, there = false, busy = false, open = true, slow = performance.now() + 3200; // při příchodu se pohled v úzkém okně pomalu stočí na střed
   const draw = (t) => {
     const k = calm ? 1 : 1 - Math.exp(-Math.min(60, t - (last || t - 16)) / (t < slow ? 620 : 170));
     last = t;
     let far = 0;
     for (const n of ['x', 'y']) { const d = to[n] - cur[n]; cur[n] += d * k; far = Math.max(far, Math.abs(d)); }
     if (cur.z !== to.z) { const at = calm ? 1 : Math.min(1, (t - walk0) / 2600); cur.z = at < 1 ? from0 + (to.z - from0) * at * at * (3 - 2 * at) : to.z; far = 1; }
-    const view = `translateZ(${F}px) rotateX(${(-cur.y * tip - cur.z * NEAR.tilt).toFixed(3)}deg) rotateY(${(cur.x * turn).toFixed(3)}deg) translate3d(${(-cur.x * 42).toFixed(2)}px, ${(-cur.y * 16 + cur.z * NEAR.y).toFixed(2)}px, ${(cur.z * NEAR.z - F).toFixed(2)}px)`;
+    const calmer = 1 - 0.55 * cur.z; // zblízka se pohled za ukazatelem stáčí méně, aby se dalo dobře mířit
+    const view = `translateZ(${F}px) rotateX(${(-cur.y * tip * calmer - cur.z * NEAR.tilt).toFixed(3)}deg) rotateY(${(cur.x * turn * calmer).toFixed(3)}deg) translate3d(${(-cur.x * 42).toFixed(2)}px, ${(-cur.y * 16 + cur.z * NEAR.y).toFixed(2)}px, ${(cur.z * NEAR.z - F).toFixed(2)}px)`;
     for (const w of worlds) w.style.transform = view;
+    life.eye([cur.x * 42, cur.y * 16 - cur.z * NEAR.y, F - cur.z * NEAR.z]);
+    if (there && cur.z > 0.9) { there = false; if (life.arrived && !busy) life.arrived(); }
     raf = far > 0.002 ? requestAnimationFrame(draw) : (last = 0);
   };
   // popojít k tomu, co se otevřelo, a naklonit se nad to, nebo zase zpátky
-  const near = (on) => { if (!scene.near || to.z === +on) return; to.z = +on; from0 = cur.z; walk0 = performance.now(); if (!raf) raf = requestAnimationFrame(draw); };
+  const near = (on) => { if (to.z === +on) return; to.z = +on; there = on; from0 = cur.z; walk0 = performance.now(); if (!raf) raf = requestAnimationFrame(draw); };
   const aim = (x, y) => {
     to.x = Math.max(-1, Math.min(1, x)); to.y = Math.max(-1, Math.min(1, y));
     slow = 0;
@@ -57,17 +63,29 @@ export async function enter({ id, quest, calmMotion, door }) {
   });
   for (const ev of ['pointerup', 'pointercancel']) dlg.addEventListener(ev, () => { grab = null; });
   const KEYS = { ArrowLeft: [-0.34, 0], ArrowRight: [0.34, 0], ArrowUp: [0, -0.34], ArrowDown: [0, 0.34] };
-  dlg.addEventListener('keydown', (e) => { const k = KEYS[e.key]; if (k) { e.preventDefault(); aim(to.x + k[0], to.y + k[1]); } });
+  dlg.addEventListener('keydown', (e) => { const k = KEYS[e.key]; if (k) { e.preventDefault(); if (!(life.key && life.key(k))) aim(to.x + k[0], to.y + k[1]); } });
   draw(performance.now());
 
   // ---------- co má hráč v ruce ----------
-  let busy = false, open = true;
   const look = () => {
-    if (!busy) dlg.classList.toggle('hori', quest.has(scene.use));
+    if (!busy) { // v každém ději se třídy a kresby mění postupně samy
+      const lit = quest.has(scene.use), done = !!scene.done && quest.has(scene.done);
+      dlg.classList.toggle('hori', lit); dlg.classList.toggle('hotovo', done);
+      life.sync(lit, done);
+    }
     hand.innerHTML = quest.inHand().map((k) => (k === 'klice' ? `<span data-t="${k}">${quest.art(k)}</span>` : `<button type="button" data-t="${k}" aria-label="${NAMES[k]}">${quest.art(k)}</button>`)).join('');
   };
-  // Správný předmět rozsvítí místnost; uloží se to hned, ne až po animaci. Jiný se v ruce jen zatřese.
-  async function use(k) {
+  // Děj, během kterého se nedá klepat. Co se jím změní (id), se uloží hned, ne až po animaci.
+  const pause = async (ms) => { await wait(ms); if (!open) throw 0; }; // kdo mezitím odešel, tomu už nic nehraje
+  async function run(part, save, more) {
+    busy = true;
+    quest.set(save);
+    await part({ dlg, stage, calm, near, pause, life, light: () => dlg.classList.add('hori'), ...more }).catch(() => {});
+    busy = false;
+    look();
+  }
+  // Správný předmět rozsvítí místnost. Jiný se v ruce jen zatřese.
+  function use(k) {
     const b = hand.querySelector(`button[data-t="${k}"]`);
     if (busy || !b) return;
     if (k !== scene.item || quest.has(scene.use)) {
@@ -75,17 +93,12 @@ export async function enter({ id, quest, calmMotion, door }) {
       if (!calm) b.animate([0, -7, 6, -4, 3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 340 });
       return;
     }
-    busy = true;
-    const from = b.getBoundingClientRect(), art = quest.art(k);
-    quest.set(scene.use);
-    const pause = async (ms) => { await wait(ms); if (!open) throw 0; }; // kdo mezitím odešel, tomu už nic nehraje
-    await scene.play({ dlg, stage, target: aimAt, calm, art, from, near, pause, light: () => dlg.classList.add('hori') }).catch(() => {});
-    busy = false;
-    look();
+    run(scene.play, scene.use, { target: aimAt, art: quest.art(k), from: b.getBoundingClientRect() });
   }
   tap(hand, (e) => { const b = e.target.closest('button[data-t]'); if (b) use(b.dataset.t); });
-  tap(aimAt, () => { if (busy) return; if (hand.querySelector(`button[data-t="${scene.item}"]`)) use(scene.item); else scene.touch({ dlg, calm, lit: quest.has(scene.use) }); });
-  if (scene.near) tap(dlg.querySelector(scene.near.sel), () => { if (!busy && quest.has(scene.use)) { sfx.steps(2, 0.5); near(!to.z); } });
+  tap(aimAt, () => { if (busy) return; if (hand.querySelector(`button[data-t="${scene.item}"]`)) use(scene.item); else scene.touch({ dlg, calm, life, lit: quest.has(scene.use) }); });
+  // první klepnutí na to, co stojí za prohlédnutí, dovede hráče k němu; tam si klepnutí může místnost vzít sama
+  for (const el of dlg.querySelectorAll(scene.near.sel)) tap(el, (e) => { if (!busy && quest.has(scene.use) && !(life.tap && to.z && life.tap(e))) { sfx.steps(2, 0.5); near(!to.z); } });
 
   // ---------- příchod a odchod ----------
   let leave;
@@ -98,7 +111,7 @@ export async function enter({ id, quest, calmMotion, door }) {
   };
   const off = quest.onChange(() => { look(); if (!quest.has(id)) go(); });
   look();
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); go(); });
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (!(life.back && life.back())) go(); });
   dlg.addEventListener('close', go);
   tap(dlg.querySelector('.r-zpet'), go);
   addEventListener('resize', fit);

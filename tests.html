@@ -419,9 +419,9 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 
 // ---------- Kampaň: každá úloha jde dohrát vzorovým řešením a pasti nevyhrávají ----------
 {
-  const C = await import('./js/tutorial-core.js?v=70');
-  const { LEVELS } = await import('./js/tutorial-levels.js?v=70');
-  const appSrc = await (await fetch('./js/app.js?v=70')).text();
+  const C = await import('./js/tutorial-core.js?v=71');
+  const { LEVELS } = await import('./js/tutorial-levels.js?v=71');
+  const appSrc = await (await fetch('./js/app.js?v=71')).text();
   t('Kampaň: počet úloh souhlasí s hlavní stránkou', () => eq(+(appSrc.match(/const CAMPAIGN = (\d+)/) || [])[1], LEVELS.length, 'CAMPAIGN v app.js'));
   t('Kampaň: černý po tahu bílého táhne (stojí jen ten, kdo nemá tah)', () => {
     for (const lv of LEVELS) {
@@ -449,7 +449,7 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 }
 
 // ---------- Úvod: zvon, kniha, svíce ----------
-const { rite } = await import('./js/candles.js?v=70');
+const { rite } = await import('./js/candles.js?v=71');
 t('Klatba má pevné pořadí a časový limit', () => {
   const run = (...w) => { const c = rite(); return w.map(c).indexOf(true); };
   eq(run('zvon', 'kniha', 'svice'), 2, 'správné pořadí');
@@ -464,7 +464,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- Zásluhy: ke každé jedna partie, která ji přinese, a jedna, která těsně ne ----------
 {
-  const M = await import('./js/merits.js?v=70');
+  const M = await import('./js/merits.js?v=71');
   // figurky dostanou čísla původních (ze základního postavení); co je navíc, přišlo ze Spásy
   const zpos = (map, turn = 'w', extra = {}) => {
     const s = E.initialState(), left = s.board.filter(Boolean); let id = 200;
@@ -623,7 +623,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- znaky na svíčkách a v lemu Kodexu ----------
 {
-  const S = await import('./js/signs.js?v=70');
+  const S = await import('./js/signs.js?v=71');
   t('Svíčky: pořadí platí od kteréhokoli znaku, ale jen směrem, kterým jde lem', () => {
     for (let k = 0; k < 6; k++) ok(S.inOrder([0, 1, 2, 3, 4, 5].map((i) => (i + k) % 6)), k);
     ok(!S.inOrder([5, 4, 3, 2, 1, 0])); ok(!S.inOrder([0, 1, 2, 3, 5, 4])); ok(!S.inOrder([0, 1, 2, 3, 4])); ok(!S.inOrder([]));
@@ -643,7 +643,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- nalezené předměty v rohu ----------
 {
-  const I = await import('./js/items.js?v=70'), P = await import('./js/puzzle.js?v=70'); const DV = await import('./js/door.js?v=70'), ROOMS = [await import('./js/chapel.js?v=70'), await import('./js/crypt.js?v=70')].map((m) => m.scene);
+  const I = await import('./js/items.js?v=71'), P = await import('./js/puzzle.js?v=71'); const DV = await import('./js/door.js?v=71'), ROOMS = [await import('./js/chapel.js?v=71'), await import('./js/crypt.js?v=71')].map((m) => m.scene);
   t('Předměty: obrázky jsou platné a dva stejné vedle sebe si nevezmou barvy', () => {
     for (const f of ['keysSVG', 'silverSVG', 'goldLeftSVG', 'coalSVG', 'heartSVG', 'coreSVG']) {
       const [a, b] = [I[f](), I[f]()], d = new DOMParser().parseFromString(a.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml'), ids = (x) => [...x.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
@@ -651,31 +651,83 @@ t('Klatba má pevné pořadí a časový limit', () => {
       for (const m of a.matchAll(/url\(#([^)]+)\)/g)) ok(ids(a).includes(m[1]), f + ': chybí ' + m[1]);
     }
   });
-  t('Dveře: všechny polohy křídla jsou vykreslené celé', () => {
+  t('Předměty: všechny vyplňují stejně velký čtverec', () => {
+    const s = document.body.appendChild(document.createElement('div')); s.style.cssText = 'position:absolute;width:100px;visibility:hidden';
+    try {
+      for (const f of ['keysSVG', 'silverSVG', 'goldLeftSVG', 'coalSVG', 'heartSVG']) {
+        s.innerHTML = I[f](); const v = s.firstChild, { x, y, width: w, height: h } = v.viewBox.baseVal; eq(w, h, f);
+        // pevná kresba bez záře a jisker sahá od kraje ke kraji
+        const b = [...v.querySelectorAll('path')].filter((e) => { const k = e.getBBox(), a = getComputedStyle(e); return !e.closest('defs, clipPath, mask') && Math.max(k.width, k.height) > w * 0.12 && a.fill + a.stroke !== 'nonenone'; }).map((e) => { const k = e.getBoundingClientRect(), o = v.getBoundingClientRect(); return [k.left - o.left, k.top - o.top, k.right - o.left, k.bottom - o.top]; });
+        const far = [0, 1].map((i) => Math.max(...b.map((k) => k[i + 2])) - Math.min(...b.map((k) => k[i]))); ok(Math.max(...far) > 90 && Math.max(...far) < 112, `${f}: ${far.map(Math.round)}`);
+      }
+    } finally { s.remove(); }
+  });
+  t('Dveře: všechny polohy křídla i klíče jsou vykreslené celé', () => {
     const seen = new Set();
-    for (const view of ['tma', 'ohen', 'noc', 'dym']) for (const metal of [I.METAL.gold, I.METAL.silver]) for (const open of [0, 3, 8, 20, 40, 50, 82]) {
-      const x = DV.doorSVG({ view, metal, open, turn: open ? 0 : null }); ok(!/NaN|undefined|null/.test(x), view + open); ok(x.includes(metal.base), view + open); seen.add(x);
+    for (const view of ['tma', 'ohen', 'noc', 'dym', 'schody']) for (const metal of [I.METAL.gold, I.METAL.silver]) for (const open of [0, 3, 8, 20, 40, 50, 82]) for (const key of open ? [{ turn: -25 }] : [{ turn: null }, { turn: 0, push: 26 }, { turn: 0 }, { turn: 90 }, { turn: 250 }, { turn: 335 }]) {
+      const x = DV.doorSVG({ view, metal, open, ...key }); ok(!/NaN|undefined|null/.test(x), view + open); ok(x.includes(metal.line), view + open); eq(x.includes('#d9695a'), key.turn !== null, 'třapec'); seen.add(x);
       for (const m of x.matchAll(/url\(#([^)]+)\)/g)) ok((x + DV.DOOR_DEFS).includes(`id="${m[1]}"`), 'chybí ' + m[1]);
     }
-    eq(seen.size, 50); // zavřené dveře vypadají stejně, ať je za nimi cokoli
+    eq(seen.size, 72); // zavřené dveře vypadají stejně, ať je za nimi cokoli
   });
-  t('Místnosti: kresby jsou celé, ve tmě vpravo je vidět jen pánev s kuželem', () => {
-    for (const r of ROOMS) {
-      const html = r.defs + r.build().join(''), box = document.createElement('div'); box.innerHTML = html;
-      ok(!/NaN|undefined|null/.test(html), r.cls); const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); eq(new Set(ids).size, ids.length, r.cls);
-      for (const m of html.matchAll(/(?:url\(|href=")#([^)"]+)/g)) ok(ids.includes(m[1]), r.cls + ': chybí ' + m[1]);
-      ok(box.querySelector(r.target) && box.querySelector(r.near.sel), r.cls);
-      if (r.cls === 'kaple') eq([...box.querySelectorAll('.r-p')].filter((e) => !e.classList.contains('r-t')).map((e) => e.className.replace('r-p ', '')).sort().join(), 'r-blik,r-blik,r-kolo,r-kuzel,r-kuzel zadni,r-panev,r-schranka,r-vln'); // blik a vln rozsvítí až oheň
-    }
-  });
+  const CR = await import('./js/crown.js?v=71'), SO = await import('./js/solid.js?v=71'), SP = await import('./js/space.js?v=71');
   await P.sheet('room');
-  t('Místnosti: kulisy klepnutí propouštějí, reaguje jen to, na co se klepat má', () => {
-    for (const r of ROOMS) for (const lit of [false, true]) {
-      const d = document.body.appendChild(document.createElement('div')); d.className = `room ${r.cls}${lit ? ' hori' : ''}`; d.style.display = 'none'; d.innerHTML = r.build().join('');
-      const free = [...d.querySelectorAll('.r-p, .r-p *')].filter((e) => getComputedStyle(e).pointerEvents !== 'none'), live = [r.target, ...(lit ? [r.near.sel] : [])];
-      ok(free.length && free.every((e) => live.some((s) => e.closest(s))), `${r.cls}: ${[...new Set(free.filter((e) => !live.some((s) => e.closest(s))).map((e) => e.className.baseVal ?? e.className))]}`);
-      eq(live.map((s) => free.includes(d.querySelector(s))).join(), live.map(() => true).join(), r.cls); d.remove();
+  // místnost složená jako v js/room.js, jen skrytá; solve se zavolá, když lebky sedí
+  const room = (r, cls = '', solve = () => {}) => {
+    const d = document.body.appendChild(document.createElement('div')); d.className = `room ${r.cls} ${cls}`; d.style.display = 'none';
+    d.innerHTML = `${r.defs}<div class="r-stage">${r.build().map((x) => `<div class="r-world">${x}</div>`).join('')}</div><button class="r-zpet"></button>`;
+    const life = r.live({ dlg: d, stage: d.querySelector('.r-stage'), calm: true, near() {}, solve }); life.eye([0, 0, SP.F]); life.sync(/hori/.test(cls), /hotovo/.test(cls));
+    return { d, life };
+  };
+  // co je v místnosti nakreslené podle oka: stínové stromy
+  const drawn = (d, name) => { for (const e of d.querySelectorAll('*')) if (e.shadowRoot) { const x = e.shadowRoot.innerHTML, ids = [...x.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); ok(!/NaN|undefined|Infinity/.test(x), `${name}: ${e.className}`); for (const m of x.matchAll(/url\((?:&quot;|")?#([\w-]+)/g)) ok(ids.includes(m[1]), `${name} ${e.className}: chybí ${m[1]}`); } };
+  t('Místnosti: kresby jsou celé a ve tmě je vidět jen to, na co dopadá světlo', () => {
+    const DARK = { kaple: 'r-blik,r-blik,r-kolo,r-kuzel,r-kuzel zadni,r-relik,r-schranka,r-vln', krypta: 'r-kad,r-kuzel,r-kuzel zadni,r-okno' }; // vpravo se blik a vln rozsvítí až s ohněm a schránka je prázdné místo na klepnutí
+    for (const r of ROOMS) {
+      const html = r.defs + r.build().join(''), ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); ok(!/NaN|undefined|null/.test(html), r.cls); eq(new Set(ids).size, ids.length, r.cls);
+      for (const m of html.matchAll(/(?:url\(|href=")#([^)"]+)/g)) ok(ids.includes(m[1]), r.cls + ': chybí ' + m[1]);
+      for (const cls of ['', 'hori', 'hori hotovo']) {
+        const { d, life } = room(r, cls); ok(d.querySelector(r.target) && d.querySelector(r.near.sel), r.cls);
+        if (!cls) eq([...d.querySelectorAll('.r-p')].filter((e) => { const s = getComputedStyle(e); return s.opacity !== '0' && s.visibility !== 'hidden'; }).map((e) => e.className.replace('r-p ', '').trim()).sort().join(), DARK[r.cls], r.cls);
+        for (const x of [-42, 0, 42]) for (const y of [-16, 16]) for (const z of [0, 0.5, 1]) { life.eye([x, y, SP.F - z * r.near.z(300)]); drawn(d, `${r.cls} ${cls} ${x} ${y} ${z}`); } // z každého místa, kam hráč dojde
+        d.remove();
+      }
     }
+  });
+  t('Místnosti: kulisy klepnutí propouštějí, reaguje jen to, na co se klepat má', () => {
+    // do stínového stromu se klepe jen na kresbu, ne na celý díl
+    const can = (e) => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && (s.pointerEvents !== 'none' || !!(e.shadowRoot && e.shadowRoot.querySelector('[pointer-events="auto"]'))); };
+    for (const r of ROOMS) for (const lit of [false, true]) {
+      const { d } = room(r, lit ? 'hori' : ''), free = [...d.querySelectorAll('.r-p, .r-p *')].filter(can), live = [r.target, ...(lit ? r.near.sel.split(', ') : [])];
+      ok(free.length && free.every((e) => live.some((s) => e.closest(s))), `${r.cls}: ${[...new Set(free.filter((e) => !live.some((s) => e.closest(s))).map((e) => e.className.baseVal ?? e.className))]}`);
+      for (const s of live) ok([...d.querySelectorAll(s)].every((p) => free.some((e) => p.contains(e))), `${r.cls}: ${s} nereaguje`);
+      d.remove();
+    }
+  });
+  t('Koruna a lebky: trny vpravo ukazují přesně to, co mají udělat lebky vlevo', () => {
+    const T = CR.THORNS, spun = T.map((_, s) => T.map((__, k) => T[(k + s) % 12])); eq([T.length, T.filter((x) => x).length], [12, 6]);
+    for (const l of spun) { ok(CR.fits(l), 'koruna nemá začátek'); ok(!CR.fits([...l].reverse()), 'zrcadlově ne'); ok(!CR.fits(l.map((v) => 1 - v)), 'naopak ne'); for (let k = 0; k < 12; k++) ok(!CR.fits(l.map((v, i) => (i === k ? 1 - v : v))), 'jedna špatně'); }
+    // při pohledu shora po směru hodin od místa, které je k hráči nejblíž
+    const turn = (x, y) => Math.round(((Math.atan2(-x, y) * 180) / Math.PI + 360) % 360), want = T.map((_, k) => 15 + 30 * k);
+    const thorns = CR.crown(SO.lens([0, 0, 900], 0), { pitch: Math.PI / 2 }).filter((x) => x[1] === '#a87c48').map(([p]) => ({ at: turn(...p[0].map((v, i) => (v + p[p.length - 1][i]) / 2)), inside: +(Math.hypot(...p[6]) < Math.hypot(...p[0])) })).sort((a, b) => a.at - b.at);
+    eq(thorns.map((x) => x.inside), T); ok(thorns.every((x, k) => Math.abs(x.at - want[k]) < 3), 'místa trnů ' + thorns.map((x) => x.at));
+    const { d } = room(ROOMS[1], 'hori hotovo'), legs = [...d.querySelectorAll('.r-leb')];
+    eq(legs.map((e) => { const m = e.style.transform.match(/-?[\d.]+(?:e-?\d+)?/g).slice(-4).map(Number); return turn(m[0] + 65, m[2] - SP.MID); }), want); eq(legs.map((e) => +e.classList.contains('dovnitr')), T, 've vyřešené kryptě'); d.remove();
+  });
+  {
+    const go = async (list) => { let n = 0; const { d, life } = room(ROOMS[1], 'hori', () => { n++; }), legs = [...d.querySelectorAll('.r-leb')]; for (const k of list) { life.tap({ target: legs[k] }); await null; await null; } d.remove(); return n; };
+    const on = (l) => l.flatMap((v, k) => (v ? [k] : [])), T = CR.THORNS, got = [await go(on(T)), await go(on([...T.slice(5), ...T.slice(0, 5)])), await go(on([...T].reverse())), await go(on(T).slice(1)), await go([1, ...on(T), 1]), await go([])];
+    t('Krypta: schodiště otevře správné otočení lebek odkudkoli dokola, zrcadlové ani neúplné ne', () => { eq(got, [1, 1, 0, 0, 1, 0]); });
+  }
+  t('Krypta: uhlík dopadne do mísy kadidelnice, ať na ni hráč hledí odkudkoli', () => {
+    const { d, life } = room(ROOMS[1]); Object.assign(d.style, { display: 'block', position: 'fixed', inset: '0', visibility: 'hidden' });
+    for (const [x, y, a] of [[0, 0, 0], [-42, -16, -24], [42, 16, 24]]) {
+      for (const w of d.querySelectorAll('.r-world')) w.style.transform = `translateZ(${SP.F}px) rotateY(${a}deg) translate3d(${-x}px, ${-y}px, ${-SP.F}px)`;
+      life.eye([x, y, SP.F]);
+      const r = d.querySelector('.r-kad .r-telo').shadowRoot.querySelector('g').getBoundingClientRect(), p = life.cup(), q = [(p.x - r.left) / r.width, (p.y - r.top) / r.height].map((v) => +v.toFixed(2));
+      ok(r.width > 30 && Math.abs(q[0] - 0.5) < 0.12 && q[1] > 0.6 && q[1] < 0.95, `pohled ${a}: ${q} z ${Math.round(r.width)} × ${Math.round(r.height)}`);
+    }
+    eq(d.querySelector('.r-kad .r-telo').shadowRoot.querySelectorAll('g > circle[fill="none"][r="1"]').length, 0, 'značka se po změření uklidí'); d.remove();
   });
   t('Předměty: roh ukazuje jen to, co má hráč v ruce', () => {
     const f = document.body.appendChild(document.createElement('footer')), d = {}; f.className = 'foot';
@@ -692,7 +744,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- partie s náhodným hráčem nesmí uvíznout ----------
 {
-  const L = await import('./js/limit.js?v=70'), M = await import('./js/merits.js?v=70'), min = 60000;
+  const L = await import('./js/limit.js?v=71'), M = await import('./js/merits.js?v=71'), min = 60000;
   const V = (o) => { const v = L.verdict({ mine: false, turn: 0, away: 0, awake: 10 * min, ...o }); return v ? v.loser + ' ' + v.why : null; };
   t('Kontumace: soupeř pryč tři minuty prohrává, ať je na tahu kdokoli', () => {
     eq(V({ away: 3 * min - 1 }), null); eq(V({ away: 3 * min }), 'foe away'); eq(V({ away: 3 * min, mine: true }), 'foe away');
@@ -720,7 +772,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- místnost nad dvěma servery: jeden nic neukládá, druhý se připojí pozdě ----------
 {
-  const { Channel } = await import('./js/net.js?v=70'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { Channel } = await import('./js/net.js?v=71'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const chan = () => {
     const got = [], L = [0, 1].map(() => { const l = { ready: false, ws: null, out: [], open() {}, close() {}, publish(sub) { if (l.ready) l.out.push(sub); return l.ready; } }; return l; });
     const ch = new Channel('zkouskazkous', { links: () => L, onMessage: (m, old) => got.push(m.k === '_synced' ? `hotovo${m.all ? ' vše' : ''}${m.joined ? ' přibyl' : ''}` : `${m.k} ${old ? 'uložená' : 'živá'}`) });
@@ -743,7 +795,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- náhodný soupeř: seznamka nad napodobenou sítí (dva servery, zpoždění, ztráty), časy zkrácené ----------
 {
-  const { Matchmaker } = await import('./js/net.js?v=70');
+  const { Matchmaker } = await import('./js/net.js?v=71');
   const T = { beat: 100, again: 28, wait: 170, fresh: 360, snub: 240 }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const net = ({ lag = 25, loss = 0 } = {}) => {
     const all = [];
@@ -797,8 +849,8 @@ t('Klatba má pevné pořadí a časový limit', () => {
 
 // ---------- rada, rozbor partie a pomoc proti stroji ----------
 {
-  const { review, chance, BREAK } = await import('./js/analysis.js?v=70'), { moveNumbers } = await import('./js/study.js?v=70');
-  const M = await import('./js/merits.js?v=70');
+  const { review, chance, BREAK } = await import('./js/analysis.js?v=71'), { moveNumbers } = await import('./js/study.js?v=71');
+  const M = await import('./js/merits.js?v=71');
   t('Rozbor: šance z hodnocení je souměrná, roste a s málem figurek je opatrnější', () => {
     for (const men of [4, 7, 12, 17, 18, 32]) { eq(chance(0, men), 0.5); ok(Math.abs(chance(700, men) + chance(-700, men) - 1) < 1e-9); ok(chance(300, men) < chance(900, men)); }
     ok(chance(700, 6) < chance(700, 32)); ok(chance(1e6, 32) <= 1);
@@ -834,7 +886,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
   await M.past(A, 'z', [duel(true)], lvl); await M.past(B, 'z', [duel(false)], lvl);
   t('Pomoc proti stroji: neplatí ani při dopočítání partií z Kroniky', () => eq([M.read(A, 'z').andel, M.read(B, 'z').andel], [0, 3]));
 
-  const C = await import('./js/mind-core.js?v=70');
+  const C = await import('./js/mind-core.js?v=71');
   if (C.supported()) { // rádce musí znát pravidla stejně jako hra: tytéž tahy v každé pozici náhodných partií
     const mind = new C.Mind(await C.loadNet(new URL('./model/mind.bin?n=1', location.href).href));
     let seed = 7; const rnd = (k) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * k); };
@@ -856,11 +908,12 @@ t('Klatba má pevné pořadí a časový limit', () => {
 }
 
 { // hádanka kolem dveří a zvuky
-  const P = await import('./js/puzzle.js?v=70'), box = (d = {}) => ({ d, get: (k) => (d[k] ? JSON.parse(d[k]) : null), set: (k, v) => { d[k] = JSON.stringify(v); } });
+  const P = await import('./js/puzzle.js?v=71'), box = (d = {}) => ({ d, get: (k) => (d[k] ? JSON.parse(d[k]) : null), set: (k, v) => { d[k] = JSON.stringify(v); } });
   const has = (q) => P.PARTS.filter((x) => q.has(x)).join();
-  t('Hádanka: oboje dveře potřebují klíče, oheň vpravo srdce a kadidlo vlevo uhlík; bez nich zmizí', () => {
-    const q = P.progress(box(), 'h'); q.set('dvere'); eq(has(q), 'klice,dvere'); q.set('ohen'); eq(has(q), 'klice,srdce,dvere,ohen'); q.set('leve'); q.set('dym'); eq(has(q), 'klice,uhlik,srdce,dvere,leve,ohen,dym');
-    q.set('klice', false); eq(has(q), 'uhlik,srdce,ohen,dym'); q.set('srdce', false); eq(has(q), 'uhlik,dym'); q.set('uhlik', false); eq(has(q), '');
+  t('Hádanka: oboje dveře potřebují klíče, oheň vpravo srdce a kadidlo vlevo uhlík; schodiště světlo; bez nich zmizí', () => {
+    const q = P.progress(box(), 'h'); q.set('dvere'); eq(has(q), 'klice,dvere'); q.set('ohen'); eq(has(q), 'klice,srdce,dvere,ohen'); q.set('leve'); q.set('schody'); eq(has(q), 'klice,uhlik,srdce,dvere,leve,ohen,dym,schody');
+    q.set('klice', false); eq(has(q), 'uhlik,srdce,ohen,dym,schody'); q.set('srdce', false); eq(has(q), 'uhlik,dym,schody'); q.set('uhlik', false); eq(has(q), '', 'bez uhlíku není ani schodiště');
+    q.set('schody'); q.set('dym', false); eq(has(q), 'uhlik');
   });
   t('Hádanka: postup z dřívější verze se převede jednou a převedené věci se ukážou jako nový nález', () => {
     const go = (d) => { const b = box({ h: JSON.stringify(d) }), q = P.progress(b, 'h'), first = [has(q), q.unseen().join()]; for (const x of q.unseen()) q.seen(x); const back = P.progress(b, 'h'); return [...first, has(back), back.unseen().join(), back.catchUp(['uhlik', 'srdce'])].join('|'); };
@@ -884,8 +937,8 @@ t('Klatba má pevné pořadí a časový limit', () => {
     const q = P.progress(box(), 'h'); let n = 0; const off = q.onChange(() => n++); q.set('klice'); q.set('klice'); off(); q.reset(); eq(n, 1);
   });
 
-  const S = await import('./js/sound.js?v=70'), quick = ['press', 'notch', 'select', 'snuff', 'kindle', 'rattle', 'bolt'], sounds = [];
-  for (const [name, ...args] of [['press'], ['press', 1.25], ['notch', 2], ['select'], ['scroll', true], ['scroll', false], ['book', true], ['book', false], ['page'], ['snuff'], ['kindle'], ['rattle'], ['bolt'], ['jingle'], ['door', true], ['door', false], ['steps'], ['heart', 2], ['fall'], ['chain'], ['lid'], ['thunder'], ['stone'], ['fuse', 3], ['move', 0], ['extinguish', 0], ['ignis', 0]]) {
+  const S = await import('./js/sound.js?v=71'), quick = ['press', 'notch', 'select', 'snuff', 'kindle', 'rattle', 'bolt'], sounds = [];
+  for (const [name, ...args] of [['press'], ['press', 1.25], ['notch', 2], ['select'], ['scroll', true], ['scroll', false], ['book', true], ['book', false], ['page'], ['snuff'], ['kindle'], ['rattle'], ['bolt'], ['jingle'], ['door', true], ['door', false], ['steps'], ['heart', 2], ['fall'], ['chain'], ['lid'], ['thunder'], ['stone'], ['grind'], ['spark', 5], ['winch', 1.5], ['slab', 4], ['twigs'], ['move', 0], ['extinguish', 0], ['ignis', 0]]) {
     const d = (await S.render(name, args, 3, 22050)).getChannelData(0), top = d.reduce((m, v) => Math.max(m, Math.abs(v)), 0); // nic nezazní, počítá se do paměti
     sounds.push({ name, top, at: d.findIndex((v) => Math.abs(v) > top / 10) / 22.05, bad: d.some(Number.isNaN) });
   }

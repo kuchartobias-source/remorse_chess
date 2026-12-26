@@ -351,7 +351,6 @@ export const sfx = {
     clack(delay, 0.22, 0.7); clack(delay + 0.035, 0.12, 0.9);
     for (const [f, a] of [[640, 1], [1370, 0.6], [2240, 0.35]]) tone({ f, delay, dur: 0.7, gain: 0.07 * a, attack: 0.002 });
   },
-  // hrom: prasknutí a dlouhé vzdálené dunění
   // kámen, který se odsouvá po kameni, a nakonec dosedne
   stone(delay = 0) {
     if (!ok()) return;
@@ -359,12 +358,38 @@ export const sfx = {
     noise({ delay, dur: 1.85, gain: 0.3, type: 'lowpass', f: 190, f2: 130, q: 0.6, attack: 0.35 });
     thud(delay + 1.86, 0.34, 0.7);
   },
-  // oheň, který běží po zemi `t` vteřin
-  fuse(t = 3, delay = 0) {
+  // lebka na točně: kámen krátce zaskřípe a zapadne
+  grind(delay = 0) {
     if (!ok()) return;
-    noise({ delay, dur: t, gain: 0.13, f: 900, f2: 2300, q: 0.7, attack: t * 0.4 });
-    for (let i = 0; i < t * 11; i++) noise({ delay: delay + rnd(0.05, t), dur: 0.012, gain: rnd(0.05, 0.17), type: 'highpass', f: 2500, q: 0.7, attack: 0.001 });
+    for (let i = 0; i < 6; i++) noise({ delay: delay + i * 0.085 + rnd(0, 0.02), dur: 0.12, gain: rnd(0.16, 0.26), f: rnd(260, 520), q: 1.8, attack: 0.02 });
+    clack(delay + 0.56, 0.16, 0.6);
   },
+  // trnová koruna: suché proutí zašustí a zapraská
+  twigs(delay = 0) {
+    if (!ok()) return;
+    noise({ delay, dur: 0.36, gain: 0.1, f: 1500, f2: 2600, q: 0.7, attack: 0.08 });
+    for (let i = 0; i < 9; i++) noise({ delay: delay + 0.03 + i * 0.045 + rnd(0, 0.03), dur: 0.012, gain: rnd(0.1, 0.26), f: rnd(1500, 3200), q: 2.2, attack: 0.001 });
+    knock(delay + 0.38, 1.7, 0.1);
+  },
+  // jiskra v očích lebky, každá další o kousek výš
+  spark(k = 0, delay = 0) {
+    if (!ok()) return;
+    noise({ delay, dur: 0.16, gain: 0.2, f: 420 + k * 40, f2: 1200 + k * 60, q: 0.8, attack: 0.01 });
+    tone({ f: 164.810 * 2 ** (k / 12), delay, dur: 0.5, gain: 0.07, attack: 0.02 });
+  },
+  // vrátek: řetěz se navíjí `t` vteřin, článek po článku
+  winch(t = 3, delay = 0) {
+    if (!ok()) return;
+    for (let at = 0; at < t; at += 0.115) { clack(delay + at + rnd(0, 0.015), rnd(0.1, 0.17), rnd(0.75, 1)); tone({ type: 'triangle', f: rnd(1300, 2300), delay: delay + at, dur: 0.07, gain: 0.03, attack: 0.001 }); }
+    noise({ delay, dur: t, gain: 0.1, type: 'lowpass', f: 240, f2: 320, q: 0.6, attack: 0.3 });
+  },
+  // díl kamene dosedl jako stupeň; čím hlouběji, tím temněji
+  slab(k = 0, delay = 0) {
+    if (!ok()) return;
+    thud(delay, 0.3, 0.95 - k * 0.025);
+    noise({ delay, dur: 0.2, gain: 0.16, type: 'lowpass', f: 420 - k * 14, f2: 160, q: 0.6, attack: 0.004 });
+  },
+  // hrom: prasknutí a dlouhé vzdálené dunění
   thunder(delay = 0) {
     if (!ok()) return;
     noise({ delay, dur: 0.16, gain: 0.5, f: 1500, f2: 380, q: 0.5, attack: 0.004 });

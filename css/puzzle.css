@@ -12,7 +12,7 @@
 .cd-dark.teneb > p { grid-area: 2 / 1; padding-top: 22px; line-height: 45px; } /* stejně vysoké řádky, aby se předmět při výměně vět nehnul */
 .cd-dark.teneb > p:not(.fiat) { animation-delay: 1.3s; }
 .cd-dark.teneb > p.gone { animation: none; }
-.cd-thing { grid-area: 1 / 1; width: min(68vw, calc((100vh - 190px) * 1.04), 310px); opacity: 0; animation: cd-thing 1.5s ease .4s forwards; }
+.cd-thing { grid-area: 1 / 1; width: min(66vw, calc(100vh - 190px), 300px); opacity: 0; animation: cd-thing 1.5s ease .4s forwards; }
 .cd-thing svg { display: block; width: 100%; height: auto; }
 @keyframes cd-thing { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .cd-dark.teneb > p small { display: block; font-size: 15px; line-height: 20px; opacity: .75; }
@@ -25,8 +25,8 @@
 .door { display: block; padding: 0; border: 0; border-radius: 50% 50% 0 0 / 36% 36% 0 0; background: none; cursor: pointer; opacity: .85; transition: opacity .3s; -webkit-tap-highlight-color: transparent; }
 .door:hover, .door:focus-visible, .door.ajar { opacity: 1; }
 .door:focus-visible { outline: 2px solid #c79a3c; outline-offset: 4px; }
-.door svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.door.leve svg { transform: scaleX(-1); }
+.door > span { display: block; width: 100%; height: 100%; pointer-events: none; }
+.door.leve > span { transform: scaleX(-1); }
 /* z rozsvícené místnosti padá světlo ven */
 .door.teplo { filter: drop-shadow(0 0 16px rgba(255, 176, 70, .3)); }
 .door.leve.teplo { filter: drop-shadow(0 0 16px rgba(255, 130, 60, .26)); }
