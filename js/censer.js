@@ -13,8 +13,12 @@ const LID = [[78, 117], [90, 117], [90, 127], [80, 132]], TOWER = { r: 74, from:
 const PLATE = [[37, 432], [37, 438], [27, 447], [10, 452], [6, 460], [0, 460]], TOP = 474;
 export const TALL = TOP * K;
 
-// [tahy ke klenbě, závěs i s kadidelnicí, kde je na kresbě oko, na kterém visí]: up je výška nad podlahou, lid o kolik je zvednuté víko, turn pootočení kolem svislé osy, glow žár 0–1, hooks oka v klenbě
-export function censer(eye, { up, lid = 0, turn = 0, glow = 0, hooks, shift: [sx, sy] }) {
+// řetěz podél cesty d; články se počítají od jejího začátku
+export const strand = (d, w) => `<path d="${d}" stroke="${AG.line}" stroke-width="${(w * 1.9).toFixed(1)}" stroke-dasharray="${w * 2.5} ${w * 1.1}"/><path d="${d}" stroke="#cdd3de" stroke-width="${w}" stroke-dasharray="${w * 2} ${w * 1.6}" stroke-dashoffset="${-w * 0.25}"/>`;
+export const crown = (up) => FLOOR - up - (TOP - 8) * K; // v jaké výšce je oko, na kterém kadidelnice visí
+
+// [kadidelnice s vlastním závěsem, kde je na kresbě její oko, kde mísa na uhlí]: up je výška nad podlahou, lid o kolik je zvednuté víko, turn pootočení kolem svislé osy, glow žár 0–1
+export function censer(eye, { up, lid = 0, turn = 0, glow = 0, shift: [sx, sy] }) {
   const L = lens(eye, MID, LAMP), cam = { ...L, see: (x, y, z) => { const p = L.see(x, y, z); return [p[0] + sx, p[1] + sy]; } }, foot = FLOOR - up, high = (foot - eye[1]) / K;
   const at = (r, a, h) => cam.see(r * K * Math.sin(a), foot - h * K, MID + r * K * Math.cos(a)), scaled = (p, by = 0) => p.map(([r, h]) => [r * K, (h + by) * K]), axis = { x: 0, z: MID, foot };
   const seen = (r, a, h) => (eye[0] - r * K * Math.sin(a)) * Math.sin(a) + (eye[2] - MID - r * K * Math.cos(a)) * Math.cos(a) > 0; // svislá stěna otočená k oku
@@ -48,7 +52,7 @@ export function censer(eye, { up, lid = 0, turn = 0, glow = 0, hooks, shift: [sx
     return out;
   };
   const pt = (x, y) => `${x.toFixed(1)} ${y.toFixed(1)}`;
-  const chain = (p, q, w) => { const d = line([p, q]); return `<path d="${d}" stroke="${AG.line}" stroke-width="${(w * 1.9).toFixed(1)}" stroke-dasharray="${w * 2.5} ${w * 1.1}"/><path d="${d}" stroke="#cdd3de" stroke-width="${w}" stroke-dasharray="${w * 2} ${w * 1.6}" stroke-dashoffset="${-w * 0.25}"/>`; };
+  const chain = (p, q, w) => strand(line([p, q]), w);
   // žebra a kvítky na míse, ryté linky
   let ribs = '', flowers = '';
   for (let k = 0; k < 16; k++) { const a = turn + (k * Math.PI) / 8; if (seen(76, a)) ribs += line(BOWL.slice(7, 12).map(([r, h]) => at(r, a, h))); }
@@ -66,9 +70,8 @@ export function censer(eye, { up, lid = 0, turn = 0, glow = 0, hooks, shift: [sx
     [280 + lid, prism(SPIRE[0][0], SPIRE[0][1] + lid, SPIRE[1][0], SPIRE[1][1] + lid)],
     [317 + lid, round(KNOB, lid)],
   ].sort((a, b) => Math.abs(b[0] - high) - Math.abs(a[0] - high));
-  const cup = cam.see(0, foot - 112 * K, MID), crown = cam.see(0, foot - (TOP - 8) * K, MID), eyelet = (x, y, r, w) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="${AG.line}" stroke-width="${w * 2}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="#c3c9d5" stroke-width="${w}"/>`;
-  const pulls = hooks.map(([x, y]) => { const p = cam.see(x, y, MID); return eyelet(p[0], p[1] + 3, 10, 5) + chain(crown, [p[0], p[1] + 13], 4.600); }).join('');
-  return [`<g fill="none" stroke-linecap="round">${pulls}</g>`, `<g fill="none" stroke-linecap="round">${hang(false)}</g>${lug(false)}${stack.map((s) => s[1]).join('')}<g fill="none" stroke-linecap="round">${chain(at(0, 0, 324 + lid), at(0, 0, 434), 3.600)}${hang(true)}</g>${lug(true)}${round(PLATE)}${eyelet(crown[0], crown[1], 7.500, 4)}`, crown, cup];
+  const cup = cam.see(0, foot - 112 * K, MID), top = cam.see(0, crown(up), MID), eyelet = (x, y, r, w) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="${AG.line}" stroke-width="${w * 2}"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="none" stroke="#c3c9d5" stroke-width="${w}"/>`;
+  return [`<g fill="none" stroke-linecap="round">${hang(false)}</g>${lug(false)}${stack.map((s) => s[1]).join('')}<g fill="none" stroke-linecap="round">${chain(at(0, 0, 324 + lid), at(0, 0, 434), 3.600)}${hang(true)}</g>${lug(true)}${round(PLATE)}${eyelet(top[0], top[1], 7.500, 4)}`, top, cup];
 }
 
 // ---------- schodiště ----------

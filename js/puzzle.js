@@ -71,7 +71,7 @@ export const sheet = (name) => sheets[name] || (sheets[name] = new Promise((done
 }));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Tma přes celou obrazovku; svíčky na úvodu v ní ukazují i klatbu
+// Tma přes celou obrazovku
 let dark = null;
 export const curtain = {
   get el() {

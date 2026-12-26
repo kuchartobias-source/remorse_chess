@@ -26,12 +26,13 @@ class Light {
     this.rays = [...sky.children];
     const on = document.createElement('div');
     on.className = 'k-onboard';
-    on.innerHTML = '<div class="k-shade"></div><i></i><i></i><i></i>';
+    on.innerHTML = '<canvas class="k-shade" width="256" height="256"></canvas><i></i><i></i><i></i>';
     view.el.insertBefore(on, document.getElementById('fx'));
     this.shade = on.firstChild;
+    this.dusk = this.shade.getContext('2d');
     this.pools = [...on.querySelectorAll('i')];
     this.cur = { b: [0, 1, 2].map(() => ({ x: 4, y: -5, r: 0.4, a: 0 })), s: 0 };
-    const redraw = () => this.draw();
+    const redraw = () => { this.at = null; this.draw(); };
     addEventListener('resize', redraw);
     addEventListener('scroll', redraw, { passive: true });
     if (window.ResizeObserver) new ResizeObserver(redraw).observe(view.el);
@@ -50,6 +51,7 @@ class Light {
 
   to(goal, ms) {
     cancelAnimationFrame(this.raf);
+    this.at = null;
     if (ms <= 0 || this.calm() || document.hidden) { this.cur = goal; this.draw(); return; }
     const from = this.cur, t0 = performance.now(), mix = (a, b, e) => a + (b - a) * e;
     const step = (now) => {
@@ -58,6 +60,7 @@ class Light {
         b: from.b.map((p, i) => ({ x: mix(p.x, goal.b[i].x, e), y: mix(p.y, goal.b[i].y, e), r: mix(p.r, goal.b[i].r, e), a: mix(p.a, goal.b[i].a, e) })),
         s: mix(from.s, goal.s, e),
       };
+      if (k === 1) this.at = null; // kde šachovnice leží, se měří jen na začátku a na konci, ne v každém snímku
       this.draw();
       if (k < 1) this.raf = requestAnimationFrame(step);
     };
@@ -65,7 +68,7 @@ class Light {
   }
 
   draw() {
-    const R = this.view.el.getBoundingClientRect();
+    const R = this.at || (this.at = this.view.el.getBoundingClientRect());
     if (!R.width) return;
     const u = R.width / 8, { b, s } = this.cur;
     const sx = R.left + R.width / 2, sy = -(70 + 0.2 * R.height); // zdroj je nad oknem, kužel tak začíná u jeho horního okraje
@@ -77,19 +80,33 @@ class Light {
       ray.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) rotate(${Math.atan2(-dx, dy).toFixed(4)}rad) scale(${(r * reach / len / 100).toFixed(4)},${(reach / 1000).toFixed(4)})`;
       pool.opacity = (q.r > 3 ? q.a * 0.35 : q.a).toFixed(3);
       pool.transform = `translate(${(q.x * u).toFixed(1)}px,${(q.y * u).toFixed(1)}px) scale(${(r / 100).toFixed(4)})`;
-      this.shade.style.setProperty('--x' + i, (q.x * 12.5).toFixed(2) + '%');
-      this.shade.style.setProperty('--y' + i, (q.y * 12.5).toFixed(2) + '%');
-      this.shade.style.setProperty('--r' + i, (q.a > 0.01 ? r : b[0].r * u).toFixed(1) + 'px');
     });
     this.shade.style.opacity = s.toFixed(3);
+    if (s > 0.001) this.dim(b);
+  }
+
+  // Šero: plocha, ve které má každé světlo díru s měkkým okrajem. Kreslí se malá a na šachovnici ji roztáhne grafická karta.
+  dim(b) {
+    const g = this.dusk, N = 256, k = N / 8;
+    g.globalCompositeOperation = 'copy';
+    g.fillStyle = '#0a0410';
+    g.fillRect(0, 0, N, N);
+    g.globalCompositeOperation = 'destination-in';
+    for (const q of b) {
+      const r = (q.a > 0.01 ? q.r : b[0].r) * k, x = q.x * k, y = q.y * k, hole = g.createRadialGradient(x, y, r * 0.48, x, y, r * 1.22);
+      hole.addColorStop(0, 'transparent');
+      hole.addColorStop(1, '#000');
+      g.fillStyle = hole;
+      g.fillRect(0, 0, N, N);
+    }
   }
 }
 
 // ---------- kresby ----------
-const CANDLE = '<svg class="cnd" viewBox="0 0 14 34" aria-hidden="true"><path class="smk" d="M7 11C4.6 8 9.4 6 7 1"/>'
+const CANDLE = '<span class="cnd" aria-hidden="true"><svg viewBox="0 0 14 34"><path class="smk" d="M7 11C4.6 8 9.4 6 7 1"/>'
   + '<path class="wk" d="M7 13.6V10.2" stroke="#2a1608" stroke-width=".9"/><g class="wax"><path d="M3 14.4Q3.2 12.6 5 13.2Q7 13.9 9 13Q11 12.4 11 14.4V33H3Z" fill="#efe2c2" stroke="#6b5334" stroke-width=".7"/>'
-  + '<path d="M4.4 14.8V20.4Q5.1 21.8 5.8 20.4V16" fill="#fff8e4" stroke="#b79c6c" stroke-width=".4"/><path d="M9.6 15V33" stroke="#c3a878" stroke-width="1.3" opacity=".6"/></g>'
-  + '<g class="fl"><path d="M7 .8C4.5 4.6 3.9 6.6 3.9 8.1A3.1 3.1 0 0 0 10.1 8.1C10.1 6.4 9 4.2 7 .8Z" fill="#ef8f1c"/><path d="M7 4.4C5.9 6.4 5.7 7.3 5.7 8.4A1.3 1.3 0 0 0 8.3 8.4C8.3 7.3 7.9 6 7 4.4Z" fill="#fff0a6"/></g></svg>';
+  + '<path d="M4.4 14.8V20.4Q5.1 21.8 5.8 20.4V16" fill="#fff8e4" stroke="#b79c6c" stroke-width=".4"/><path d="M9.6 15V33" stroke="#c3a878" stroke-width="1.3" opacity=".6"/></g></svg>'
+  + '<i class="fl"><svg viewBox="0 0 14 34"><path d="M7 .8C4.5 4.6 3.9 6.6 3.9 8.1A3.1 3.1 0 0 0 10.1 8.1C10.1 6.4 9 4.2 7 .8Z" fill="#ef8f1c"/><path d="M7 4.4C5.9 6.4 5.7 7.3 5.7 8.4A1.3 1.3 0 0 0 8.3 8.4C8.3 7.3 7.9 6 7 4.4Z" fill="#fff0a6"/></svg></i></span>';
 
 const ico = (d) => `<svg class="kico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const DO = {
@@ -115,7 +132,7 @@ const GLASS = [null,
 const LANCET = 'M3 97V34C3 18 11 7 20 2c9 5 17 16 17 32v63z';
 const pane = (d) => {
   const g = GLASS[d];
-  return `<svg viewBox="0 0 40 100" aria-hidden="true"><defs><clipPath id="kw${d}"><path d="${LANCET}"/></clipPath></defs><g clip-path="url(#kw${d})"><rect class="bk" width="40" height="100"/>`
+  return `<svg viewBox="0 0 40 100" aria-hidden="true"><defs><clipPath id="kw${d}"><path d="${LANCET}"/></clipPath></defs><g clip-path="url(#kw${d})">`
     + `<g class="gl"><rect width="40" height="100" fill="${g.a}"/>`
     + `<path d="M0 12L40 52M0 52L40 12M0 92L40 52M0 52L40 92M0 -28L40 12M40 -28L0 12" stroke="${g.b}" stroke-width="9" opacity=".75"/>`
     + `<circle cx="20" cy="46" r="17.5" fill="${g.c}"/><circle cx="20" cy="84" r="8" fill="${g.c}"/><circle cx="20" cy="84" r="3.4" fill="${g.a}"/><circle cx="20" cy="15" r="6" fill="${g.c}"/>${g.m}</g>`

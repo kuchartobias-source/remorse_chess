@@ -375,8 +375,8 @@ body:has(#lobby:not([hidden]))::before, body:has(#lobby:not([hidden]))::after { 
 /* telefon (a nízká okna): jedna sestavená obrazovka – stolec s nadpisem, pod ním Hrát, pak Kodex a Kronika */
 @media (max-width: 900px), (max-height: 559px) {
   .lobby[data-step="home"] { gap: 4px; padding-top: 8px; }
-  .lobby[data-step="home"] .hero { position: relative; isolation: isolate; display: block; text-align: center; margin: 0;
-    height: clamp(240px, 44vh, 380px); height: clamp(240px, 44dvh, 380px); padding: calc(clamp(240px, 44vh, 380px) * .47 - 54px) 0 0; box-sizing: border-box; }
+  .lobby[data-step="home"] .hero { --hh: clamp(290px, 44vh, 380px); position: relative; isolation: isolate; display: block; text-align: center; margin: 0; /* pod nadpisem musí vždy zbýt místo na svíčky */
+    height: var(--hh); padding: calc(var(--hh) * .47 - 54px) 0 0; box-sizing: border-box; }
   .lobby[data-step="home"] .hero::before { display: block; content: ''; position: absolute; inset: 0; transform: none; width: auto; height: auto; z-index: -1;
     opacity: .3; -webkit-mask: none; mask: none; background: var(--stolec) center / contain no-repeat; filter: none; }
   .lobby[data-step="home"] .hero h1 { font-size: clamp(40px, 12vw, 54px); margin: 0; }
@@ -393,6 +393,8 @@ body:has(#lobby:not([hidden]))::before, body:has(#lobby:not([hidden]))::after { 
   .lobby[data-step="home"] #btn-rules2 .tome-ico, .lobby[data-step="home"] #btn-history .tome-ico { width: 88px; height: auto; aspect-ratio: 40 / 44; }
   .lobby[data-step="home"] #btn-rules2 .tome-t, .lobby[data-step="home"] #btn-history .tome-t { font-size: 24px; }
 }
+/* 100vh je na telefonu výška bez lišty prohlížeče; svh je to, co je vidět i s ní, a při rolování se nemění */
+@supports (height: 1svh) { @media (max-width: 900px), (max-height: 559px) { .lobby[data-step="home"] .hero { --hh: clamp(290px, 44svh, 380px); } } }
 
 /* ================= Partie na telefonu naležato (a v hodně nízkém okně) ================= */
 /* šachovnice přes celou výšku vlevo, při rolování zůstává stát; hráči, chat, zápis a ovládání vpravo. Kampaň má vlastní rozvržení (tutorial.css) */

@@ -56,8 +56,10 @@ export function prepare() {
   if (!ctx && AC) build(new AC({ latencyHint: 'interactive' }));
 }
 
-// Volat při každém stisku – prohlížeče dovolí zvuk až po gestu uživatele
-export function unlock() {
+// Volat při každém stisku – prohlížeče dovolí zvuk až po gestu uživatele. Kdo má zvuky vypnuté a nehraje mu hudba (forMusic),
+// tomu se zvuk nezakládá vůbec: první klepnutí by se tím jen zdrželo.
+export function unlock(forMusic = false) {
+  if (!ctx && muted && !forMusic) return;
   prepare();
   if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return;
   const ua = navigator.userActivation;
@@ -588,11 +590,11 @@ for (const k of Object.keys(sfx)) {
   };
 }
 
-// Ozvěna kamenné místnosti: doznívající šum, který postupně temní
-export function echo(on) {
-  if (hall && !on) { const h = hall; hall = null; setTimeout(() => h.disconnect(), 4000); }
-  if (hall || !on || !ctx) return;
-  const n = Math.ceil(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate), wet = ctx.createGain(), conv = ctx.createConvolver();
+// Ozvěna kamenné místnosti: doznívající šum, který postupně temní. Spočítat ho trvá skoro desetinu vteřiny, a tak se chystá předem.
+let stone = null; // [zvuk, pro který je spočítaná, její vstup]
+export function prepareEcho() {
+  if (!ctx || (stone && stone[0] === ctx)) return;
+  const n = Math.ceil(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate), wet = ctx.createGain(), conv = ctx.createConvolver(), into = ctx.createGain();
   for (let c = 0; c < 2; c++) {
     const d = ir.getChannelData(c);
     let low = 0;
@@ -604,8 +606,12 @@ export function echo(on) {
   }
   conv.buffer = ir;
   wet.gain.value = 0.55;
-  hall = ctx.createGain();
-  hall.connect(conv); conv.connect(wet); wet.connect(master);
+  into.connect(conv); conv.connect(wet); wet.connect(master);
+  stone = [ctx, into];
+}
+export function echo(on) {
+  if (on) prepareEcho();
+  hall = on && ctx ? stone[1] : null; // co už zní, doznívá samo
 }
 
 // Pro zkoušky: efekt spočítaný do paměti, nic nezazní

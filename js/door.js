@@ -3,7 +3,7 @@
 // navždy, klíč trčí v zámku. Klepnutí na pootevřené dveře vede do místnosti za nimi (js/room.js).
 import { METAL, flyingKey, lockTassel } from './items.js?v=72';
 import { sheet } from './puzzle.js?v=72';
-import { sfx, unlock, tap } from './sound.js?v=72';
+import { sfx, unlock, tap, prepareEcho } from './sound.js?v=72';
 import { steps, mix, pts, line, facing, minus, dot, lens, flat, ring, prismSVG } from './solid.js?v=72';
 
 // ---------- dveře v prostoru ----------
@@ -197,16 +197,16 @@ const SIDES = [
   { id: 'door', cls: 'prave', open: 'dvere', use: 'ohen', metal: METAL.gold, views: ['tma', 'ohen'], axis: '72.6% 68.4%', turn: -45 },
 ];
 
-export async function setupDoors({ quest, calmMotion }) {
+export async function setupDoors({ quest, calmMotion, secret }) {
   await sheet('puzzle');
   if (history.state && history.state.mistnost) history.replaceState(null, ''); // stránka se načetla znovu, když byla místnost otevřená
   const box = document.createElement('div');
   box.className = 'doors';
   document.querySelector('footer.foot').before(box);
-  for (const s of SIDES) box.appendChild(oneDoor(s, { quest, calmMotion }));
+  for (const s of SIDES) box.appendChild(oneDoor(s, { quest, calmMotion, secret }));
 }
 
-function oneDoor(side, { quest, calmMotion }) {
+function oneDoor(side, { quest, calmMotion, secret }) {
   const door = document.createElement('button');
   door.type = 'button';
   door.id = side.id;
@@ -266,9 +266,11 @@ function oneDoor(side, { quest, calmMotion }) {
     door.classList.toggle('ajar', has());
     warm();
     paint();
-    if (has()) fetchRoom().catch(() => {});
+    if (has()) ready();
   };
-  const fetchRoom = () => import('./room.js?v=72').then((m) => m.load(side.open).then(() => m)); // místnost se stáhne, jakmile do ní hráč může
+  // místnost se stáhne, jakmile do ní hráč může, a s ní se v klidu připraví i její ozvěna: po klepnutí už na nic čekat nemá
+  const fetchRoom = () => import('./room.js?v=72').then((m) => m.load(side.open).then(() => m));
+  const ready = () => fetchRoom().then(() => wait(1200)).then(() => (self.requestIdleCallback || setTimeout)(prepareEcho)).catch(() => {});
 
   // Zamčeno: klika se zmáčkne a dveře třikrát narazí na závoru (stejné časy má sfx.rattle)
   async function locked() {
@@ -315,9 +317,9 @@ function oneDoor(side, { quest, calmMotion }) {
 
   async function enter() {
     busy = true;
-    const swung = calmMotion() ? null : play({ open: [[0, now.open], [190, WIDE_OPEN]] }); // křídlo se rozevře hned, i kdyby se místnost teprve stahovala
+    const swung = calmMotion() ? null : play({ open: [[0, now.open], [120, WIDE_OPEN]] }); // křídlo se rozevře hned, i kdyby se místnost teprve stahovala
     try {
-      await (await fetchRoom()).enter({ id: side.open, quest, calmMotion, door, swung });
+      await (await fetchRoom()).enter({ id: side.open, quest, calmMotion, door, swung, secret });
     } catch (e) { /* místnost se nestáhla: zkusí se to při dalším klepnutí */ }
     busy = false;
     look(190); // křídlo se za hráčem zvolna přivře a hned na něj jde zase klepnout

@@ -448,19 +448,35 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
   });
 }
 
-// ---------- Úvod: zvon, kniha, svíce ----------
-const { rite } = await import('./js/candles.js?v=72');
-t('Klatba má pevné pořadí a časový limit', () => {
-  const run = (...w) => { const c = rite(); return w.map(c).indexOf(true); };
-  eq(run('zvon', 'kniha', 'svice'), 2, 'správné pořadí');
-  eq(run('kniha', 'zvon', 'svice'), -1, 'špatné pořadí');
-  eq(run('zvon', 'zvon', 'kniha', 'svice'), 3, 'dvojí zazvonění');
-  eq(run('zvon', 'svice', 'kniha', 'svice'), -1, 'svíce moc brzy');
-  eq(run('zvon', 'kniha', '', 'svice'), -1, 'cokoli mezi tím ruší');
-  eq(run('zvon', 'kniha', 'svice', 'svice'), 2, 'jednou a dost');
-  let now = 0; const c = rite(1000, () => now);
-  c('zvon'); now = 900; c('kniha'); now = 1100; eq(c('svice'), false, 'po limitu nic');
-});
+// ---------- Kodex: iniciála ----------
+{
+  const { RULES_HTML } = await import('./js/rules.js?v=72'), d = document.createElement('div'); d.innerHTML = RULES_HTML;
+  t('Kodex: iniciála je nakreslená celá a věta se s ní čte plynule', () => {
+    const ids = [...d.querySelectorAll('[id]')].map((e) => e.id), pic = d.querySelector('.inic').outerHTML; eq(new Set(ids).size, ids.length, 'dvě stejná jména'); ok(!/NaN|undefined/.test(pic));
+    const used = [...pic.matchAll(/url\((?:&quot;|")?#([\w-]+)/g)].map((m) => m[1]); ok(used.length > 4, used); for (const u of used) ok(ids.includes(u), 'chybí ' + u);
+    ok(d.querySelector('.uvod').textContent.trim().startsWith('Dva papežové, jen jedna pravá víra.'), d.querySelector('.uvod').textContent.slice(0, 50));
+  });
+}
+
+// ---------- Úvod: svíčky musí být vidět a jít trefit na každém telefonu, bez nich by se hádanka nedala dohrát ----------
+{
+  const w = document.body.appendChild(document.createElement('iframe')), bad = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  w.style.cssText = 'position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;width:360px;height:612px'; w.src = './?uvod';
+  for (let i = 0; i < 100 && !(w.contentDocument && w.contentDocument.querySelector('.candles.set')); i++) await wait(100);
+  for (const [x, y] of [[300, 480], [320, 540], [360, 560], [360, 612], [412, 790], [640, 268], [740, 305], [915, 360], [1000, 620], [1440, 760]]) {
+    w.style.width = x + 'px'; w.style.height = y + 'px'; await wait(140);
+    const d = w.contentDocument, six = [...d.querySelectorAll('.cdl')], sub = d.querySelector('.hero .sub').getBoundingClientRect();
+    if (six.length !== 6 || d.querySelector('.candles').hidden) { bad.push(`${x}×${y}: svíčky chybí`); continue; }
+    for (const [i, e] of six.entries()) {
+      const r = e.getBoundingClientRect(), h = e.querySelector('.cd-hit').getBoundingClientRect(), hit = d.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
+      if (r.width < 13 || r.left < 0 || r.right > x) bad.push(`${x}×${y}: ${i + 1}. svíčka ${[r.left, r.right, r.width].map(Math.round)}`);
+      if (x <= 900 && y > 480 && (h.width < 22 || r.top < sub.bottom - 1)) bad.push(`${x}×${y}: ${i + 1}. svíčka je na prst malá nebo leží přes podnadpis (${Math.round(h.width)})`);
+      if (hit && hit !== e.querySelector('.cd-hit')) bad.push(`${x}×${y}: ${i + 1}. svíčku něco zakrývá (${hit.className || hit.tagName})`);
+    }
+  }
+  w.remove();
+  t('Úvod: všech šest svíček je vidět a jde na ně klepnout na telefonu i na počítači', () => { eq(bad, []); });
+}
 
 // ---------- Zásluhy: ke každé jedna partie, která ji přinese, a jedna, která těsně ne ----------
 {
@@ -616,6 +632,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
   }
   t('Zásluhy: jedinečná čísla, názvy a stupně sedí', () => {
     eq(new Set(M.MERITS.map((m) => m.id)).size, M.MERITS.length);
+    ok(M.byId('kamen').secret && !M.byId('klatba')); // za schodiště ano, starý obřad se svíčkami už ne
     const names = M.MERITS.flatMap((m) => m.names || [m.name]); eq(new Set(names).size, names.length, 'názvy');
     for (const m of M.MERITS) { if (m.steps) { eq(m.steps.length, m.names.length, m.id); ok(m.steps.every((x, i) => !i || x > m.steps[i - 1]), m.id); } ok(M.textOf(m, 1).length > 9, m.id); }
   });
@@ -675,16 +692,16 @@ t('Klatba má pevné pořadí a časový limit', () => {
   // místnost složená jako v js/room.js, jen skrytá; solve se zavolá, když lebky sedí
   const room = (r, cls = '', solve = () => {}) => {
     const d = document.body.appendChild(document.createElement('div')); d.className = `room ${r.cls} ${cls}`; d.style.display = 'none';
-    d.innerHTML = `${r.defs}<div class="r-stage">${r.build().map((x) => `<div class="r-world">${x}</div>`).join('')}</div><button class="r-zpet"></button>`;
+    d.innerHTML = `${r.defs}<div class="r-stage">${r.build()}</div><button class="r-zpet"></button>`;
     const life = r.live({ dlg: d, stage: d.querySelector('.r-stage'), calm: true, near() {}, solve }); life.eye([0, 0, SP.F]); life.sync(/hori/.test(cls), /hotovo/.test(cls));
     return { d, life };
   };
   // co je v místnosti nakreslené podle oka: stínové stromy
   const drawn = (d, name) => { for (const e of d.querySelectorAll('*')) if (e.shadowRoot) { const x = e.shadowRoot.innerHTML, ids = [...x.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); ok(!/NaN|undefined|Infinity/.test(x), `${name}: ${e.className}`); for (const m of x.matchAll(/url\((?:&quot;|")?#([\w-]+)/g)) ok(ids.includes(m[1]), `${name} ${e.className}: chybí ${m[1]}`); } };
   t('Místnosti: kresby jsou celé a ve tmě je vidět jen to, na co dopadá světlo', () => {
-    const DARK = { kaple: 'r-blik,r-blik,r-kolo,r-kuzel,r-kuzel zadni,r-relik,r-schranka,r-vln', krypta: 'r-kad,r-kuzel,r-kuzel zadni,r-okno' }; // vpravo se blik a vln rozsvítí až s ohněm a schránka je prázdné místo na klepnutí
+    const DARK = { kaple: 'r-blik,r-blik,r-blik,r-kolo,r-kuzel,r-kuzel zadni,r-relik,r-schranka,r-vln', krypta: 'r-kad,r-kuzel,r-kuzel zadni,r-okno,r-tahy,r-zar' }; // blik, vln a zar se rozsvítí až s ohněm, schránka je prázdné místo na klepnutí a řetězy mizí vzhůru do tmy
     for (const r of ROOMS) {
-      const html = r.defs + r.build().join(''), ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); ok(!/NaN|undefined|null/.test(html), r.cls); eq(new Set(ids).size, ids.length, r.cls);
+      const html = r.defs + r.build(), ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]); ok(!/NaN|undefined|null/.test(html), r.cls); eq(new Set(ids).size, ids.length, r.cls);
       for (const m of html.matchAll(/(?:url\(|href=")#([^)"]+)/g)) ok(ids.includes(m[1]), r.cls + ': chybí ' + m[1]);
       for (const cls of ['', 'hori', 'hori hotovo']) {
         const { d, life } = room(r, cls); ok(d.querySelector(r.target) && d.querySelector(r.near.sel), r.cls);
@@ -712,7 +729,7 @@ t('Klatba má pevné pořadí a časový limit', () => {
     const thorns = CR.crown(SO.lens([0, 0, 900], 0), { pitch: Math.PI / 2 }).filter((x) => x[1] === '#a87c48').map(([p]) => ({ at: turn(...p[0].map((v, i) => (v + p[p.length - 1][i]) / 2)), inside: +(Math.hypot(...p[6]) < Math.hypot(...p[0])) })).sort((a, b) => a.at - b.at);
     eq(thorns.map((x) => x.inside), T); ok(thorns.every((x, k) => Math.abs(x.at - want[k]) < 3), 'místa trnů ' + thorns.map((x) => x.at));
     const { d } = room(ROOMS[1], 'hori hotovo'), legs = [...d.querySelectorAll('.r-leb')];
-    eq(legs.map((e) => { const m = e.style.transform.match(/-?[\d.]+(?:e-?\d+)?/g).slice(-4).map(Number); return turn(m[0] + 65, m[2] - SP.MID); }), want); eq(legs.map((e) => +e.classList.contains('dovnitr')), T, 've vyřešené kryptě'); d.remove();
+    eq(legs.map((e) => { const m = e.dataset.m.split(',').slice(-3).map(Number); return turn(m[0] + 65, m[2] - SP.MID); }), want); eq(legs.map((e) => +e.classList.contains('dovnitr')), T, 've vyřešené kryptě'); d.remove();
   });
   {
     const go = async (list) => { let n = 0; const { d, life } = room(ROOMS[1], 'hori', () => { n++; }), legs = [...d.querySelectorAll('.r-leb')]; for (const k of list) life.tap({ target: legs[k] }, true); d.remove(); return n; };
@@ -725,10 +742,51 @@ t('Klatba má pevné pořadí a časový limit', () => {
       ok(life.tap({}, close)); eq(box.className, 'r-ukaz je on'); ok(life.back()); ok(!life.back()); ok(!box.classList.contains('on')); d.remove();
     }
   });
+  t('Místnosti: díly promítnuté rovnou vyjdou stejně jako ve společném 3D prostoru a bližší leží navrchu', () => {
+    const RAD = Math.PI / 180, S = Math.max(Math.min(innerHeight / 900, innerWidth / 560), innerWidth / 2300), up = 3, aside = 5.5;
+    for (const r of ROOMS) for (const fit of [false, true]) {
+      const { d, life } = room(r, 'hori'), parts = [...d.querySelectorAll('.r-p')], put = SP.projector(d); ok(parts.length > 15 && life, r.cls);
+      const m0 = new Map(parts.map((e) => [e, e.dataset.m.split(',').map(Number)])); let short = 0;
+      if (fit) put.fit(S, up * RAD, aside * RAD); // zmenšené rozlišení a zkrácené pruhy klenby nesmějí kresbu posunout
+      for (const [tilt, turn, x, y, z] of [[0, 0, 0, 0, 760], [-up, aside, 42, 16, 760], [up, -aside, -42, -16, 760], [3, -26, -42, 16, 760], [-42, 5, 20, -200, 300]]) {
+        put((tilt * Math.PI) / 180, (turn * Math.PI) / 180, [x, y, z]);
+        const view = new DOMMatrix(`perspective(${SP.F}px) translateZ(${SP.F}px) rotateX(${tilt}deg) rotateY(${turn}deg) translate3d(${-x}px, ${-y}px, ${-z}px)`);
+        for (const e of parts) {
+          const m = m0.get(e), want = view.multiply(new DOMMatrix([...m.slice(0, 3), 0, ...m.slice(3, 6), 0, ...m.slice(6, 9), 0, ...m.slice(9), 1])), have = new DOMMatrix(e.style.transform);
+          const box = e.querySelector(':scope > .r-q'), k = (fit && box && +box.style.zoom) || 1, cut = fit && box ? -parseFloat(box.style.left || 0) : 0; // k: v jakém rozlišení je obsah připravený, cut: kolik z pruhu chybí na začátku
+          for (const [u, v] of [[cut, 0], [cut + 300, 200]]) { const p = want.transformPoint(new DOMPoint(u, v)), q = have.transformPoint(new DOMPoint((u - cut) * k, v * k)); if (p.w > 0.25 && Math.hypot(p.x, p.y) / p.w < 3000) ok(Math.hypot(p.x / p.w - q.x / q.w, p.y / p.w - q.y / q.w) < 0.05 + (Math.hypot(p.x, p.y) / p.w) * 1e-4, `${r.cls} ${e.className} ${tilt}/${turn}`); } // prohlížeč zaokrouhluje na šest číslic, daleko za okrajem okna se to sečte
+          // co z pruhu klenby chybí, musí být nad oknem, i když hráč hledí nahoru
+          const long = parseFloat(e.style.width) / k; if (!fit || !e.dataset.high || long > SP.L - 2 || z < SP.F || Math.abs(turn) > aside) continue;
+          short++; const end = m[2] < 0 ? cut : long;
+          for (const v of [0, parseFloat(e.style.height)]) { const p = want.transformPoint(new DOMPoint(end, v)); ok(p.w < 0 || (p.y / p.w) * S < 1 - innerHeight / 2, `${r.cls}: v klenbě je díra, pruh ${e.dataset.high}, pohled ${tilt}/${turn}`); }
+        }
+      }
+      ok(!fit || short > 20, `${r.cls}: zkrácených pruhů ${short}`);
+      const depth = (e) => m0.get(e)[11], flat = parts.filter((e) => e.style.zIndex); ok(flat.length > 6, r.cls);
+      for (const a of flat) for (const b of flat) if (depth(a) > depth(b) + 1) ok(+a.style.zIndex > +b.style.zIndex, `${r.cls}: ${a.className} je blíž než ${b.className}`);
+      d.remove();
+    }
+  });
+  {
+    const size = (e, i) => { const v = getComputedStyle(e)[['width', 'height'][i]]; return parseFloat(v.endsWith('%') ? e.closest('.r-p').style[['width', 'height'][i]] : v); }, bad = []; let n = 0;
+    for (const r of ROOMS) { const { d } = room(r, 'hori'); for (const e of d.querySelectorAll('.r-p img')) { await e.decode(); const [w, h] = [e.naturalWidth, e.naturalHeight]; n++; if (w * h > 60000 || Math.abs((size(e, 0) / size(e, 1)) * (h / w) - 1) > 1e-6) bad.push(`${e.className} ${w}×${h} na ${size(e, 0)}×${size(e, 1)}`); } d.remove(); }
+    t('Místnosti: měkká světla jsou malé obrázky ve stejném poměru stran jako jejich plocha', () => { eq(bad, []); ok(n > 14, n); });
+  }
+  const PU = await import('./js/pulleys.js?v=72');
+  t('Krypta: řetěz přes kladky má pořád stejnou délku a závaží klesne přesně o to, oč se zkrátí strana s kadidelnicí', () => {
+    const long = (top) => { const out = PU.chains(top, -40, [0, 0]).match(/ d="M[^"]+"/g).map((x) => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', x.slice(4, -1)); return p.getTotalLength(); }); return Math.max(...out); };
+    const tops = [-40, -80, -130, -180, -220], eyes = tops.map((y) => PU.pulled(y, -40).eye), L = tops.map(long);
+    eq(PU.pulled(-40, -40).run, 0); ok(eyes.every((y, i) => !i || y > eyes[i - 1] + 5), 'závaží klesá: ' + eyes.map(Math.round)); ok(L.every((x) => x > 300 && Math.abs(x - L[0]) < 0.6), 'délka řetězu ' + L.map((x) => x.toFixed(1)));
+  });
+  {
+    const { ribbon } = await import('./js/ribbon.js?v=72'), M = await import('./js/merits.js?v=72'), host = document.createElement('div'); let n = 0;
+    const roll = ribbon(host, ['Nápis', 'pod ním'], { calm: true, ms: 40, gone: () => { n++; } }), shown = host.textContent; await new Promise((r) => setTimeout(r, 160)); roll(); await 0;
+    t('Konec cesty: nápis se po chvíli sám svine, jen jednou, a zásluha k němu existuje', () => { eq([shown, host.childElementCount, n], ['Nápispod ním', 0, 1]); eq(ROOMS.map((r) => (r.end ? r.done + ' ' + !!M.byId(r.end.merit) : '')), ['', 'schody true']); });
+  }
   t('Krypta: uhlík dopadne do mísy kadidelnice, ať na ni hráč hledí odkudkoli', () => {
     const { d, life } = room(ROOMS[1]); Object.assign(d.style, { display: 'block', position: 'fixed', inset: '0', visibility: 'hidden' });
     for (const [x, y, a] of [[0, 0, 0], [-42, -16, -24], [42, 16, 24]]) {
-      for (const w of d.querySelectorAll('.r-world')) w.style.transform = `translateZ(${SP.F}px) rotateY(${a}deg) translate3d(${-x}px, ${-y}px, ${-SP.F}px)`;
+      SP.projector(d)(0, (a * Math.PI) / 180, [x, y, SP.F]);
       life.eye([x, y, SP.F]);
       const r = d.querySelector('.r-kad .r-telo').shadowRoot.querySelector('g').getBoundingClientRect(), p = life.cup(), q = [(p.x - r.left) / r.width, (p.y - r.top) / r.height].map((v) => +v.toFixed(2));
       ok(r.width > 30 && Math.abs(q[0] - 0.5) < 0.12 && q[1] > 0.6 && q[1] < 0.95, `pohled ${a}: ${q} z ${Math.round(r.width)} × ${Math.round(r.height)}`);

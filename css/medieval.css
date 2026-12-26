@@ -111,16 +111,14 @@ dialog.rules { border: 1px solid #7a5426; border-radius: 4px; box-shadow: inset 
 .rules .rhead h2 { color: var(--rubric); }
 .rules h3 { color: var(--rubric); }
 .rules h3::before { content: '✠'; margin-right: .4em; font-size: .9em; color: var(--rubric); }
-.rules .rbody > p.note:first-child { font-size: 18px; color: var(--muted); }
-.rules .rbody > p.note:first-child::first-letter {
-  float: left; font-family: var(--font-title); font-weight: 900; font-style: normal; font-size: 3.4em; line-height: .82;
-  margin: 6px 10px 0 0; padding: 8px 9px 6px; color: #fbe7a6; border-radius: 3px;
-  background:
-    radial-gradient(circle at 20% 20%, rgba(255, 220, 140, .35) 0 2px, transparent 3px) 0 0 / 10px 10px,
-    linear-gradient(160deg, #b3261c, #6e0f0c);
-  border: 2px solid #c79a3c; box-shadow: 0 0 0 1px #5a3a12, 0 2px 4px rgba(0, 0, 0, .35);
-  text-shadow: 0 1px 0 #5a0a08;
-}
+/* úvod Kodexu: iluminovaná iniciála (js/initial.js) a první slova rubrikou */
+.rules .uvod { display: flow-root; font-size: 18px; color: var(--muted); }
+.uvod .inic { float: left; width: 126px; height: 126px; margin: 5px 16px 2px 0; overflow: visible; }
+.uvod .pc { --pb: #f8f0dd; --pt: #dba93f; --pl: #3a2817; --pd: #7d1f26; overflow: visible; }
+.uvod .pc.cerna { --pb: #2f2a31; --pt: #dba93f; --pl: #d8c49a; --pd: #a3121f; }
+.uvod .prvni { font: 700 .92em/1 var(--font-title); letter-spacing: .06em; text-transform: uppercase; color: var(--rubric); }
+.uvod .skryte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 600px) { .uvod .inic { width: 92px; height: 92px; margin: 4px 11px 0 0; } .uvod .ini-dol { display: none; } }
 .rules td, .rules th { border-bottom-color: rgba(110, 70, 25, .25); }
 .rules th { color: var(--rubric); }
 .rules .cheat { background: rgba(163, 32, 26, .07); border-left-color: var(--rubric); }

@@ -5,8 +5,10 @@
 // Když hledí tak, jak míří trny na koruně v pravé místnosti, kadidelnice vyjede výš a z kamene je točité schodiště.
 import { sfx } from './sound.js?v=72';
 import { ring, skulls, RING } from './skulls.js?v=72';
-import { censer, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=72';
+import { censer, crown, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=72';
+import { AXLE, chains, pulley, defs as pulleyDefs } from './pulleys.js?v=72';
 import { canvas, moved, painter } from './solid.js?v=72';
+import { halo, ray, shine } from './light.js?v=72';
 import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, vault, glow, fly } from './space.js?v=72';
 
 // ---------- rozměry ----------
@@ -154,65 +156,79 @@ function sky(len, h, left, i) {
 }
 
 // ---------- kadidelnice ----------
-// Visí na dvou řetězech od klenby, aby mezi nimi bylo vidět na zadní stěnu; low a high je výška nad podlahou, než a když se otevře schodiště
-const HUNG = { low: 165, high: 345 }, AX = 262, AY = R - Math.sqrt(R * R - AX * AX), PLACE = { hooks: [[-AX, SPRING - R + AY], [AX, SPRING - R + AY]], shift: [W / 2, H - FLOOR] };
+// Visí na dvou řetězech, které běží přes kladky u klenby k závažím (js/pulleys.js); mezi nimi je vidět na zadní stěnu.
+// low a high je výška nad podlahou, než a když se otevře schodiště. Plátna mají jen takovou velikost, jakou kresby potřebují: [x, y, šířka, výška]
+const HUNG = { low: 165, high: 345 }, TOWER = [-130, -330, 260, 620], TAHY = [-310, -520, 620, 420], BLOCK = (side) => [side > 0 ? 225 : -330, -525, 105, 375], shift = ([x, y]) => [-x, -y];
 const REST = [0, 0, 760];
 
 // obláček dýmu: nejdřív obrys všech kol, pak výplň, aby mezi nimi nebyly čáry
 const PUFFS = [[36, 62, 22], [60, 40, 28], [88, 58, 23], [62, 68, 25]];
 const PUFF = svg(124, 104, `<g fill="#b3a69a" stroke="#b3a69a" stroke-width="5">${PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g><g fill="#f1eae0">${PUFFS.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g><path d="M44 40A18 18 0 0 1 76 34A13 13 0 0 1 66 52M26 66A12 12 0 0 0 46 74M76 72A15 15 0 0 0 101 62" fill="none" stroke="#c9bdb1" stroke-width="3.500" stroke-linecap="round"/>`);
 
+// ---------- měkká světla (js/light.js) ----------
+const EMBER = halo([[0, 255, 190, 90, 0.5], [0.45, 255, 160, 60, 0.16], [1, 255, 160, 60, 0]]); // záře kolem kadidelnice
+const BELOW = halo([[0, 255, 222, 140, 0.1], [0.12, 255, 222, 140, 0.1], [0.3, 255, 210, 120, 0.24], [0.58, 255, 186, 88, 0.12], [1, 255, 186, 88, 0]]); // světlo ze schodiště
+const GOLD = halo([[0, 255, 206, 110, 0], [0.36, 255, 206, 110, 0], [0.38, 255, 206, 110, 0.3], [0.66, 255, 180, 78, 0.12], [1, 255, 180, 78, 0]], 160); // a na podlaze kolem něj
+const YES = halo([[0, 255, 238, 180, 0], [0.4, 255, 238, 180, 0], [0.6, 255, 238, 180, 0.95], [0.74, 255, 184, 74, 0.6], [1, 255, 184, 74, 0]], 96); // vlna, když lebky hledí správně
+
 // ---------- stavba ----------
 const PX = R * Math.cos(((WIN + 0.5) / N) * (Math.PI / 2)), PY = SPRING - R * Math.sin(((WIN + 0.5) / N) * (Math.PI / 2)); // okénko
 const HANG = FLOOR - HUNG.low - 118; // střed kadidelnice
 const LX = PX + ((0 - PX) * (FLOOR - PY)) / (HANG - PY); // kam na podlahu dopadne měsíc
+// paprsek měsíce od okénka na kadidelnici a dolů, kde se ztrácí
+const MOON = ray(W, H, [PX + W / 2, PY - SPRING + R], [LX + W / 2, H], 40, 112, [[0, 234, 240, 255, 0.66], [0.5, 204, 216, 255, 0.36], [0.74, 180, 196, 255, 0.12], [0.92, 180, 196, 255, 0]]);
 
 function build() {
   const u = MID - FAR, v = NEAR - MID, fire = HANG, moon = [];
   const out = [
-    plane(W, H, [-W / 2, FLOOR - H, FAR], X, Y, farWall() + glow(W / 2, fire - FLOOR + H, 'r-sv daleko'), 'r-t'),
-    plane(L, S, [-W / 2, SPRING, NEAR], IN, Y, sideWall(true) + glow(v, fire - SPRING) + candles(true), 'r-t'),
-    plane(L, S, [W / 2, SPRING, FAR], OUT, Y, sideWall(false) + glow(u, fire - SPRING) + candles(false), 'r-t'),
-    plane(W, L, [-W / 2, FLOOR, FAR], X, OUT, `${floor()}${glow(W / 2, u)}<i class="r-zlato" style="left:${W / 2}px;top:${u}px"></i><i class="r-ano" style="left:${W / 2}px;top:${u}px"></i><div class="r-sachta" style="left:${W / 2 - PIT}px;top:${u - PIT}px"></div><i class="r-studna" style="left:${W / 2}px;top:${u}px"></i>`, 'r-t'),
+    plane(W, H, [-W / 2, FLOOR - H, FAR], X, Y, farWall() + glow(W / 2, fire - FLOOR + H, 'r-sv daleko'), 'r-t', '', 0.75),
+    plane(L, S, [-W / 2, SPRING, NEAR], IN, Y, sideWall(true) + glow(v, fire - SPRING) + candles(true), 'r-t', '', 1),
+    plane(L, S, [W / 2, SPRING, FAR], OUT, Y, sideWall(false) + glow(u, fire - SPRING) + candles(false), 'r-t', '', 1),
+    plane(W, L, [-W / 2, FLOOR, FAR], X, OUT, `${floor()}${glow(W / 2, u)}<img class="r-zlato" src="${GOLD}" style="left:${W / 2}px;top:${u}px" alt=""><img class="r-ano" src="${YES}" style="left:${W / 2}px;top:${u}px" alt=""><div class="r-sachta" style="left:${W / 2 - PIT}px;top:${u - PIT}px"></div><i class="r-studna" style="left:${W / 2}px;top:${u}px"></i>`, 'r-t'),
     vault(at, N, (len, h, left, i) => sky(len, h, left, i) + glow(left ? v : u, h * (1.6 + i), 'r-sv nebe'), 'r-t', () => ''),
   ].join('');
   // okénko s měsícem: je vidět i ve tmě, a tak je to samostatný díl na svém pruhu klenby
   const [x0, y0] = at(WIN), [x1, y1] = at(WIN + 1), h = Math.hypot(x0 - x1, y0 - y1), ey = [(x1 - x0) / h, (y0 - y1) / h, 0], o = [-x1 - 0.8 * ey[1], y1 + 0.8 * ey[0], FAR];
   moon.push(plane(120, 120, [o[0] + ey[0] * (h / 2 - 60), o[1] + ey[1] * (h / 2 - 60), FAR + u - 60], OUT, ey, svg(120, 120, `<circle cx="60" cy="60" r="60" fill="url(#kr-mz)"/><circle cx="60" cy="60" r="38" fill="#e9eeff"/><path d="M60 22V98M22 60H98" stroke="${INK}" stroke-width="4"/><circle cx="60" cy="60" r="39" fill="none" stroke="${INK}" stroke-width="3"/>`), 'r-okno'));
-  // paprsek měsíce od okénka na kadidelnici a dolů, kde se ztrácí
-  const dx = LX - PX, dy = FLOOR - PY, len = Math.hypot(dx, dy), [nx, ny] = [dy / len, -dx / len], a = 40, b = 112 / nx, pt = (x, y) => `${(x + W / 2).toFixed(1)},${(y - SPRING + R).toFixed(1)}`;
-  const light = `<defs><linearGradient id="kr-luna" gradientUnits="userSpaceOnUse" x1="${PX + W / 2}" y1="${PY - SPRING + R}" x2="${LX + W / 2}" y2="${H}"><stop offset="0" stop-color="#eaf0ff" stop-opacity=".66"/><stop offset=".5" stop-color="#ccd8ff" stop-opacity=".36"/><stop offset=".74" stop-color="#b4c4ff" stop-opacity=".12"/><stop offset=".92" stop-color="#b4c4ff" stop-opacity="0"/></linearGradient></defs>`;
-  const ray = [1, 0.8, 0.58].map((k) => `<polygon points="${pt(PX - nx * a * k, PY - ny * a * k)} ${pt(PX + nx * a * k, PY + ny * a * k)} ${pt(LX + b * k, FLOOR)} ${pt(LX - b * k, FLOOR)}" fill="url(#kr-luna)" opacity=".4"/>`).join('');
   const smoke = '<div class="r-dymy">' + [1, 2, 3, 4, 5, 6].map((i) => `<div class="r-dym d${i}">${PUFF}</div>`).join('') + '</div>';
-  const beam = (z, cls, defs = '') => plane(W, H, [-W / 2, FLOOR - H, z], X, Y, svg(W, H, defs + ray, ' class="r-luna"'), 'r-kuzel ' + cls);
-  return [out + moon.join(''), beam(MID - 4, 'zadni', light) + plane(640, 640, [-320, FLOOR - 330, MID - 2], X, Y, '<i class="r-zdola"></i>', 'r-t')
-    + plane(W, H, [-W / 2, FLOOR - H, MID], X, Y, `<div class="r-tahy"></div><div class="r-kyv"><div class="r-vys"><i class="r-kruh"></i></div><div class="r-telo"></div><div class="r-vys">${smoke}</div></div>`, 'r-kad')
-    + ring('r-t') + beam(MID + 2, '')];
+  const beam = (z, cls) => plane(W, H, [-W / 2, FLOOR - H, z], X, Y, shine(MOON, 'r-luna'), 'r-kuzel ' + cls), board = ([x, y, w, h], inner, cls, fine = 0) => plane(w, h, [x, y, MID], X, Y, inner, cls, '', fine);
+  return out + moon.join('') + beam(MID - 4, 'zadni') + plane(640, 640, [-320, FLOOR - 330, MID - 2], X, Y, shine(BELOW, 'r-zdola'), 'r-t')
+    + plane(620, 620, [-310, HANG - 305, MID - 1], X, Y, `<div class="r-vys">${shine(EMBER, 'r-kruh')}</div>`, 'r-zar')
+    + board(TAHY, '', 'r-tahy', 0.82) + board(BLOCK(-1), '', 'r-kladka r-t') + board(BLOCK(1), '', 'r-kladka r-t')
+    + board(TOWER, `<div class="r-kyv"><div class="r-telo"></div><div class="r-vys">${smoke}</div></div>`, 'r-kad')
+    + ring('r-t') + beam(MID + 2, '');
 }
 
 // ---------- co se hýbe ----------
 const PIT = HOLE + 8, ease = (t) => t * t * (3 - 2 * t);
 function live({ dlg, calm, solve }) {
   const kad = dlg.querySelector('.r-kad'), body = kad.querySelector('.r-kyv'), pit = dlg.querySelector('.r-sachta');
-  const pulls = canvas(kad.querySelector('.r-tahy'), W, H, '', false), tower = canvas(kad.querySelector('.r-telo'), W, H, SILVER, true);
+  const pulls = canvas(dlg.querySelector('.r-tahy > .r-q'), TAHY[2], TAHY[3]), tower = canvas(kad.querySelector('.r-telo'), TOWER[2], TOWER[3], SILVER, true), rise = [kad, dlg.querySelector('.r-zar')];
+  const blocks = [...dlg.querySelectorAll('.r-kladka')].map((el, i) => { const side = i ? 1 : -1, box = BLOCK(side); return { side, move: shift(box), g: canvas(el, box[2], box[3], pulleyDefs(side)) }; });
   const hole = canvas(pit, 2 * PIT, 2 * PIT, `${STAIR_DEFS}<clipPath id="kr-o"><circle cx="${PIT}" cy="${PIT}" r="${HOLE}"/></clipPath>`, false);
   hole.setAttribute('clip-path', 'url(#kr-o)');
   // up a lid: výška kadidelnice a jejího víka, glow: žár, turn: pootočení, sunk: jak hluboko klesl kámen
   const at = { up: HUNG.low, lid: 0, glow: 0, turn: 0, sunk: 0 }, moves = new Map();
-  let eye = REST, cup = [0, 0], raf = 0, hung = null, dug = null, ready = false; // hung, dug: odkud je nakreslená kadidelnice a schodiště; null: kreslit znovu
+  let eye = REST, cup = [0, 0], raf = 0, hung = null, spun = null, dug = null, ready = false; // hung, spun, dug: odkud je nakreslená kadidelnice, kladky a schodiště; null: kreslit znovu
   const heads = skulls({ dlg, calm, solved: () => solve(open) });
   const jobs = [
     [() => moved(hung, eye, [0, FLOOR - at.up - 60, MID], 76), () => {
-      const [a, b, crown, c] = censer(hung = eye, { ...at, ...PLACE });
-      pulls.innerHTML = a; tower.innerHTML = b; cup = c;
-      body.style.transformOrigin = `${crown[0].toFixed(1)}px ${crown[1].toFixed(1)}px`;
-      kad.style.setProperty('--vys', `${(HUNG.low - at.up).toFixed(1)}px`);
+      const [svg, top, c] = censer(hung = eye, { ...at, shift: shift(TOWER) });
+      tower.innerHTML = svg; cup = c;
+      body.style.transformOrigin = `${top[0].toFixed(1)}px ${top[1].toFixed(1)}px`;
+    }],
+    // řetězy leží v rovině, na které se kreslí, a tak na pohledu nezáleží; kladky a závaží mají tloušťku
+    [() => !spun || moved(spun, eye, [AXLE[0], AXLE[1] + 100, MID], 28), () => {
+      const top = crown(at.up), rest = crown(HUNG.low);
+      if (!spun) { pulls.innerHTML = `<g fill="none" stroke-linecap="round">${chains(top, rest, shift(TAHY))}</g>`; for (const e of rise) e.style.setProperty('--vys', `${(HUNG.low - at.up).toFixed(1)}px`); }
+      spun = eye;
+      for (const b of blocks) b.g.innerHTML = pulley(eye, top, rest, b.side, b.move);
     }],
     // schody se kreslí na rovinu podlahy a posouvají se tím víc, čím jsou hlouběji
     [() => !dug || (at.sunk > 0 && (Math.max(Math.abs(eye[0] - dug[0]), Math.abs(eye[2] - dug[2]), 1.4 * Math.abs(eye[1] - dug[1])) * at.sunk * 760) / (FLOOR + at.sunk - eye[1]) / (eye[2] - MID) > 0.8), () => { hole.innerHTML = stairs(dug = eye, at.sunk, PIT); }],
   ];
   const own = painter(jobs), all = painter([...jobs, ...heads.jobs]);
-  const touch = (n) => { if (n === 'sunk') dug = null; else hung = null; };
+  const touch = (n) => { if (n === 'sunk') dug = null; else hung = null; if (n === 'up') spun = null; };
   // Plynulý přechod k daným hodnotám; way říká průběh od 0 do 1
   const step = (t) => {
     raf = 0;
@@ -273,7 +289,7 @@ async function play({ dlg, stage, calm, art, from, light, near, pause, life }) {
 
 // Lebky hledí správně. Hráč to musí poznat hned s posledním klepnutím: všem naráz zaplanou oči, od kamene přeběhne po podlaze
 // zlatá vlna a místnost se na okamžik rozzáří. Pak kadidelnice vyjede na řetězech výš a kámen pod ní klesá díl po dílu.
-async function open({ dlg, calm, near, pause, life }) {
+async function open({ dlg, calm, pause, life }) {
   life.heads.glow();
   if (calm) { sfx.stone(); dlg.classList.add('hotovo'); life.to({ up: HUNG.high, sunk: DEEP }); await pause(500); return; }
   dlg.classList.add('spravne');
@@ -286,8 +302,7 @@ async function open({ dlg, calm, near, pause, life }) {
   dlg.classList.add('hotovo');
   life.to({ sunk: DEEP }, 12 * 160, (t) => t);
   for (let k = 0; k < 12; k++) { await pause(160); sfx.slab(k); }
-  await pause(900);
-  near(false);
+  await pause(700);
   dlg.classList.remove('spravne');
 }
 // klepnutí na kadidelnici: rozhoupe se, zakroutí a řetězy cinknou
@@ -298,4 +313,7 @@ const touch = ({ dlg, calm, life }) => {
   life.to({ turn: 1 }, 5200, (t) => 0.42 * Math.sin(t * 13) * (1 - t) ** 1.5);
 };
 
-export const scene = { cls: 'krypta', use: 'dym', done: 'schody', item: 'uhlik', target: '.r-kad', near: { sel: '.r-studna, .r-leb', z: (half) => Math.min(480, half * 1.4 - 52), tilt: 42 }, defs: DEFS + '<i class="r-blesk"></i>', build, live, play, touch };
+// Dál cesta zatím nevede: první část končí nápisem, jakým písaři uzavírali knihu.
+const end = { lines: ['Pokračování příště…', 'Explicit pars prima.'], merit: 'kamen' };
+
+export const scene = { cls: 'krypta', use: 'dym', done: 'schody', end, item: 'uhlik', target: '.r-kad', near: { sel: '.r-studna, .r-leb', z: (half) => Math.min(480, half * 1.4 - 52), tilt: 42 }, defs: DEFS + '<i class="r-blesk"></i>', build, live, play, touch };

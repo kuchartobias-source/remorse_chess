@@ -1,10 +1,11 @@
 // Text pravidel zobrazený v aplikaci
 import { pieceSVG, ICON } from './pieces.js?v=72';
+import { INITIAL } from './initial.js?v=72';
 
 const m = (t) => `<span class="mini w">${pieceSVG(t)}</span><span class="mini b">${pieceSVG(t)}</span>`;
 
 export const RULES_HTML = `
-<p class="note">Dva papežové, jen jedna pravá víra. Prolitá krev žádá zpověď, žár hranic živí inkvizice a ztráta hodnostářů
+<p class="note uvod">${INITIAL}<span class="skryte">D</span><span class="prvni">va papežové</span>, jen jedna pravá víra. Prolitá krev žádá zpověď, žár hranic živí inkvizice a ztráta hodnostářů
 vyvolá nemilosrdnou křížovou výpravu. Kacířského vzdoropapeže může potkat jen jediný ze dvou konců: plameny hranice, nebo
 bezpodmínečné podrobení.</p>
 

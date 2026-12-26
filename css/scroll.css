@@ -38,8 +38,8 @@ dialog.rules.closing::backdrop { animation: scrollfade .5s .1s ease-in reverse b
 @media (max-width: 600px) {
   :root { --roll-out: 12px; --roll-h: 22px; }
   .rsheet { padding: 14px 18px 12px 6px; }
-  .rules .rhead { padding-left: 20px; }
-  .rules .rbody { padding-left: 20px; padding-right: 10px; overflow-x: hidden; background: var(--vine) 0 0 / 15px auto repeat-y local, var(--parch-stain) 0 0 / 760px 1300px repeat local; }
+  .rules .rhead { padding-left: 23px; }
+  .rules .rbody { padding-left: 23px; padding-right: 10px; overflow-x: hidden; background: var(--vine) 0 0 / 18px auto repeat-y local, var(--parch-stain) 0 0 / 760px 1300px repeat local; }
   .rules table { width: 100%; font-size: 14px; }
   .rules td, .rules th { padding: 4px 3px; overflow-wrap: break-word; hyphens: manual; letter-spacing: 0; } /* sloupce podle nejdelšího slova, ať se slova nelámou */
   .rules .rhead h2 { font-size: 19px; }

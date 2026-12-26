@@ -57,7 +57,7 @@ const GLYPH = {
   smir: '<path class="g" d="M11.500 31.500C18 32.500 22.500 30.500 25 26.500C23 19.500 26 13.500 32 10.500C31.500 17 35 21 40 22.500C43.500 20 48 20.500 50 24L55 26.500L50.300 28C50 36.500 43 43.500 33.500 43.500C29.500 43.500 26.500 42.800 24 41.500L14.500 45.500L18.500 38.800C15.500 37 13 34.500 11.500 31.500Z"/><circle class="d" cx="46.300" cy="25" r="1.200"/><path class="e" d="M27 28.500C30 33 35.500 33.500 39.500 30"/><path class="s" d="M54.500 28C54 33 51 37 46.500 39.500"/><path class="g" d="M53.700 33.500C57 33.500 57.500 36.500 56.500 38.500C53.500 38.500 52.500 36 53.700 33.500ZM50 37.700C52.800 39 52.300 42 50.300 43.500C48 42 48 39.500 50 37.700Z"/>',
   sedmy: '<g>' + Array.from({ length: 12 }, (_, i) => `<path class="g" transform="rotate(${i * 30} 32 32)" d="M32 9.500L34.300 18H29.700Z"/>`).join('') + '</g><circle class="g" cx="32" cy="32" r="13"/><path class="e" d="M24.500 27L27.500 37L30.500 27M34.300 27V37M32.900 27H35.700M32.900 37H35.700M39 27V37M37.600 27H40.400M37.600 37H40.400"/>',
   teneb: '<path class="g" d="M28 28C29.500 26.500 31 29 32.500 27.500C34 26.500 35 28 36 28V46H28Z"/><path class="g" d="M20.500 46H43.500L41 52H23Z"/><path class="s" d="M32 25V22.500C28 19 36.500 17 32.500 11"/><path class="e" d="M31 32V42"/>',
-  klatba: '<path class="g" d="M32 13.500C25 13.500 22 19 22 26.500C22 33.500 20.500 37 17 41H47C43.500 37 42 33.500 42 26.500C42 19 39 13.500 32 13.500Z"/><circle class="g" cx="32" cy="12.500" r="3"/><path class="g" d="M27.500 43H36.500A4.500 4.500 0 0 1 27.500 43Z"/><path class="e" d="M21 36.800H43M23 32.500H41"/>',
+  kamen: '<path class="g" d="M13 47V28.500A11.500 11.500 0 0 1 36 28.500V47Z"/><path class="d" d="M16.200 47V28.500A8.300 8.300 0 0 1 32.800 28.500V47Z"/><path class="g" d="M17 47V43.800H32V47ZM18.200 42.500V39.900H30.800V42.500ZM19.300 38.700V36.500H29.700V38.700ZM20.300 35.400V33.600H28.700V35.400Z"/><circle class="d" cx="42" cy="37.200" r="11.200"/><circle class="g" cx="42" cy="37.200" r="9.500"/><circle class="e" cx="42" cy="37.200" r="6.300"/><path class="e" d="M42 33.200V41.200M38 37.200H46"/><path class="g" d="M13 48.300H52V50.600H13Z"/>',
 };
 
 // okraj pečeti: rozlitý vosk, u každé trochu jinak
@@ -127,7 +127,11 @@ function next() {
   if (!live) { // oblast, jejíž změny přečte odečítač obrazovky
     live = document.createElement('div');
     live.setAttribute('role', 'status');
-    document.body.appendChild(live);
+  }
+  const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body; // otevřené okno (místnost za dveřmi) by oznámení zakrylo
+  if (live.parentNode !== host) {
+    host.appendChild(live);
+    if (host !== document.body) host.addEventListener('close', () => { if (live.parentNode === host) document.body.appendChild(live); }, { once: true }); // zavřelo se dřív, než si ho hráč přečetl
   }
   live.appendChild(el);
   if (x.onShow) x.onShow();

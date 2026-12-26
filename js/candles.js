@@ -4,22 +4,7 @@ import { PLACE, inOrder, sign } from './signs.js?v=72';
 import { curtain, sheet } from './puzzle.js?v=72';
 import { tap } from './sound.js?v=72';
 
-// Pravá klatba má pevné pořadí: zvon, kniha, svíce. Cokoli jiného mezi tím obřad zruší.
-export function rite(limit = 90000, now = Date.now) {
-  const ORDER = ['zvon', 'kniha', 'svice'];
-  let n = 0, t0 = 0;
-  return (what) => {
-    if (n && now() - t0 > limit) n = 0;
-    if (what === ORDER[n]) n++;
-    else n = what === ORDER[0] ? 1 : 0;
-    if (n === 1) t0 = now();
-    if (n < ORDER.length) return false;
-    n = 0;
-    return true;
-  };
-}
-
-const FLAME = '<svg class="cd-fl" viewBox="0 0 34 20"><path d="M17 3C13.6 8.4 12.8 11 12.8 13.2A4.2 4.2 0 0 0 21.2 13.2C21.2 10.8 19.7 7.8 17 3Z" fill="#ef8f1c"/><path d="M17 8C15.5 10.7 15.2 12 15.2 13.4A1.8 1.8 0 0 0 18.8 13.4C18.8 11.9 18.2 10.2 17 8Z" fill="#fff0a6"/></svg>';
+const FLAME = '<i class="cd-fl"><svg viewBox="0 0 34 20"><path d="M17 3C13.6 8.4 12.8 11 12.8 13.2A4.2 4.2 0 0 0 21.2 13.2C21.2 10.8 19.7 7.8 17 3Z" fill="#ef8f1c"/><path d="M17 8C15.5 10.7 15.2 12 15.2 13.4A1.8 1.8 0 0 0 18.8 13.4C18.8 11.9 18.2 10.2 17 8Z" fill="#fff0a6"/></svg></i>'; // hýbe se obal, ne kresba: na to stačí grafická karta
 const WICK = '<path d="M17 20.500V15.500" stroke="#2a1608" stroke-width="1.300"/>';
 
 // h = výška svícnu bez svíčky, g = vyrytý znak; kreslí se v jednotkách, velikost určí měřítko
@@ -32,23 +17,24 @@ function stick(h, g) {
   <g class="cd-sign">${sign(g, 17.100, 46.300, 0.78, '#fffdf4')}${sign(g, 16.700, 45.800, 0.78, '#8a5526')}</g>
   <g stroke="#3a2208" stroke-width=".9" stroke-linejoin="round">
    <path d="M5.500 67.500H28.500L25.500 71.500H8.500Z" fill="#e3bb5c"/><path d="M15.400 71.500H18.600V${y(13)}H15.400Z" fill="#c9983c"/>
-   <ellipse cx="17" cy="${WAX + h * 0.2}" rx="5" ry="3.600" fill="#e3bb5c"/><ellipse cx="17" cy="${WAX + h * 0.52}" rx="4" ry="2.800" fill="#e3bb5c"/>
+   ${h > 30 ? `<ellipse cx="17" cy="${WAX + h * 0.2}" rx="5" ry="3.600" fill="#e3bb5c"/><ellipse cx="17" cy="${WAX + h * 0.52}" rx="4" ry="2.800" fill="#e3bb5c"/>` : h > 20 ? `<ellipse cx="17" cy="${WAX + h * 0.28}" rx="4.600" ry="3.200" fill="#e3bb5c"/>` : ''}
    <path d="M15.400 ${y(14)}L7 ${y(4)}H27L18.600 ${y(14)}Z" fill="#c9983c"/><path d="M4.500 ${y(4)}H29.500V${y(0.6)}H4.500Z" fill="#e3bb5c"/>
   </g></svg>${FLAME}`;
 }
 
-// Výšky svícnů zleva doprava, v jednotkách obrázku stolce vysokého 406; ke stolci stoupají
-const ROW = [60, 85, 110, 110, 85, 60];
+// Výšky svícnů zleva doprava, v jednotkách obrázku stolce vysokého 406; ke stolci stoupají.
+// Na telefonu je pod nadpisem méně místa: nízké svícny, zato velké svíčky, aby šly znaky přečíst a trefit prstem. Smějí stát i před stolcem.
+const ROW = [60, 85, 110, 110, 85, 60], LOW = [15, 25, 35, 35, 25, 15];
 
-export function setupCandles({ $, sfx, unlock, calmMotion, quest, secret = () => {} }) {
-  const lobby = $('lobby'), title = lobby.querySelector('.hero h1'), name = title.textContent;
+export function setupCandles({ $, sfx, calmMotion, quest, secret = () => {} }) {
+  const lobby = $('lobby');
   sheet('candles'); sheet('puzzle');
   const layer = document.createElement('div');
   layer.className = 'candles';
   layer.setAttribute('aria-hidden', 'true');
-  const defs = ROW.map((h, i) => ({ H: h + WAX, svg: stick(h, PLACE[i]) }));
-  layer.innerHTML = defs.map((c) => `<div class="cdl"><u></u>${c.svg}<b class="cd-smk"></b><i class="cd-hit"></i></div>`).join('');
+  layer.innerHTML = ROW.map((h, i) => `<div class="cdl"><u></u>${stick(h, PLACE[i])}<b class="cd-smk"></b><i class="cd-hit"></i></div>`).join('');
   lobby.appendChild(layer);
+  let row = ROW;
   const six = [...layer.children];
   const wait = (ms) => new Promise((r) => setTimeout(r, calmMotion() ? Math.min(ms, 60) : ms));
 
@@ -63,7 +49,8 @@ export function setupCandles({ $, sfx, unlock, calmMotion, quest, secret = () =>
     if (lobby.dataset.step !== 'home') return; // v dalších krocích zůstanou, kde jsou
     const wide = throne.offsetWidth > 0, r = box(wide ? throne : hero);
     if (r.b === r.t) return;
-    const cx = (r.l + r.r) / 2;
+    const cx = (r.l + r.r) / 2, want = wide ? ROW : LOW;
+    if (row !== want) { row = want; six.forEach((e, i) => { e.querySelector('svg').outerHTML = `${stick(row[i], PLACE[i]).split('</svg>')[0]}</svg>`; }); } // plamen je druhý obrázek a zůstává
     let s, room; // měřítko a volné místo od osy do strany
     if (wide) {
       s = Math.max(0.5, Math.min(1.15, (r.b - r.t) / 406));
@@ -71,13 +58,13 @@ export function setupCandles({ $, sfx, unlock, calmMotion, quest, secret = () =>
     } else {
       const side = box(lobby.querySelector('.cards')).l; // telefon naležato: vpravo vedle stolce jsou tlačítka
       room = Math.min(lobby.offsetWidth / 2, cx, side > cx ? side - cx : Infinity) - 2;
-      s = Math.min(0.66, room / 308, (r.b - box(lobby.querySelector('.hero .sub')).b - 2) / 182);
+      s = Math.max(0.4, Math.min(1.05, (r.b - box(lobby.querySelector('.hero .sub')).b - 2) / (LOW[2] + WAX))); // bez svíček by se hra nedala dohrát, proto se neschovají nikdy
     }
-    layer.hidden = s < 0.4;
-    const far = Math.min(291, room / s - 17), near = Math.max(wide ? 186 : 178, far - 96), xs = [far, (far + near) / 2, near];
+    const far = Math.min(291, room / s - 17), gap = wide ? Math.max(23, Math.min(48, (far - 186) / 2)) : Math.max(28, Math.min(42, far * 0.26)), xs = [far, far - gap, far - 2 * gap]; // na počítači stojí vedle stolce (186)
+    layer.style.setProperty('--tap', `${(gap * s).toFixed(1)}px`);
     six.forEach((e, i) => {
-      const c = defs[i], x = i < 3 ? -xs[i] : xs[5 - i];
-      e.style.cssText = `left:${(cx + (x - 17) * s).toFixed(1)}px;top:${(r.b - c.H * s).toFixed(1)}px;width:${(34 * s).toFixed(1)}px;height:${(c.H * s).toFixed(1)}px`;
+      const H = row[i] + WAX, x = i < 3 ? -xs[i] : xs[5 - i];
+      e.style.cssText = `left:${(cx + (x - 17) * s).toFixed(1)}px;top:${(r.b - H * s).toFixed(1)}px;width:${(34 * s).toFixed(1)}px;height:${(H * s).toFixed(1)}px`;
     });
     layer.classList.add('set');
   };
@@ -92,7 +79,6 @@ export function setupCandles({ $, sfx, unlock, calmMotion, quest, secret = () =>
   let gone = []; // zhaslé svíce v pořadí, v jakém zhasly
   const snuff = (e) => { gone.push(e); e.classList.add('out', 'fume'); setTimeout(() => e.classList.remove('fume'), 2400); };
   const light = (e) => { gone = gone.filter((x) => x !== e); e.classList.remove('out', 'fume'); };
-  const cast = rite();
   let busy = false;
 
   const kindle = async () => { sfx.light(0); for (const k of [[2, 3], [1, 4], [0, 5]]) { k.forEach((i) => light(six[i])); await wait(190); } };
@@ -123,34 +109,11 @@ export function setupCandles({ $, sfx, unlock, calmMotion, quest, secret = () =>
     secret('teneb');
   }
 
-  // Klatba: Papež vyloučí hráče, vzdoropapež Papeže, a nadpis se rozštěpí
-  async function excommunicate() {
-    busy = true;
-    sfx.anathema(0.2);
-    for (const i of [0, 5, 1, 4, 2, 3]) { if (!isOut(six[i])) { snuff(six[i]); await wait(130); } }
-    curtain.draw(`<div class="bula"><h2>Klatba</h2><p>Zvon dozněl, kniha se zavřela, svíce zhasla. Tímto tě vylučujeme z církve.</p><p class="sig">Papež</p>
-      <p class="anti">My zas vylučujeme Papeže.</p><p class="sig anti">Vzdoropapež</p></div>`, 'klatba');
-    await wait(2400);
-    split(true);
-    await curtain.touched();
-    await relight();
-    busy = false;
-    secret('klatba');
-  }
-  function split(on) {
-    title.classList.toggle('schism', on);
-    title.innerHTML = on ? `<span class="both"><span class="rome">${name}</span><span class="avignon" aria-hidden="true">${name}</span></span>` : name;
-  }
-  title.addEventListener('click', () => { if (!busy && title.classList.contains('schism')) { split(false); unlock(); sfx.amen(0); } });
-
   tap(layer, (ev) => {
     const e = ev.target.closest('.cdl');
     if (!e || busy) return;
-    if (isOut(e)) { light(e); sfx.kindle(); cast(''); return; }
+    if (isOut(e)) { light(e); sfx.kindle(); return; }
     snuff(e); sfx.snuff();
-    if (cast('svice')) excommunicate();
-    else if (six.every(isOut)) allOut();
+    if (six.every(isOut)) allOut();
   });
-  $('btn-sound').addEventListener('click', () => cast('zvon'));
-  $('history').addEventListener('close', () => cast('kniha'));
 }

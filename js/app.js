@@ -282,7 +282,7 @@ function showLobby() {
   };
   setupContinue();
   setupLearn();
-  Promise.all([import('./candles.js?v=72'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, unlock, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  Promise.all([import('./candles.js?v=72'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
   if (!params.has('nahodny')) pastThings();
   // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
@@ -2644,7 +2644,7 @@ function setupSound() {
     mbtn.setAttribute('aria-label', mbtn.title);
   };
   paintMusic();
-  mbtn.onclick = () => { unlock(); music.setOn(!music.isOn()); paintMusic(); };
+  mbtn.onclick = () => { unlock(true); music.setOn(!music.isOn()); paintMusic(); };
   // Tlačítka ťuknou: myší hned při stisku, prstem při klepnutí, klávesou při použití. Zvon, listy Kroniky a dveře mají vlastní zvuk.
   let mouse = false;
   const press = (e) => {
@@ -2655,13 +2655,13 @@ function setupSound() {
   };
   document.addEventListener('pointerdown', (e) => { mouse = e.pointerType === 'mouse'; if (mouse && e.button === 0) press(e); }, true);
   document.addEventListener('click', (e) => { if (!(e.detail && mouse)) press(e); }, true);
-  const wake = () => { unlock(); music.autostart(); };
+  const wake = () => { unlock(music.isOn()); music.autostart(); };
   document.addEventListener('pointerdown', wake, { passive: true });
   document.addEventListener('keydown', wake);
   document.addEventListener('touchend', wake, { passive: true });
   // hudba: nahrávky se stahují hned a zvuk se zkusí spustit už při načtení stránky (prohlížeč ho
   // případně pustí až po prvním kliknutí či klávese – do té doby je hudba připravená a čeká)
-  const begin = () => { music.prefetch(); if (music.isOn()) { unlock(); music.autostart(); } else if (!isMuted()) prepare(); };
+  const begin = () => { music.prefetch(); if (music.isOn()) { unlock(true); music.autostart(); } else if (!isMuted()) prepare(); };
   // několik MB nahrávek nesmí brzdit první vykreslení: začnou se stahovat, až je stránka načtená
   if (document.readyState === 'complete') setTimeout(begin, 200); else addEventListener('load', () => setTimeout(begin, 200), { once: true });
 }
@@ -2703,7 +2703,7 @@ function main() {
     window.__game = g;
     g.startLocal();
     document.body.classList.add('s-dvermi');
-    loadQuest().then((quest) => quest && import('./door.js?v=72').then((m) => m.setupDoors({ quest, calmMotion }))).catch(() => {}); // dveře místo oken vedle desky
+    loadQuest().then((quest) => quest && import('./door.js?v=72').then((m) => m.setupDoors({ quest, calmMotion, secret: awardMerit }))).catch(() => {}); // dveře místo oken vedle desky
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
     const load = (n) => import('./tutorial.js?v=72' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });

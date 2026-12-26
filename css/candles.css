@@ -9,7 +9,7 @@
 .cdl u { pointer-events: none; position: absolute; left: 50%; top: 0; width: 440%; aspect-ratio: 1; margin: -190% 0 0 -220%; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255, 185, 90, .2), rgba(255, 165, 70, .06) 55%, transparent); transition: opacity .35s; }
 .cd-hit { position: absolute; left: 12%; right: 12%; top: -6px; height: 78px; max-height: 70%; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
-.cdl .cd-fl { position: absolute; left: 0; top: 0; height: auto; transform-origin: 50% 85%; animation: cd-flick 1.9s steps(5) infinite alternate; transition: opacity .15s; } /* vlastní vrstva: plamen nepřekresluje celý svícen */
+.cdl .cd-fl { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 34 / 20; transform-origin: 50% 85%; animation: cd-flick 1.9s steps(5) infinite alternate; transition: opacity .15s; } /* vlastní vrstva: plamen nepřekresluje celý svícen */
 .cdl:nth-child(2n) .cd-fl  { animation-duration: 2.3s; animation-delay: -.7s; }
 .cdl:nth-child(3n) .cd-fl { animation-duration: 1.6s; animation-delay: -1.2s; }
 @keyframes cd-flick { 0% { transform: scale(1, 1); } 35% { transform: scale(.94, 1.08) skewX(2deg); } 70% { transform: scale(1.04, .95) skewX(-2deg); } 100% { transform: scale(.97, 1.05); } }
@@ -20,31 +20,17 @@
 .cdl.fume .cd-smk { animation: cd-smoke 2.3s ease-out; }
 @keyframes cd-smoke { 0% { opacity: 0; transform: translateY(16px) scale(.5, .4); } 18% { opacity: .9; } 100% { opacity: 0; transform: translate(7px, -38px) scale(1.7, 1.5); } }
 
-.cd-dark .bula { width: min(400px, 100%); box-sizing: border-box; padding: 26px 30px 22px; color: #35200f; text-align: center; font: 19px/1.35 var(--font-text);
-  background: var(--parch-grain), var(--parch-base); border: 1px solid #7b5730; box-shadow: 0 20px 50px #000; }
-.bula h2 { margin: 0 0 10px; font: 700 34px/1 var(--font-title); color: #a3201a; }
-.bula p { margin: 0; }
-.bula .sig { margin: 6px 0 0; text-align: right; font-style: italic; color: #6b4a2a; }
-.bula .anti { opacity: 0; animation: cd-in .6s ease 2.4s forwards; }
-.bula p.anti:not(.sig) { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(90, 50, 20, .35); }
-
-/* rozštěpený nadpis: bílá půlka pro Řím, tmavá pro vzdoropapeže */
-.hero h1.schism { background: none !important; filter: none; cursor: pointer; }
-.schism .both { position: relative; display: inline-block; }
-.schism .rome, .schism .avignon { display: inline-block; -webkit-background-clip: text !important; background-clip: text !important; color: transparent; }
-.schism .rome { background: linear-gradient(180deg, #fffaf0, #cdb994); clip-path: polygon(0 -20%, 55% -20%, 53% 25%, 55.4% 45%, 53% 70%, 55% 120%, 0 120%); transform: translate(-9px, 2px) rotate(-2.5deg); animation: cd-rome .7s cubic-bezier(.3, 1.5, .5, 1) backwards; }
-.schism .avignon { position: absolute; left: 0; top: 0; width: 100%; background: linear-gradient(180deg, #a12a33, #4e0d16); clip-path: polygon(55% -20%, 103% -20%, 103% 120%, 55% 120%, 53% 70%, 55.4% 45%, 53% 25%); transform: translate(9px, 5px) rotate(3deg); animation: cd-avig .7s cubic-bezier(.3, 1.5, .5, 1) backwards; }
-@keyframes cd-rome { from { transform: none; } }
-@keyframes cd-avig { from { transform: none; } }
-
 .candles:not(.set) { display: none; } /* dokud se nezměří místo (úvod se může otevřít rovnou na hledání soupeře) */
 @media (min-width: 901px) and (min-height: 560px) {
   .lobby:not([data-step="home"]) .candles { z-index: -1; opacity: .55; }
   .lobby:not([data-step="home"]) .cd-hit { pointer-events: none; }
 }
-@media (max-width: 900px), (max-height: 559px) { .lobby:not([data-step="home"]) .candles { display: none; } }
+@media (max-width: 900px), (max-height: 559px) {
+  .lobby:not([data-step="home"]) .candles { display: none; }
+  .cd-hit { left: calc(50% - var(--tap, 26px) / 2); right: auto; width: var(--tap, 26px); top: -12px; bottom: 0; height: auto; max-height: none; } /* pro prst: celá svíčka až k sousední */
+}
 @media (prefers-reduced-motion: reduce) {
-  .cdl .cd-fl, .schism .rome, .schism .avignon { animation: none !important; }
+  .cdl .cd-fl { animation: none !important; }
   .cdl.fume .cd-smk { animation: none; }
   .candles { transition: none; }
 }

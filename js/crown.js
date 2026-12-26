@@ -2,6 +2,7 @@
 // stejně musí v levé místnosti hledět lebky (js/skulls.js). Vzít se nedá, jen prohlédnout zblízka a ze všech stran.
 import { sfx } from './sound.js?v=72';
 import { lens, steps, mix } from './solid.js?v=72';
+import { halo, shine } from './light.js?v=72';
 
 // Trny po směru hodin při pohledu shora, 1 = dovnitř: jeden a jeden, dva a dva, tři a tři
 export const THORNS = [1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0];
@@ -42,6 +43,7 @@ export function paint(ctx, list) {
 }
 
 // ---------- koruna na podušce a zblízka ----------
+const NIGHT = halo([[0, 64, 32, 14, 0.86], [0.46, 18, 7, 7, 0.91], [0.9, 5, 2, 4, 0.95], [1, 5, 2, 4, 0.95]], 128); // místnost za ní ztmavne
 export const LYING = { pitch: 0.52, k: 0.36 }, SPAN = 340; // jak leží na podušce; na kolik jednotek se vejde i s trny
 const ABOVE = 1.13, DIST = 900, FLAT = Math.sin(LYING.pitch) / Math.sin(ABOVE); // FLAT: o kolik je ležící koruna nižší než nakloněná
 // Koruna se zvedne z podušky (small je její plátno) a nakloní se, aby na ni bylo vidět shora. Tažením se otáčí, klepnutí ji vrátí.
@@ -49,6 +51,7 @@ const ABOVE = 1.13, DIST = 900, FLAT = Math.sin(LYING.pitch) / Math.sin(ABOVE); 
 export function crownView({ dlg, calm, small, back }) {
   const box = document.createElement('div'), art = document.createElement('canvas'), ctx = art.getContext('2d'), cam = lens([0, 0, DIST], 0);
   box.className = 'r-ukaz';
+  box.innerHTML = shine(NIGHT, 'r-sero');
   box.append(art);
   dlg.insertBefore(box, dlg.querySelector('.r-zpet'));
   let raf = 0, turn = 0, pitch = ABOVE, side = 0, grab = null, on = false, flight = null;
