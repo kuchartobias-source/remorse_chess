@@ -191,7 +191,7 @@ dialog.krypta { background: #000; }
 }
 
 /* ---------- pruh s nápisem (js/ribbon.js) ---------- */
-.r-pruh-napis { position: absolute; left: 50%; bottom: 27.500%; width: min(540px, calc(100vw - 40px)); height: 92px; margin-left: calc(min(540px, 100vw - 40px) / -2); pointer-events: none; transition: bottom .9s ease-in-out; }
+.r-pruh-napis { position: absolute; left: 50%; bottom: 27.500%; width: min(540px, calc(100vw - 40px)); height: 92px; margin-left: calc(min(540px, 100vw - 40px) / -2); pointer-events: none; }
 .r-pruh-napis.dole { bottom: clamp(18px, 4.500%, 44px); }
 .r-pruh-napis > div { position: absolute; inset: 7px 9px; display: grid; place-content: center; gap: 3px; padding: 0 16px; text-align: center; color: #35200f;
   background: var(--parch-fine), var(--parch-base); box-shadow: inset 0 0 26px rgba(120, 70, 20, .42), 0 8px 16px rgba(0, 0, 0, .5); }

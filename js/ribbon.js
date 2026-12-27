@@ -30,5 +30,10 @@ export function ribbon(host, lines, { calm = false, ms = 7000, low = false, gone
   sfx.scroll(true, calm);
   play(false);
   const timer = setTimeout(up, ms);
-  return { up, low: () => el.classList.add('dole') };
+  const down = () => {
+    const y = el.offsetTop;
+    el.classList.add('dole');
+    if (!calm) el.animate([{ transform: `translateY(${y - el.offsetTop}px)` }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' }); // posouvá se hotový obrázek, nic se nepřekresluje
+  };
+  return { up, low: down };
 }

@@ -462,21 +462,24 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
 {
   const w = document.body.appendChild(document.createElement('iframe')), bad = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const key = 'sz2-hadanka', keep = localStorage.getItem(key); localStorage.setItem(key, '{"v":2,"drive":1}'); // hádanka od začátku, jinak by svíčky mohl zakrýt výjev s nálezem
-  w.style.cssText = 'position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;width:360px;height:612px'; w.src = './?uvod';
-  for (let i = 0; i < 100 && !(w.contentDocument && w.contentDocument.querySelector('.candles.set')); i++) await wait(100);
-  for (const [x, y] of [[300, 480], [320, 540], [360, 560], [360, 612], [412, 790], [640, 268], [740, 305], [915, 360], [1000, 620], [1440, 760]]) {
-    w.style.width = x + 'px'; w.style.height = y + 'px'; await wait(140);
-    const d = w.contentDocument, six = [...d.querySelectorAll('.cdl')], sub = d.querySelector('.hero .sub').getBoundingClientRect();
-    if (six.length !== 6 || d.querySelector('.candles').hidden) { bad.push(`${x}×${y}: svíčky chybí`); continue; }
-    for (const [i, e] of six.entries()) {
-      const r = e.getBoundingClientRect(), h = e.querySelector('.cd-hit').getBoundingClientRect(), hit = d.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
-      if (r.width < 13 || r.left < 0 || r.right > x) bad.push(`${x}×${y}: ${i + 1}. svíčka ${[r.left, r.right, r.width].map(Math.round)}`);
-      if (x <= 900 && y > 480 && (h.width < 22 || r.top < sub.bottom - 1)) bad.push(`${x}×${y}: ${i + 1}. svíčka je na prst malá nebo leží přes podnadpis (${Math.round(h.width)})`);
-      if (hit && hit !== e.querySelector('.cd-hit')) bad.push(`${x}×${y}: ${i + 1}. svíčku něco zakrývá (${hit.className || hit.tagName})`);
+  try {
+    w.style.cssText = 'position:fixed;left:0;top:0;border:0;opacity:0;pointer-events:none;width:360px;height:612px'; w.src = './?uvod';
+    for (let i = 0; i < 100 && !(w.contentDocument && w.contentDocument.querySelector('.candles.set')); i++) await wait(100);
+    for (const [x, y] of [[300, 480], [320, 540], [360, 560], [360, 612], [412, 790], [640, 268], [740, 305], [915, 360], [1000, 620], [1440, 760]]) {
+      w.style.width = x + 'px'; w.style.height = y + 'px'; await wait(140);
+      const d = w.contentDocument, six = [...d.querySelectorAll('.cdl')], sub = d.querySelector('.hero .sub').getBoundingClientRect();
+      if (six.length !== 6 || d.querySelector('.candles').hidden) { bad.push(`${x}×${y}: svíčky chybí`); continue; }
+      for (const [i, e] of six.entries()) {
+        const r = e.getBoundingClientRect(), h = e.querySelector('.cd-hit').getBoundingClientRect(), hit = d.elementFromPoint(h.left + h.width / 2, h.top + h.height / 2);
+        if (r.width < 13 || r.left < 0 || r.right > x) bad.push(`${x}×${y}: ${i + 1}. svíčka ${[r.left, r.right, r.width].map(Math.round)}`);
+        if (x <= 900 && y > 480 && (h.width < 22 || r.top < sub.bottom - 1)) bad.push(`${x}×${y}: ${i + 1}. svíčka je na prst malá nebo leží přes podnadpis (${Math.round(h.width)})`);
+        if (hit && hit !== e.querySelector('.cd-hit')) bad.push(`${x}×${y}: ${i + 1}. svíčku něco zakrývá (${hit.className || hit.tagName})`);
+      }
     }
+  } catch (e) { bad.push(String(e)); } finally {
+    w.remove();
+    if (keep === null) localStorage.removeItem(key); else localStorage.setItem(key, keep);
   }
-  w.remove();
-  if (keep === null) localStorage.removeItem(key); else localStorage.setItem(key, keep);
   t('Úvod: všech šest svíček je vidět a jde na ně klepnout na telefonu i na počítači', () => { eq(bad, []); });
 }
 
