@@ -763,10 +763,10 @@ t('Zpovídat smí i Kardinál, který sám nese Pokání', () => {
   });
   {
     const d = document.body.appendChild(document.createElement('div')), small = d.appendChild(document.createElement('canvas')); d.className = 'room kaple hori'; d.style.cssText = 'position:fixed;inset:0;pointer-events:none'; d.appendChild(document.createElement('button')).className = 'r-zpet';
-    const v = CR.crownView({ dlg: d, calm: false, small, back() {} }), hold = d.querySelector('.r-drzi'), box = d.querySelector('.r-ukaz'), nap = (ms) => new Promise((r) => setTimeout(r, ms)), got = [];
+    const v = CR.crownView({ dlg: d, calm: false, small, back() {} }), hold = d.querySelector('.r-drzi'), box = d.querySelector('.r-ukaz'), nap = (ms) => new Promise((r) => setTimeout(r, ms)), when = async (f) => { for (const end = performance.now() + 4000; !f() && performance.now() < end;) await nap(20); }, got = [];
     const press = (type, x, y) => box.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 7 }));
-    v.ready(); await nap(750); got.push(hold.className); v.show(); got.push(hold.className); await nap(500); got.push(getComputedStyle(hold).opacity + ' ' + getComputedStyle(hold).scale);
-    press('pointerdown', 300, 300); press('pointermove', 340, 330); v.back(); press('pointermove', 420, 390); await nap(450); got.push(box.className, v.pose().map((x) => x.toFixed(2)).join()); const lies = BR.about([1, 0, 0], -0.31).map((x) => x.toFixed(2)).join();
+    v.ready(); await when(() => /zkus/.test(hold.className)); got.push(hold.className); v.show(); got.push(hold.className); await when(() => hold.getAnimations().every((a) => a.playState === 'finished')); got.push(getComputedStyle(hold).opacity + ' ' + getComputedStyle(hold).scale);
+    press('pointerdown', 300, 300); press('pointermove', 340, 330); v.back(); press('pointermove', 420, 390); await when(() => box.className === 'r-ukaz'); got.push(box.className, v.pose().map((x) => x.toFixed(2)).join()); const lies = BR.about([1, 0, 0], -0.31).map((x) => x.toFixed(2)).join();
     v.end(); got.push(d.querySelector('.r-drzi canvas').width); d.remove();
     t('Koruna: příprava plátna nikdy neskryje zvednutou korunu a návrat ji položí i uprostřed tažení', () => { eq(got, ['r-drzi zkus', 'r-drzi', '1 none', 'r-ukaz', lies, 1]); });
   }

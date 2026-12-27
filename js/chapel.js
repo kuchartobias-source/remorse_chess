@@ -5,7 +5,7 @@
 import { sfx } from './sound.js?v=73';
 import { coreSVG, wing } from './items.js?v=73';
 import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=73';
-import { crownView, lying } from './crown.js?v=73';
+import { crownView, lying, soon } from './crown.js?v=73';
 import { canvas, moved, painter } from './solid.js?v=73';
 import { halo, cone, shine } from './light.js?v=73';
 import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=73';
@@ -187,7 +187,7 @@ const holder = () => `${seraph()}<div class="r-telo"></div><div class="r-srdce" 
 const later = (s) => `--d:${s.toFixed(2)}s`;
 const SPOT = 420; // osvětlený kruh podlahy pod relikviářem
 const CROWN = [132, 84], SMALL = CROWN.map((v) => Math.round(v * Math.max(1, Math.min(2, devicePixelRatio || 1)))); // koruna na podušce a body jejího plátna; víc by se při zmenšení jen rozsypalo
-(window.requestIdleCallback || setTimeout)(() => lying(...SMALL)); // nakreslí se dopředu, dokud hráč stojí venku u dveří
+soon(...SMALL); // nakreslí se, dokud hráč stojí venku u dveří
 // prach ve světle
 const DUST = [[196, 520, 1.6], [262, 610, 1.2], [230, 730, 1.4], [170, 815, 1.1], [292, 850, 1.7], [214, 930, 1.2], [318, 985, 1.4], [150, 1010, 1.2]];
 const dust = (cls, dx, dy) => `<i class="r-prach ${cls}" style="left:${140 + dx}px;top:${510 + dy}px"><svg viewBox="140 510 190 510" fill="#f4f7ff" aria-hidden="true">${DUST.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</svg></i>`;

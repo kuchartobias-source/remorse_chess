@@ -15,17 +15,22 @@ const NIGHT = halo([[0, 64, 32, 14, 0.86], [0.46, 18, 7, 7, 0.91], [0.9, 5, 2, 4
 const LYING = about([1, 0, 0], -0.31), SPAN = 300, LINE = 1.5; // jak leží na podušce: vidět je skoro z boku; kolik jednotek se vejde do plátna zblízka
 export const WIDE = 366; // a kolik na šířku do malého plátna na podušce
 
-// Malá koruna na podušce. Hráč se na ni dívá pořád skoro stejně, takže ji stačí nakreslit jednou.
-let little = null;
+const free = window.requestIdleCallback || setTimeout; // až bude mít prohlížeč volno; každý kousek přípravy zvlášť, ať nic nezdrží
+
+// Malá koruna na podušce. Hráč se na ni dívá pořád skoro stejně, takže ji stačí nakreslit jednou; soon to udělá dopředu.
+let coarse = null, little = null;
+const rough = () => (coarse ||= mesh(spines(THORNS), 0.42));
 export const lying = (w, h) => {
-  if (!little) { little = Object.assign(document.createElement('canvas'), { width: w, height: h }); byHand(little.getContext('2d'), mesh(spines(THORNS), 0.6), LYING, WIDE, 3); }
+  if (!little) { little = Object.assign(document.createElement('canvas'), { width: w, height: h }); byHand(little.getContext('2d'), rough(), LYING, WIDE, 3); }
   return little;
 };
+export const soon = (w, h) => free(() => { rough(); free(() => lying(w, h)); });
 
 // Velké plátno je jedno pro všechny návštěvy, protože prohlížeč dovolí jen pár kreseb na grafické kartě najednou.
 // Když karta přestane kreslit, začne se s novým plátnem, a když to nejde vůbec, kreslí procesor.
 let body = null, art = null, gl = null;
-const start = (able = true) => { const old = art; body ||= mesh(spines(THORNS)); art = document.createElement('canvas'); gl = able ? card(art, body) : null; if (old) old.replaceWith(art); };
+const whole = () => (body ||= mesh(spines(THORNS)));
+const start = (able = true) => { const old = art; whole(); art = document.createElement('canvas'); gl = able ? card(art, body) : null; if (old) old.replaceWith(art); };
 function paint(q, n, quick) {
   for (let k = 0; gl && !gl(q, n, SPAN, LINE); k++) start(k < 2);
   if (gl) return;
@@ -113,11 +118,11 @@ export function crownView({ dlg, calm, small, back }) {
     }
   });
   return {
-    // Příprava, když je místnost v klidu: grafické kartě se předá těleso, za chvíli se zkusí kreslit a plátno se na okamžik ukáže
-    // jako neviditelná tečka. Karta si ho tím převezme a při klepnutí se už na nic nečeká.
+    // Příprava, když je místnost v klidu: spočítá se těleso, předá se grafické kartě, za chvíli se zkusí kreslit a plátno se na
+    // okamžik ukáže jako neviditelná tečka. Karta si ho tím převezme a při klepnutí se už na nic nečeká.
     ready() {
-      if (!art) start();
-      setTimeout(() => { if (box.classList.contains('je') || !box.isConnected) return; draw(true); hold.classList.add('zkus'); setTimeout(() => hold.classList.remove('zkus'), 300); }, 600);
+      free(() => { whole(); free(() => { if (!art) start(); }); });
+      setTimeout(() => { if (box.classList.contains('je') || !box.isConnected) return; draw(true); hold.classList.add('zkus'); setTimeout(() => hold.classList.remove('zkus'), 300); }, 800);
     },
     show: () => go(true),
     back: () => { if (!on) return false; go(false); return true; },

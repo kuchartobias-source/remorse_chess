@@ -33,30 +33,33 @@ export function spines(order, seed = 5, more = 30) {
 // Síť trojúhelníků: body, normály a k nim [podél, kolem, druh, stín]. Druh 0–2 proutky, 3 šlahoun, 4 trn; stín je tam, kde se proutek
 // obrací k ostatním. fine: jak je jemná.
 export function mesh(thorns, fine = 1) {
-  const pos = [], nor = [], tex = [], idx = [];
-  // trubka: row(0 až 1) dá pro každou řadu střed c, směr dir, poloměr r, místo podél a případně sklon stěny lean a stranu ve stínu
-  const tube = (kind, rows, sides, hint, row) => {
-    const first = pos.length / 3, n = sides + 1;
-    for (let i = 0; i <= rows; i++) {
-      const { c, dir, r, along, lean = 0, dark = [0, 0, 0] } = row(i / rows), u = unit(cross(hint, dir)), v = cross(dir, u), k = 1 / Math.hypot(1, lean);
-      for (let j = 0; j <= sides; j++) {
-        const f = (j / sides) * TAU, p = Math.cos(f), q = Math.sin(f), x = u[0] * p + v[0] * q, y = u[1] * p + v[1] * q, z = u[2] * p + v[2] * q;
-        pos.push(c[0] + x * r, c[1] + y * r, c[2] + z * r);
-        nor.push((x + dir[0] * lean) * k, (y + dir[1] * lean) * k, (z + dir[2] * lean) * k);
-        tex.push(along, j / sides, kind, Math.max(0, x * dark[0] + y * dark[1] + z * dark[2]));
-      }
-      if (i) for (let j = 0, q = first + (i - 1) * n; j < sides; j++, q++) idx.push(q, q + n, q + 1, q + 1, q + n, q + n + 1);
-    }
-  };
-  const branch = ({ on, wide }, kind, rows, sides) => tube(kind, Math.round(rows * fine), Math.round(sides * fine), [0, 1, 0], (s) => {
+  // trubky, ze kterých koruna je: row(0 až 1) dá pro každou řadu střed c, směr dir, poloměr r, místo podél a případně sklon stěny lean a stranu ve stínu
+  const tubes = [], tube = (kind, rows, sides, hint, row) => tubes.push({ kind, rows: Math.round(rows * fine), sides: Math.round(sides * fine), hint, row });
+  const branch = ({ on, wide }, kind, rows, sides) => tube(kind, rows, sides, [0, 1, 0], (s) => {
     const a = s * TAU, c = on(a).p, [r, h] = core(a);
-    return { c, dir: unit(minus(on(a + 0.004).p, on(a - 0.004).p)), r: wide(a), along: a * R, dark: unit(minus(at(r, a, h), c)) };
+    return { c, dir: unit(minus(on(a + 0.004).p, on(a - 0.004).p)), r: wide(a), along: a * R, lean: 0, dark: unit(minus(at(r, a, h), c)) };
   });
   TWIGS.forEach((t, j) => branch(t, j, 280, 18));
   branch(VINE, 3, 340, 8);
-  for (const { p, d, l, w, bend } of thorns) tube(4, Math.round(10 * fine), Math.round(14 * fine), Math.abs(d[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], (t) => (
-    { c: plus(plus(p, d, l * t), bend, l * t * t), dir: unit(plus(d, bend, 2 * t)), r: w * (1 - t) ** 0.85 * (1 + 0.5 * (1 - t) ** 6), along: t, lean: t > 0.999 ? 99 : w / l })); // u paty se rozšiřuje
-  return { pos: new Float32Array(pos), nor: new Float32Array(nor), tex: new Float32Array(tex), idx: new Uint16Array(idx) };
+  for (const { p, d, l, w, bend } of thorns) tube(4, 10, 14, Math.abs(d[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], (t) => (
+    { c: plus(plus(p, d, l * t), bend, l * t * t), dir: unit(plus(d, bend, 2 * t)), r: w * (1 - t) ** 0.85 * (1 + 0.5 * (1 - t) ** 6), along: t, lean: t > 0.999 ? 99 : w / l, dark: [0, 0, 0] })); // u paty se rozšiřuje
+  const sum = (f) => tubes.reduce((n, t) => n + f(t), 0), n = sum((t) => (t.rows + 1) * (t.sides + 1));
+  const pos = new Float32Array(3 * n), nor = new Float32Array(3 * n), tex = new Float32Array(4 * n), idx = new Uint16Array(6 * sum((t) => t.rows * t.sides));
+  let v = 0, e = 0; // kolikátý bod a kolikátý roh trojúhelníku je na řadě
+  for (const { kind, rows, sides, hint, row } of tubes) {
+    const ring = Array.from({ length: sides + 1 }, (_, j) => (j / sides) * TAU), C = ring.map(Math.cos), S = ring.map(Math.sin);
+    for (let i = 0; i <= rows; i++) {
+      const { c, dir, r, along, lean, dark } = row(i / rows), u = unit(cross(hint, dir)), w = cross(dir, u), k = 1 / Math.hypot(1, lean);
+      for (let j = 0; j <= sides; j++, v++) {
+        const x = u[0] * C[j] + w[0] * S[j], y = u[1] * C[j] + w[1] * S[j], z = u[2] * C[j] + w[2] * S[j], o = 3 * v, q = 4 * v;
+        pos[o] = c[0] + x * r; pos[o + 1] = c[1] + y * r; pos[o + 2] = c[2] + z * r;
+        nor[o] = (x + dir[0] * lean) * k; nor[o + 1] = (y + dir[1] * lean) * k; nor[o + 2] = (z + dir[2] * lean) * k;
+        tex[q] = along; tex[q + 1] = j / sides; tex[q + 2] = kind; tex[q + 3] = Math.max(0, x * dark[0] + y * dark[1] + z * dark[2]);
+        if (i && j) { const g = v - sides - 2; idx[e++] = g; idx[e++] = v - 1; idx[e++] = g + 1; idx[e++] = g + 1; idx[e++] = v - 1; idx[e++] = v; }
+      }
+    }
+  }
+  return { pos, nor, tex, idx };
 }
 
 // ---------- natočení ----------
