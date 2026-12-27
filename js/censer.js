@@ -1,7 +1,7 @@
 // Schizma – velká stříbrná kadidelnice v levé místnosti a schodiště, které se pod ní otevře.
 // Obojí se kreslí z místa, kde má hráč oko (js/solid.js), takže se s pohledem natáčí a zblízka je vidět shora.
-import { FLOOR, MID } from './space.js?v=72';
-import { lens, lathe, roundDefs, facets, rim, hoop, hull, poly, line, tone, unit, mix, steps } from './solid.js?v=72';
+import { FLOOR, MID } from './space.js?v=73';
+import { lens, lathe, roundDefs, facets, rim, hoop, hull, poly, line, tone, unit, mix, steps } from './solid.js?v=73';
 
 const LAMP = unit([0.74, -0.5, 0.5]), AG = { line: '#17141b', dim: '#3c4152', base: '#99a1b1', lit: '#ffffff' };
 export const DEFS = `${roundDefs('kd-', AG, LAMP)}<radialGradient id="kd-u"><stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#ffab3e"/><stop offset="1" stop-color="#c24a12"/></radialGradient>`;

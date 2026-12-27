@@ -2,13 +2,13 @@
 // Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
 // nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
 // tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
-import { sfx } from './sound.js?v=72';
-import { coreSVG, wing } from './items.js?v=72';
-import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=72';
-import { crown, crownView, paint, LYING } from './crown.js?v=72';
-import { canvas, lens, moved, painter } from './solid.js?v=72';
-import { halo, cone, shine } from './light.js?v=72';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=72';
+import { sfx } from './sound.js?v=73';
+import { coreSVG, wing } from './items.js?v=73';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=73';
+import { crownView, lying } from './crown.js?v=73';
+import { canvas, moved, painter } from './solid.js?v=73';
+import { halo, cone, shine } from './light.js?v=73';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=73';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.
@@ -186,7 +186,8 @@ const holder = () => `${seraph()}<div class="r-telo"></div><div class="r-srdce" 
 // Díly s třídou r-t jsou ve tmě neviditelné. Rozsvítí se od podlahy ke klenbě; --d říká, kdy na který dojde.
 const later = (s) => `--d:${s.toFixed(2)}s`;
 const SPOT = 420; // osvětlený kruh podlahy pod relikviářem
-const CROWN = [132, 84]; // plátno s korunou na podušce
+const CROWN = [132, 84], SMALL = CROWN.map((v) => Math.round(v * Math.max(1, Math.min(2, devicePixelRatio || 1)))); // koruna na podušce a body jejího plátna; víc by se při zmenšení jen rozsypalo
+(window.requestIdleCallback || setTimeout)(() => lying(...SMALL)); // nakreslí se dopředu, dokud hráč stojí venku u dveří
 // prach ve světle
 const DUST = [[196, 520, 1.6], [262, 610, 1.2], [230, 730, 1.4], [170, 815, 1.1], [292, 850, 1.7], [214, 930, 1.2], [318, 985, 1.4], [150, 1010, 1.2]];
 const dust = (cls, dx, dy) => `<i class="r-prach ${cls}" style="left:${140 + dx}px;top:${510 + dy}px"><svg viewBox="140 510 190 510" fill="#f4f7ff" aria-hidden="true">${DUST.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</svg></i>`;
@@ -209,7 +210,7 @@ function build() {
   // dvířka schránky v zadní stěně a zlaté světlo, které se z ní vylije
   const d = arched(...PORTA), py = FLOOR - H;
   for (const left of [true, false]) out.push(plane(d.a, d.foot - d.top, [(left ? d.cx - d.a : d.cx) - W / 2, py + d.top, FAR + 1.5], X, Y, halfDoor(left), 'r-t r-3d', later(0.75)));
-  out.push(plane(900, 900, [-450, py + d.top + 120 - 450, FAR + 74], X, Y, shine(RELICT, 'r-svatost'), 'r-blik'), plane(...CROWN, [-CROWN[0] / 2, py + d.foot - 44 - 70 - CROWN[1] / 2, FAR + 40], X, Y, `<canvas width="${CROWN[0] * 4}" height="${CROWN[1] * 4}" data-span="${CROWN[0]}"></canvas>`, 'r-koruna'), plane(PORTA[2], PORTA[3], [-PORTA[2] / 2, py + PORTA[1], FAR + 76], X, Y, '', 'r-schranka'));
+  out.push(plane(900, 900, [-450, py + d.top + 120 - 450, FAR + 74], X, Y, shine(RELICT, 'r-svatost'), 'r-blik'), plane(...CROWN, [-CROWN[0] / 2, py + d.foot - 44 - 70 - CROWN[1] / 2, FAR + 40], X, Y, `<canvas width="${SMALL[0]}" height="${SMALL[1]}"></canvas>`, 'r-koruna'), plane(PORTA[2], PORTA[3], [-PORTA[2] / 2, py + PORTA[1], FAR + 76], X, Y, '', 'r-schranka'));
   // Tři páry svícnů podél stěn; svíce chytají od relikviáře dozadu a dopředu
   const front = [];
   [[-600, 1.5], [-330, 1.1], [-40, 1.3]].forEach(([z, d]) => { for (const x of [-415, 415]) front.push(stand(90, 400, x, z, candelabrum(), 'r-svice r-t', 0, later(d + (x > 0 ? 0.12 : 0)))); });
@@ -221,10 +222,8 @@ function build() {
 }
 
 function live({ dlg, calm, near }) {
-  const relic = canvas(dlg.querySelector('.r-relik > .r-telo'), ...STAND, RELIC, true), small = dlg.querySelector('.r-koruna canvas'), ctx = small.getContext('2d');
-  // na podušku se hráč dívá pořád skoro stejně, a tak malá koruna stačí nakreslená jednou
-  ctx.setTransform(4, 0, 0, 4, small.width / 2, small.height / 2);
-  paint(ctx, crown(lens([0, 0, 900], 0), LYING));
+  const relic = canvas(dlg.querySelector('.r-relik > .r-telo'), ...STAND, RELIC, true), small = dlg.querySelector('.r-koruna canvas');
+  small.getContext('2d').drawImage(lying(...SMALL), 0, 0);
   const view = crownView({ dlg, calm, small, back: () => near(false) });
   let eye = null, drawn = null;
   const work = painter([[() => moved(drawn, eye, [0, FLOOR - 110, MID], 66), () => { relic.innerHTML = reliquary(drawn = eye, [STAND[0] / 2, STAND[1] - FLOOR]); }]]);
@@ -232,7 +231,7 @@ function live({ dlg, calm, near }) {
     eye(e) { eye = e; work.follow(); },
     sync() {},
     rest() { if (dlg.classList.contains('hori')) view.ready(); }, // koruna se nakreslí dopředu; klepnutí ji pak odkudkoli zvedne hned
-    tap: () => { view.show(); return true; }, back: view.back, key: view.key,
+    tap: () => { view.show(); return true; }, back: view.back, key: view.key, end: view.end,
   };
 }
 

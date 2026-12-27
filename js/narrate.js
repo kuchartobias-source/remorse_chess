@@ -1,5 +1,5 @@
 // Schizma – vyprávění: co se v tahu stalo, česky (partie, záznamy i výuka)
-import * as E from './engine.js?v=72';
+import * as E from './engine.js?v=73';
 
 export const NAME = E.NAMES;
 export const PLAYER = { w: 'Bílý', b: 'Černý' };

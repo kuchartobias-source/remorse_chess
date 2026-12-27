@@ -1,11 +1,11 @@
 // Schizma – místnosti za dveřmi: rozhlížení, předměty v ruce, příchod a odchod. Co v které místnosti je,
 // kreslí js/chapel.js (vpravo, zlatý klíč) a js/crypt.js (vlevo, stříbrný klíč).
-import { sheet } from './puzzle.js?v=72';
-import { sfx, unlock, tap, echo } from './sound.js?v=72';
-import { ribbon } from './ribbon.js?v=72';
-import { F, wait, projector } from './space.js?v=72';
+import { sheet } from './puzzle.js?v=73';
+import { sfx, unlock, tap, echo } from './sound.js?v=73';
+import { ribbon } from './ribbon.js?v=73';
+import { F, wait, projector } from './space.js?v=73';
 
-const SCENES = { dvere: () => import('./chapel.js?v=72'), leve: () => import('./crypt.js?v=72') };
+const SCENES = { dvere: () => import('./chapel.js?v=73'), leve: () => import('./crypt.js?v=73') };
 const NAMES = { uhlik: 'Žhavý uhlík', srdce: 'Hořící srdce' };
 const RAD = Math.PI / 180, WALK = 1100; // za jak dlouho se dojde k tomu, co stojí za prohlédnutí
 export const load = (id) => Promise.all([sheet('room'), SCENES[id]()]).then(([, m]) => m.scene);
@@ -186,6 +186,7 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   removeEventListener('popstate', go);
   dlg.close();
   dlg.remove();
+  if (life.end) life.end();
   if (way) way.drop();
   echo(false);
   if (home) home.done.then(home.drop);

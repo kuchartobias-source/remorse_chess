@@ -1,9 +1,10 @@
 // Schizma – kruh dvanácti lebek kolem kamene pod kadidelnicí (levá místnost). Každá stojí na točně s kovovým trnem
-// a dá se otočit dovnitř, nebo ven. Když hledí všechny tak, jak míří trny na koruně v pravé místnosti, kámen se otevře.
-import { sfx } from './sound.js?v=72';
-import { FLOOR, MID, X, Y, plane } from './space.js?v=72';
-import { lens, blob, disc, hoop, hull, poly, line, minus, dot, unit, canvas, moved, painter } from './solid.js?v=72';
-import { THORNS, fits } from './crown.js?v=72';
+// a dá se otočit dovnitř, nebo ven. Když hledí všechny tak, jak míří trny na koruně v pravé místnosti, kámen se otevře. Odkud a kterým
+// směrem se začne, je jedno: koruna nemá začátek a zdola se čte pozpátku.
+import { sfx } from './sound.js?v=73';
+import { FLOOR, MID, X, Y, plane } from './space.js?v=73';
+import { lens, blob, disc, hoop, hull, poly, line, minus, dot, unit, canvas, moved, painter } from './solid.js?v=73';
+import { THORNS, fits } from './crown.js?v=73';
 
 export const RING = 190; // poloměr kruhu
 const N = THORNS.length, BASE = 9, BOX = [130, 140, 65, 82]; // točna; rozměry dílu a kde v něm je místo lebky na podlaze

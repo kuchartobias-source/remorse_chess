@@ -1,6 +1,6 @@
 // Text pravidel zobrazený v aplikaci
-import { pieceSVG, ICON } from './pieces.js?v=72';
-import { INITIAL } from './initial.js?v=72';
+import { pieceSVG, ICON } from './pieces.js?v=73';
+import { INITIAL } from './initial.js?v=73';
 
 const m = (t) => `<span class="mini w">${pieceSVG(t)}</span><span class="mini b">${pieceSVG(t)}</span>`;
 

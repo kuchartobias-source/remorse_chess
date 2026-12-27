@@ -104,7 +104,9 @@ dialog.kaple { background: #000; }
 .r-ukaz:active { cursor: grabbing; }
 .r-sero { position: absolute; left: 50%; top: 50%; width: max(200vmin, 100vmax); height: max(200vmin, 100vmax); translate: -50% -50%; opacity: 0; will-change: opacity; transition: opacity .3s; }
 .r-ukaz.on .r-sero { opacity: 1; }
-.r-ukaz canvas { position: absolute; left: 50%; top: 50%; }
+.r-drzi { position: absolute; left: 50%; top: 50%; }
+.r-drzi canvas { display: block; width: 100%; height: 100%; }
+.r-drzi.zkus { visibility: visible; opacity: .01; scale: .002; pointer-events: none; }
 /* svícny */
 .r-svice > .r-fl { left: 31px; top: -14px; width: 28px; height: 42px; }
 

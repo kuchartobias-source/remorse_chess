@@ -1,10 +1,10 @@
 // Schizma – dvoje dveře místo oken vedle desky v partii na jednom zařízení: pravé na zlatý klíč, levé na stříbrný.
 // Bez klíčů se jen pohne klika a dveře drnčí o závoru; nikde nic nestojí. S klíči se odemknou a zůstanou pootevřené
 // navždy, klíč trčí v zámku. Klepnutí na pootevřené dveře vede do místnosti za nimi (js/room.js).
-import { METAL, flyingKey, lockTassel } from './items.js?v=72';
-import { sheet } from './puzzle.js?v=72';
-import { sfx, unlock, tap, prepareEcho } from './sound.js?v=72';
-import { steps, mix, pts, line, facing, minus, dot, lens, flat, ring, prismSVG } from './solid.js?v=72';
+import { METAL, flyingKey, lockTassel } from './items.js?v=73';
+import { sheet } from './puzzle.js?v=73';
+import { sfx, unlock, tap, prepareEcho } from './sound.js?v=73';
+import { steps, mix, pts, line, facing, minus, dot, lens, flat, ring, prismSVG } from './solid.js?v=73';
 
 // ---------- dveře v prostoru ----------
 // Počítají se jako těleso: x doprava, y dolů, z od zdi k hráči. Kreslí se pravé, levé jsou jejich zrcadlový obraz.
@@ -269,7 +269,7 @@ function oneDoor(side, { quest, calmMotion, secret }) {
     if (has()) ready();
   };
   // místnost se stáhne, jakmile do ní hráč může, a s ní se v klidu připraví i její ozvěna: po klepnutí už na nic čekat nemá
-  const fetchRoom = () => import('./room.js?v=72').then((m) => m.load(side.open).then(() => m));
+  const fetchRoom = () => import('./room.js?v=73').then((m) => m.load(side.open).then(() => m));
   const ready = () => fetchRoom().then(() => wait(1200)).then(() => (self.requestIdleCallback || setTimeout)(prepareEcho)).catch(() => {});
 
   // Zamčeno: klika se zmáčkne a dveře třikrát narazí na závoru (stejné časy má sfx.rattle)
