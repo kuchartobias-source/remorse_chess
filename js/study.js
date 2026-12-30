@@ -1,7 +1,7 @@
 // Schizma – pomoc v partii proti stroji (Rada) a rozbor dohrané partie. Počítá rádce (mind.js), tady je jen to, co je vidět.
-import * as E from './engine.js?v=74';
-import * as Mind from './mind.js?v=74';
-import { NAME, ACC } from './narrate.js?v=74';
+import * as E from './engine.js?v=75';
+import * as Mind from './mind.js?v=75';
+import { NAME, ACC } from './narrate.js?v=75';
 
 const WITH = { P: 'Poutníkem', N: 'Misionářem', C: 'Křižákem', B: 'Kardinálem', Q: 'Inkvizitorem', K: 'Papežem', R: 'Hranicí' };
 const OF = { w: 'bílého', b: 'černého' };

@@ -1,6 +1,6 @@
 // Schizma – iluminovaná iniciála na začátku Kodexu: zlaté D na modročerveném poli s bílou kresbou pérem.
 // Kodex začíná slovy „Dva papežové“, proto v oku písmene stojí oba, bílý a černý, a malba mezi nimi je roztržená.
-import { pieceSVG } from './pieces.js?v=74';
+import { pieceSVG } from './pieces.js?v=75';
 
 const f = (v) => +v.toFixed(2), INK = '#3b210c', GOLD = '#dba93f', PALE = '#f8e6ab', BLUE = '#2c4c88', RED = '#a3251c', CHALK = '#f8f0dd';
 

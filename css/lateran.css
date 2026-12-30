@@ -34,22 +34,18 @@
 .lat .k-onboard { display: none; }
 /* okna s otázkou: šero se k okrajům ztrácí, aby na stole neležel tmavý obdélník */
 .lat .overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: radial-gradient(closest-side, rgba(12, 6, 3, .78), rgba(12, 6, 3, .5) 55%, transparent); }
-@media (min-width: 901px) and (min-height: 560px) {
-  .lat .door { --w: var(--dvere); opacity: 1; top: 47%; filter: drop-shadow(10px 14px 9px rgba(40, 20, 5, .5)); }
-  .lat .door.leve { left: var(--dvere-l); } .lat .door.prave { right: auto; left: var(--dvere-p); }
-}
 
-/* horní lišta se rozpadla na věci: ruka vlevo vede domů, vpravo leží varhany, zvonky, truhla a svitek */
+/* horní lišta se rozpadla na věci: ruka vlevo vede domů, vpravo leží varhany, zvonky a svitek */
 .lat .top { position: absolute; inset: 0 0 auto; height: 0 !important; min-height: 0; padding: 0 !important; background: none; border: 0; box-shadow: none; z-index: 5; }
 .lat .top .brand { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 14px; width: 66px; height: 34px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30'%3E%3Cpath d='M62 5H43C36 3 29 4 24 8L5 10.500C2 11 2 15 5 15H22C20 17 21 19 23 19.500C21.500 21.500 23 23.500 25 23.500C24.500 25.500 26 27 28 27H40C44 27 47 26 50 25H62Z' fill='%23f0dfc0' stroke='%233a2210' stroke-width='1.600' stroke-linejoin='round'/%3E%3Cpath d='M23 19.500H33M25 23.500H34' stroke='%233a2210' stroke-width='1.200' fill='none'/%3E%3Cpath d='M50 3V27H63V3Z' fill='%238c1a22' stroke='%233a2210' stroke-width='1.600'/%3E%3Cpath d='M53 3V27' stroke='%23e3bb5c' stroke-width='1.500'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(10, 5, 2, .6)); transition: transform .15s; }
 .lat .top .brand:hover { transform: translateX(-4px); }
 .lat .top .brand > * { display: none; }
-.lat #btn-new { display: none; }
+.lat #btn-new, .lat #btn-merits { display: none; } /* zásluhy jsou v Kronice */
 .lat .top nav { position: absolute; right: max(22px, env(safe-area-inset-right)); top: 8px; display: flex; gap: 14px; }
 .lat .top nav .btn { width: 50px; height: 50px; min-width: 0; padding: 0 !important; font-size: 0 !important; background: var(--vec) center / contain no-repeat !important; border: 0 !important; filter: drop-shadow(0 4px 5px rgba(10, 5, 2, .6)); transition: transform .15s, filter .2s; }
 .lat .top nav .btn > * { display: none; }
 .lat .top nav .btn:hover { transform: translateY(-2px) scale(1.07); }
-.lat #btn-music { --vec: var(--vec-varhany); } .lat #btn-sound { --vec: var(--vec-zvonky); } .lat #btn-merits { --vec: var(--vec-zasluhy); } .lat #btn-rules { --vec: var(--vec-pravidla); }
+.lat #btn-music { --vec: var(--vec-varhany); } .lat #btn-sound { --vec: var(--vec-zvonky); } .lat #btn-rules { --vec: var(--vec-pravidla); }
 .lat .top nav .btn[aria-label^="Zapnout"] { filter: grayscale(.85) brightness(.62) drop-shadow(0 4px 5px rgba(10, 5, 2, .6)); }
 
 /* kamenná police s předměty, kterými se partie ovládá */

@@ -1,19 +1,19 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=74';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=74';
-import { FX } from './fx.js?v=74';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=74';
-import { setupSeek } from './seek.js?v=74';
-import { Study } from './study.js?v=74'; // rada proti stroji a rozbor partie
-import * as Lim from './limit.js?v=74';
-import { trim } from './signs.js?v=74';
-import { RULES_HTML } from './rules.js?v=74';
-import { sfx, playEvents, prepare, unlock, tap, isMuted, setMuted, getCtx } from './sound.js?v=74';
-import { MusicPlayer } from './music.js?v=74';
+import * as E from './engine.js?v=75';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=75';
+import { FX } from './fx.js?v=75';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=75';
+import { setupSeek } from './seek.js?v=75';
+import { Study } from './study.js?v=75'; // rada proti stroji a rozbor partie
+import * as Lim from './limit.js?v=75';
+import { trim } from './signs.js?v=75';
+import { RULES_HTML } from './rules.js?v=75';
+import { sfx, playEvents, prepare, unlock, tap, isMuted, setMuted, getCtx } from './sound.js?v=75';
+import { MusicPlayer } from './music.js?v=75';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=74';
-import { narrate, NAME, PLAYER } from './narrate.js?v=74';
+import { LEVELS, loadModel } from './ai.js?v=75';
+import { narrate, NAME, PLAYER } from './narrate.js?v=75';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -66,7 +66,7 @@ function toast(msg, ms = 3200) {
 const MERITS_KEY = KEY + 'zasluhy';
 let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
 const loadMerits = () => {
-  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=74'), import('./merits-ui.js?v=74')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=75'), import('./merits-ui.js?v=75')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
 let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
@@ -88,9 +88,9 @@ async function pastMerits() {
 // Klíče dají svíčky na úvodu, žhavý uhlík dokončená výuka a své srdce Serafín poražený bez Rady a vrácených tahů. Stav, roh s předměty a nálezy má js/puzzle.js.
 let questMod = null;
 const loadQuest = () => {
-  if (!questMod) questMod = import('./puzzle.js?v=74').then((m) => {
+  if (!questMod) questMod = import('./puzzle.js?v=75').then((m) => {
     const quest = m.setupPuzzle({ store, key: KEY + 'hadanka', calmMotion });
-    m.listen(() => import('./dev.js?v=74').then((d) => d.openMenu({ quest, calmMotion })).catch(() => {}));
+    m.listen(() => import('./dev.js?v=75').then((d) => d.openMenu({ quest, calmMotion })).catch(() => {}));
     return quest;
   }).catch(() => (questMod = null));
   return questMod;
@@ -283,8 +283,8 @@ function showLobby() {
   };
   setupContinue();
   setupLearn();
-  if (lat) Promise.all([import('./lateran/lobby.js?v=74'), import('./puzzle.js?v=74'), import('./signs.js?v=74')]).then(([m, p, signs]) => { lat.lobby = m.makeLobby(lat, { $, store, KEY, sfx, music, isMuted, calmMotion, unlock, warmNet, quest: loadQuest, curtain: p.curtain, signs, awardMerit: (id) => awardMerit(id, 700) }); lat.open(seeking ? 'zvon' : null); });
-  else Promise.all([import('./candles.js?v=74'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  if (lat) Promise.all([import('./lateran/lobby.js?v=75'), import('./puzzle.js?v=75'), import('./signs.js?v=75')]).then(([m, p, signs]) => { lat.lobby = m.makeLobby(lat, { $, store, KEY, sfx, music, isMuted, calmMotion, unlock, warmNet, quest: loadQuest, curtain: p.curtain, signs, awardMerit: (id) => awardMerit(id, 700) }); lat.open(seeking ? 'zvon' : null); });
+  else Promise.all([import('./candles.js?v=75'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
   if (!params.has('nahodny')) pastThings();
   // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
@@ -2191,7 +2191,7 @@ class Game {
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     this.workerOk = false; // ozval se už pracovník?
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=74', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=75', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
@@ -2227,7 +2227,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=74').then(async (A) => {
+    return import('./ai.js?v=75').then(async (A) => {
       let model = this.aiModel; // nestažená síť se příště zkusí znovu
       for (let i = 0; i < this.aiBases.length && !model; i++) {
         try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
@@ -2683,13 +2683,14 @@ async function basilica() {
   const root = document.documentElement;
   if (!root.classList.contains('lat')) return;
   try {
-    const L = await import('./lateran/main.js?v=74');
+    const L = await import('./lateran/main.js?v=75');
     lat = await L.start({ BoardView, FX });
     View = lat.View;
   } catch (e) {
     console.warn('Bez baziliky:', e);
     lat = null;
     root.classList.remove('lat');
+    $('obraz-styl')?.remove();
   }
 }
 
@@ -2701,6 +2702,7 @@ async function main() {
   setupFlags();
   setupSound();
   // Z baziliky ke stolu se jen přeletí; z partie ven se stránka načte znovu a mezitím drží poslední obraz
+  addEventListener('pagehide', () => { if (lat && !document.hidden) lat.keep(); }); // ať se stránka načítá znovu z jakéhokoli důvodu, poslední obraz ji zakryje
   addEventListener('hashchange', () => { if (!lat || !lat.lobby || entered) { if (lat) lat.keep(); location.reload(); return; } params = new URLSearchParams(location.hash.slice(1)); lat.lobby.leave(); $('lobby').hidden = true; route(); });
   $('home-link').onclick = (e) => { e.preventDefault(); if (location.hash) location.hash = ''; else { if (lat) lat.keep(); location.reload(); } };
   if (!params.has('kampan')) { setupHistory(); setTimeout(loadMerits, 2500); } // moduly zásluh budou připravené dřív, než je hra potřebuje
@@ -2738,11 +2740,12 @@ function route() {
     const g = new Game({ mode: 'local', autoFlip: params.get('otacet') === '1' || !!(saved && saved.flip) });
     window.__game = g;
     g.startLocal();
+    if (lat) return; // v bazilice jsou dveře v křížové chodbě
     document.body.classList.add('s-dvermi');
-    loadQuest().then((quest) => quest && import('./door.js?v=74').then((m) => m.setupDoors({ quest, calmMotion, secret: awardMerit }))).catch(() => {}); // dveře místo oken vedle desky
+    loadQuest().then((quest) => quest && import('./door.js?v=75').then((m) => m.setupDoors({ quest, calmMotion, secret: awardMerit }))).catch(() => {}); // dveře místo oken vedle desky
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
-    const load = (n) => import('./tutorial.js?v=74' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    const load = (n) => import('./tutorial.js?v=75' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
     load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan'), whole: (after) => gainThing('uhlik', after) }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();

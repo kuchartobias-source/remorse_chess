@@ -1,12 +1,12 @@
 // Jeviště: vykresluje baziliku i šachovnici. Obraz se překreslí jen tehdy, když se něco pohne; plameny a jiskry se kladou přes hotový obraz.
-import { ident, mul, trans, rot, scale, chain, perspective, ortho, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=74';
-import { Mesh, STRIDE } from './shapes.js?v=74';
-import { buildMen, M, HEIGHT } from './men.js?v=74';
-import { program, mesh, draw, texture, depthTarget, colorTarget } from './gl.js?v=74';
-import * as SH from './shaders.js?v=74';
-import * as PA from './paint.js?v=74';
-import { build, plan, RMATS, FY } from './nave.js?v=74';
-import { STOLEC } from './stolec.js?v=74';
+import { ident, mul, trans, rot, scale, chain, perspective, ortho, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=75';
+import { Mesh, STRIDE } from './shapes.js?v=75';
+import { buildMen, M, HEIGHT } from './men.js?v=75';
+import { program, mesh, draw, texture, depthTarget, colorTarget } from './gl.js?v=75';
+import * as SH from './shaders.js?v=75';
+import * as PA from './paint.js?v=75';
+import { build, plan, RMATS, FY } from './nave.js?v=75';
+import { STOLEC } from './stolec.js?v=75';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -28,9 +28,9 @@ export class Stage {
     if (!gl) throw new Error('webgl2');
     this.pieces = new Map(); this.tweens = new Set(); this.fx = []; this.fires = new Map(); this.things = {}; this.hits = [];
     this.cam = { yaw: 0, pitch: 0.98, dist: 14, shiftX: 0, shiftY: 0, fov: 0.42, shake: 0 }; this.inset = { l: 0, t: 0, r: 0, b: 0 };
-    this.far = 1; this.flash = 0; this.spin = 0; this.spots = new Float32Array(12); this.dusk = 0; this.time = 0; this.res = 1; this.dim = 1; this.sun = 1; this.candle = 1; this.marksData = new Uint8Array(256); this.flameOn = [1, 1, 1, 1, 1, 1]; this.free = null; this.pulse = 0; this.w = this.h = 1;
+    this.far = 1; this.flash = 0; this.spin = 0; this.spots = new Float32Array(12); this.dusk = 0; this.time = 0; this.res = 1; this.dim = 1; this.sun = 1; this.candle = 1; this.marksData = new Uint8Array(256); this.flameOn = [1, 1, 1, 1, 1, 1]; this.free = null; this.room = 0; this.way = { k: 0, t: 0 }; this.night = [0, 0, 0, 0]; this.pulse = 0; this.w = this.h = 1;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; const th = this.things; this.own = this.tDecal = this.rt = null; this.init(); this.furnish(this.plan.N); for (const k in th) if (this.things[k]) Object.assign(this.things[k], { hide: th[k].hide, move: th[k].move, lit: th[k].lit }); this.raf = 0; this.resize(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; const th = this.things; this.own = this.tDecal = this.rt = this.nx = this.views = null; this.init(); this.furnish(this.plan.N); for (const k in th) if (this.things[k]) Object.assign(this.things[k], { hide: th[k].hide, move: th[k].move, lit: th[k].lit }); this.raf = 0; this.resize(); this.onrestore?.(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.need(); });
   }
   async load() { // písma a kresby, bez kterých by se nápisy namalovaly špatně
@@ -51,20 +51,45 @@ export class Stage {
   // ---------- místnost ----------
   furnish(N = false) { // N = telefon na výšku
     const gl = this.gl, P = this.plan = plan(N), at = this.at ||= PA.atlas(PA.pictureList(this.pics)), r = build(at.uv, at.asp, P); this.tDecal ||= texture(gl, at.canvas, { aniso: 8, pre: true });
-    for (const k of this.own || []) { gl.deleteVertexArray(this.m[k].vao); delete this.m[k]; } this.own = ['room', 'outer']; const up = (k, g) => { const s = solidFirst(g); this.m[k] = mesh(gl, g); this.m[k].solid = s; }; up('room', r.static); up('outer', r.outer); const old = this.things; this.things = {};
-    for (const k in r.items) { const i = r.items[k]; up('v_' + k, i.meshData); this.own.push('v_' + k); const o = old[k]; this.things[k] = { move: null, glow: 0, lit: 0, ...i, meshData: null, mesh: 'v_' + k, ...(o ? { hide: o.hide, lit: o.lit } : {}) }; }
-    this.hits = r.hits; this.uBox = new Float32Array(96); this.uBox.set(r.boxes.flat().slice(0, 96)); this.boxN = Math.min(12, r.boxes.length / 2); this.sunDirty = this.shadowDirty = true; this.need();
+    for (const k of this.own || []) { gl.deleteVertexArray(this.m[k].vao); delete this.m[k]; } this.own = []; const up = (k, g) => { const s = solidFirst(g); this.m[k] = mesh(gl, g); this.m[k].solid = s; this.own.push(k); }; this.rooms = r.rooms.map((q, i) => { up('room' + i, q.static); up('outer' + i, q.outer); const b = new Float32Array(96); b.set(q.boxes.flat().slice(0, 96)); return { sun: 1, gild: 1, ...q, static: null, outer: null, boxes: b, boxN: Math.min(12, q.boxes.length / 2) }; }); const old = this.things; this.things = {};
+    for (const k in r.items) { const i = r.items[k]; up('v_' + k, i.meshData); const o = old[k]; this.things[k] = { move: null, glow: 0, lit: 0, ...i, meshData: null, mesh: 'v_' + k, ...(o ? { hide: o.hide, lit: o.lit } : {}) }; }
+    this.hits = r.hits; this.stale = new Set([1, 2, 3, 4]); this.sunDirty = this.shadowDirty = true; this.need();
+  }
+  // ---------- místnosti ----------
+  // Kreslí se vždycky jen jedna. V oblouku je vidět fotka té další (this.views); při průchodu ji vystřídá její skutečný obraz přes celé okno (this.nx),
+  // takže až oblouk vyplní obrazovku, vymění se místnost beze střihu a beze tmy.
+  enterRoom(id) { if (this.room === id) return; this.room = id; this.since = this.time; this.sunDirty = this.shadowDirty = this.dirty = true; this.roomTurn = (this.roomTurn || 0) + 1; }
+  gate(k) { const [x, a, b] = this.plan.arches[k - 1], y = (a + b + 2) / 2, z = this.plan.zw + 0.15; return { eye: [x, y, z], at: [x, y, z - 6], fov: 0.8, sx: 0, sy: 0 }; }
+  still() { // obraz přes celé okno do this.nx
+    const gl = this.gl; this.res = 1; this.dirty = true; this.render(); const R = this.rt; let n = this.nx; if (!n || n.W !== R.W || n.H !== R.H) { if (n) { gl.deleteTexture(n.t); gl.deleteFramebuffer(n.f); } n = this.nx = this.canvasTex(R.W, R.H, 1); }
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, R.g); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, n.f); gl.blitFramebuffer(0, 0, R.W, R.H, 0, 0, R.W, R.H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, n.f); gl.viewport(0, 0, R.W, R.H); this.drawFx(this.VP, R); gl.bindFramebuffer(gl.FRAMEBUFFER, null); // i s plameny
+  }
+  canvasTex(W, H, lv) { const gl = this.gl, t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, lv, gl.RGBA8, W, H); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, lv > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, f, W, H }; }
+  peek(k) { // vyfotí místnost k do jejího oblouku
+    const gl = this.gl, W = 288, H = 600, v = (this.views ||= {})[k] ||= this.canvasTex(W, H, 5), old = { room: this.room, free: this.free, w: this.w, h: this.h, far: this.far, eye: this.eye, P: this.P, V: this.V, VP: this.VP, dim: this.dim, shake: this.cam.shake }; this.targets(); this.stale.delete(k);
+    Object.assign(this, { room: k, free: this.plan.views[k], w: W, h: H, far: 1, dim: 1, flat: true }); this.cam.shake = 0; this.drawSun(); this.drawShadow(); const VP = this.viewProj(), ms = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), f = gl.createFramebuffer(), b = [gl.RGBA8, gl.DEPTH_COMPONENT24].map((fmt) => { const q = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, q); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, ms, fmt, W, H); return q; });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT].forEach((a, i) => gl.framebufferRenderbuffer(gl.FRAMEBUFFER, a, gl.RENDERBUFFER, b[i])); gl.viewport(0, 0, W, H); gl.clearColor(0.03, 0.02, 0.015, 1); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); this.scene(VP, 0, W, H);
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, v.f); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, v.t); gl.generateMipmap(gl.TEXTURE_2D); b.forEach((q) => gl.deleteRenderbuffer(q)); gl.deleteFramebuffer(f);
+    this.cam.shake = old.shake; delete old.shake; Object.assign(this, old, { flat: false }); this.sunDirty = this.shadowDirty = this.dirty = true; this.need();
+  }
+  peeks(k = [1, 2, 3, 4]) { if (this.room || this.tweens.size) k.forEach((i) => this.stale.add(i)); else k.forEach((i) => this.peek(i)); } // fotky v obloucích znovu: hned, nebo až se nic nehýbe
+  // Průchod obloukem do místnosti `to` (0 = zpátky do lodi); view = kam se pak kamera postaví, null = ke stolu
+  pass(to, view, dur = 760) {
+    if (this.room === to) return this.fly(view, dur); if (this.reduced || !dur || (this.room && to)) { this.enterRoom(to); return this.fly(view, 0); }
+    const k = to || this.room, way = (t) => { this.way.k = k; this.way.t = t; };
+    if (to) { const c = this.free || this.tableCam(), far = this.far; way(0); this.enterRoom(k); this.since = -9; this.free = { sx: 0, sy: 0, ...view }; this.far = 1; this.still(); this.enterRoom(0); this.free = c; this.far = far; this.dirty = true; this.render(); const p = this.fly(this.gate(k), dur), my = this.flight; this.tween(dur, (q) => { if (my === this.flight) way(q); }); return p.then(() => { if (my !== this.flight) return; way(0); this.enterRoom(k); this.since = -9; return this.fly(view, 0); }); }
+    this.still(); this.peek(k); way(1); this.enterRoom(0); this.free = this.gate(k); this.far = 1; this.dirty = true; this.render(); const p = this.fly(view, dur), my = this.flight; this.tween(dur, (q) => { if (my === this.flight) way(1 - q); }); return p.then(() => { if (my === this.flight) way(0); });
   }
   where(k) { const i = this.things[k]; return i.W || (i.move ? mul(i.T, i.move) : i.T); }
   show(k, on = true) { const i = this.things[k]; if (i && !!i.hide === on) { i.hide = !on; this.sunDirty = true; this.roomTurn = (this.roomTurn || 0) + 1; this.need(); } }
   glow(group, v = 0.2) { if (this.glowing === group) return; this.glowing = group; for (const k in this.things) { const i = this.things[k]; i.glow = Math.max(i.keep || 0, group && (i.group === group || k === group) ? v : 0); } for (const p of this.pieces.values()) if (p.name) p.glow = p.name === group ? v * 1.4 : 0; this.need(); }
   hit(px, py, only = null) { // věc pod kurzorem
     const [o, d] = this.ray(px, py); let best = null, bt = 1e9;
-    for (const h of this.hits) { if (only && !only(h.to)) continue; let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const t1 = (h.lo[i] - o[i]) / d[i], t2 = (h.hi[i] - o[i]) / d[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt) { bt = a; best = h.to; } }
+    for (const h of this.hits) { if ((h.room || 0) !== this.room || (only && !only(h.to))) continue; let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const t1 = (h.lo[i] - o[i]) / d[i], t2 = (h.hi[i] - o[i]) / d[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt) { bt = a; best = h.to; } }
     return best;
   }
   box(to) { // obdélník na obrazovce, který věc zabírá
-    const VP = this.VP || this.viewProj(), r = [1e9, 1e9, -1e9, -1e9]; for (const h of this.hits) if (h.to === to) for (let c = 0; c < 8; c++) { const p = project(VP, [c & 1 ? h.hi[0] : h.lo[0], c & 2 ? h.hi[1] : h.lo[1], c & 4 ? h.hi[2] : h.lo[2]]), x = (p[0] + 1) / 2 * this.w, y = (1 - p[1]) / 2 * this.h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); }
+    const VP = this.VP || this.viewProj(), r = [1e9, 1e9, -1e9, -1e9]; for (const h of this.hits) if (h.to === to && (h.room || 0) === this.room) for (let c = 0; c < 8; c++) { const p = project(VP, [c & 1 ? h.hi[0] : h.lo[0], c & 2 ? h.hi[1] : h.lo[1], c & 4 ? h.hi[2] : h.lo[2]]), x = (p[0] + 1) / 2 * this.w, y = (1 - p[1]) / 2 * this.h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); }
     return { l: r[0], t: r[1], r: r[2], b: r[3] };
   }
   carry(k, to, dur = 800, arc = 0, e = ease.io, delay = 0) { // přenese věc na jiné místo (matice ve světě), null = zpátky
@@ -139,8 +164,8 @@ export class Stage {
 
   // ---------- smyčka ----------
   need() { this.dirty = true; this.wake(); }
-  wake() { if (!this.raf && !this.lost && this.plan && !document.hidden) this.raf = requestAnimationFrame((t) => this.frame(t)); }
-  get alive() { return !this.reduced && (this.fires.size > 0 || (this.free ? this.flameOn.some((x) => x) : false)); } // hoří něco, co je vidět?
+  wake() { if (!this.raf && !this.lost && !this.asleep && this.plan && !document.hidden) this.raf = requestAnimationFrame((t) => this.frame(t)); }
+  get alive() { return !this.reduced && (this.fires.size > 0 || (this.free ? this.room ? this.rooms[this.room].flames.length > 0 : this.flameOn.some((x) => x) : false)); } // hoří něco, co je vidět?
   frame(t) {
     this.raf = 0; if (this.lost) return; this.time = t / 1000;
     if (this.tweens.size) { this.dirty = true; this.shadowDirty = true; for (const w of [...this.tweens]) { w.t0 ??= t; if (t - w.t0 < w.delay) continue; const k = clamp((t - w.t0 - w.delay) / w.dur); w.fn(w.e(k), k); if (k >= 1) { this.tweens.delete(w); w.done(); } } }
@@ -159,7 +184,7 @@ export class Stage {
     const gl = this.gl, R = this.targets();
     if (this.dirty) {
       const w = R.w = Math.round(R.W * this.res), h = R.h = Math.round(R.H * this.res); // uprostřed rychlého průletu stačí hrubší obraz
-      this.dirty = false; if (this.sunDirty) { this.drawSun(); this.sunDirty = false; } if (this.shadowDirty) { this.drawShadow(); this.drawAO(); this.shadowDirty = false; }
+      this.dirty = false; if (this.stale?.size && !this.room && !this.tweens.size) { for (const k of [...this.stale]) this.peek(k); this.dirty = false; } if (this.sunDirty) { this.drawSun(); this.sunDirty = false; } if (this.shadowDirty) { this.drawShadow(); this.drawAO(); this.shadowDirty = false; }
       const VP = this.VP = this.viewProj(), mirror = this.far > 0.6 && this.free, still = !this.free && !this.cam.shake;
       if (mirror) { // zrcadlo leštěné podlahy
         const F = ident(); F[5] = -1; F[13] = 2 * FY; const MV = mul(VP, F), eye = this.eye; gl.bindFramebuffer(gl.FRAMEBUFFER, R.r); gl.viewport(0, 0, R.RW, R.RH); gl.clearColor(0.2, 0.14, 0.09, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); this.eye = [eye[0], 2 * FY - eye[1], eye[2]]; gl.frontFace(gl.CW); this.scene(MV, 1, R.RW, R.RH); gl.frontFace(gl.CCW); this.eye = eye; gl.bindTexture(gl.TEXTURE_2D, R.rt); gl.generateMipmap(gl.TEXTURE_2D);
@@ -177,9 +202,9 @@ export class Stage {
   }
   scene(VP, mirror, W, H, part = '') {
     const gl = this.gl, k = this.far; gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true); if (part === 'deska') { this.common(this.pMen, VP, 1, 0, W, H); this.men(this.pMen.u); return; }
-    if (!mirror) this.depthFirst(VP, part); this.common(this.pRoom, VP, k, mirror, W, H); const u = this.pRoom.u; if (part && u.uSpot) { gl.uniform4fv(u.uSpot, new Float32Array(12)); gl.uniform1f(u.uDusk, this.shade || 0); } gl.uniformMatrix4fv(u.uM, false, ident()); draw(gl, this.m.room); draw(gl, this.m.outer); const glass = [];
-    for (const n in this.things) { const i = this.things[n]; if (i.hide || (mirror && !MIRROR.test(n))) continue; if (i.alpha) { glass.push(n); continue; } this.thing(u, n); }
-    if (!mirror && !part) { this.common(this.pMen, VP, 1, mirror, W, H); this.men(this.pMen.u); }
+    if (!mirror) this.depthFirst(VP, part); this.common(this.pRoom, VP, k, mirror, W, H); const u = this.pRoom.u; if (part && u.uSpot) { gl.uniform4fv(u.uSpot, new Float32Array(12)); gl.uniform1f(u.uDusk, this.shade || 0); } gl.uniformMatrix4fv(u.uM, false, ident()); draw(gl, this.m['room' + this.room]); draw(gl, this.m['outer' + this.room]); const glass = [];
+    for (const n in this.things) { const i = this.things[n]; if (i.hide || i.room !== this.room || (mirror && !MIRROR.test(n))) continue; if (i.alpha) { glass.push(n); continue; } this.thing(u, n); }
+    if (!mirror && !part && !this.room) { this.common(this.pMen, VP, 1, mirror, W, H); this.men(this.pMen.u); }
     if (glass.length && !mirror) { this.common(this.pRoom, VP, k, mirror, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); for (const n of glass) { gl.uniform1f(u.uAlpha, this.things[n].alpha); this.thing(u, n); } gl.depthMask(true); gl.disable(gl.BLEND); }
   }
   photo(g, { size = 192, yaw = 0, pitch = 0.2, fov = 0.42 } = {}) { // jediný předmět na průhledném pozadí
@@ -194,15 +219,15 @@ export class Stage {
     for (const x of [C, D]) gl.deleteRenderbuffer(x); gl.deleteFramebuffer(f); gl.deleteFramebuffer(f2); gl.deleteTexture(t); gl.deleteVertexArray(m.vao);
     const big = document.createElement('canvas'), o = document.createElement('canvas'); big.width = big.height = S; o.width = o.height = size; const im = new ImageData(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = ((S - 1 - y) * S + x) * 4, j = (y * S + x) * 4, A = px[i + 3] || 1; for (let k = 0; k < 3; k++) im.data[j + k] = Math.min(255, px[i + k] * 255 / A); im.data[j + 3] = px[i + 3]; } big.getContext('2d').putImageData(im, 0, 0); const c2 = o.getContext('2d'); c2.imageSmoothingQuality = 'high'; c2.drawImage(big, 0, 0, size, size); return o;
   }
-  depthFirst(VP, part) { const gl = this.gl, u = this.pZ.u, d = (m, n = m.n) => { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, n, m.type, 0); }; gl.useProgram(this.pZ.p); gl.colorMask(false, false, false, false); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uM, false, ident()); if (!part && !this.spin) d(this.m.board); d(this.m.room, this.m.room.solid); d(this.m.outer, this.m.outer.solid); for (const n in this.things) { const i = this.things[n], m = this.m[i.mesh]; if (i.hide || i.alpha || !m.solid) continue; gl.uniformMatrix4fv(u.uM, false, this.pose(n)); d(m, m.solid); } gl.colorMask(true, true, true, true); }
-  pose(n) { const i = this.things[n]; let T = this.where(n); if (i.hinge) T = mul(T, rot(-i.hinge * (this.doors ?? 1) * 1.95, 0, 1, 0)); if (i.open) T = mul(T, rot(i.open, 1, 0, 0)); return T; }
-  thing(u, n) { const gl = this.gl, i = this.things[n]; gl.uniformMatrix4fv(u.uM, false, this.pose(n)); gl.uniform1f(u.uGlow, i.glow); gl.uniform1f(u.uLit, i.lit || 0); draw(gl, this.m[i.mesh]); }
+  depthFirst(VP, part) { const gl = this.gl, u = this.pZ.u, d = (m, n = m.n) => { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, n, m.type, 0); }; gl.useProgram(this.pZ.p); gl.colorMask(false, false, false, false); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uM, false, ident()); const A = this.m['room' + this.room], B = this.m['outer' + this.room]; if (!part && !this.spin && !this.room) d(this.m.board); d(A, A.solid); d(B, B.solid); for (const n in this.things) { const i = this.things[n], m = this.m[i.mesh]; if (i.hide || i.alpha || i.room !== this.room || !m.solid) continue; gl.uniformMatrix4fv(u.uM, false, this.pose(n)); d(m, m.solid); } gl.colorMask(true, true, true, true); }
+  pose(n) { const i = this.things[n]; let T = this.where(n); if (i.hinge) T = mul(T, rot(i.hinge * (this.doors ?? 1) * 1.95, 0, 1, 0)); if (i.open) T = mul(T, rot(i.open, 1, 0, 0)); return T; }
+  thing(u, n) { const gl = this.gl, i = this.things[n]; gl.uniformMatrix4fv(u.uM, false, this.pose(n)); gl.uniform1f(u.uGlow, i.glow); gl.uniform1f(u.uLit, i.lit || 0); if (i.view && u.uWay) { const v = this.views?.[i.view], t = this.way.k === i.view ? this.way.t : 0, a = 288 / 600, A = this.w / this.h; gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, v ? v.t : null); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, t ? this.nx.t : null); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uView, 9); gl.uniform1i(u.uNext, 10); gl.uniform4f(u.uWay, t, clamp(t * 4), Math.min(1, a / A), Math.min(1, A / a)); } draw(gl, this.m[i.mesh]); }
   common(P, VP, k, mirror, W, H) {
-    const gl = this.gl, u = P.u, d = this.dim; gl.useProgram(P.p); const f = this.reduced ? 1 : 0.94 + 0.06 * Math.sin(this.time * 3.1);
-    gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uSM, false, this.SM); gl.uniformMatrix4fv(u.uSun, false, this.SUNM); gl.uniform3fv(u.uEye, this.eye); gl.uniform3fv(u.uLamp, LAMP); gl.uniform3fv(u.uLampCol, [1.0, 0.84, 0.62].map((x) => x * d * (this.lampK ?? 1) * 1.9)); gl.uniform3fv(u.uSunDir, SUN); gl.uniform3fv(u.uSunCol, [1.0, 0.83, 0.58].map((x) => x * d * (P === this.pMen ? k * this.far ** 2 : k) * this.sun * 2.2));
-    const on = this.flameOn, C = this.plan.candles[1], cl = (on[0] + on[1] + on[2]) / 3, cr = (on[3] + on[4] + on[5]) / 3; if (u.uCandL) { gl.uniform3fv(u.uCandL, [-C, 4.4, this.plan.candleZ + 0.9]); gl.uniform3fv(u.uCandR, [C, 4.4, this.plan.candleZ + 0.9]); gl.uniform3fv(u.uCandCol, [1, 0.56, 0.22].map((x) => x * f * 1.5 * (cl + cr) / 2 * (0.4 + 0.6 * k))); gl.uniform4fv(u.uBox, this.uBox); gl.uniform1i(u.uBoxN, this.boxN); gl.uniform1f(u.uFloorY, FY); }
-    gl.uniform4fv(u.uA, this.uA); gl.uniform4fv(u.uB, this.uB); gl.uniform1f(u.uDim, d * k); gl.uniform1f(u.uTime, this.reduced ? 0 : this.time); gl.uniform1f(u.uFlash, this.flash); gl.uniform1f(u.uExpo, this.expo ?? 1); gl.uniform1f(u.uMirror, mirror); gl.uniform1f(u.uFloorY, FY); gl.uniform2f(u.uRes, W, H);
-    [[this.tGrain, u.uGrain], [this.tDecal, u.uDecal], [this.tFloor, u.uFloor], [this.tBoard, u.uBoard], [this.ao.t, u.uAO], [this.tMarks, u.uMarks], [this.shadow.t, u.uShadow], [this.sunMap.t, u.uSunMap], [mirror ? null : this.rt.rt, u.uRefl]].forEach(([t, loc], i) => { if (!loc) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, i); }); gl.activeTexture(gl.TEXTURE0);
+    const gl = this.gl, u = P.u, d = this.dim, Q = this.rooms[this.room], lamp = Q.lamp || LAMP; gl.useProgram(P.p); const f = this.reduced ? 1 : 0.94 + 0.06 * Math.sin(this.time * 3.1);
+    gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniformMatrix4fv(u.uSM, false, this.SM); gl.uniformMatrix4fv(u.uSun, false, this.SUNM); gl.uniform3fv(u.uEye, this.eye); gl.uniform3fv(u.uLamp, lamp); gl.uniform3fv(u.uLampCol, [1.0, 0.84, 0.62].map((x) => x * d * (this.lampK ?? 1) * (Q.lampK ?? 1) * 1.9)); gl.uniform1f(u.uWinX, this.plan.N ? 28 : 31); gl.uniform3fv(u.uSunDir, SUN); gl.uniform3fv(u.uSunCol, [1.0, 0.83, 0.58].map((x) => x * d * (P === this.pMen ? k * this.far ** 2 : k) * this.sun * Q.sun * 2.2));
+    const on = this.room ? [1, 1, 1, 1, 1, 1] : this.flameOn, cl = (on[0] + on[1] + on[2]) / 3, cr = (on[3] + on[4] + on[5]) / 3; if (u.uCandL) { gl.uniform3fv(u.uCandL, Q.light[0]); gl.uniform3fv(u.uCandR, Q.light[1]); gl.uniform1f(u.uGild, Q.gild); { const n = new Float32Array(16); if (!this.room) this.plan.angels.forEach((M4, i) => { const h = this.plan.niches.find((q) => Math.abs(q[0] - M4[12]) < 0.1 && Math.abs(q[1] - M4[13]) < 0.1), a = h[1] - 0.45, b = h[2] + this.plan.nr + 0.6; n.set([M4[12], (a + b) / 2, (b - a) / 2, this.night[i]], i * 4); }); gl.uniform4fv(u.uNight, n); } gl.uniform3fv(u.uCandCol, [1, 0.56, 0.22].map((x) => x * f * 1.5 * (cl + cr) / 2 * (0.4 + 0.6 * k))); gl.uniform4fv(u.uBox, Q.boxes); gl.uniform1i(u.uBoxN, Q.boxN); }
+    gl.uniform4fv(u.uA, this.uA); gl.uniform4fv(u.uB, this.uB); gl.uniform1f(u.uDim, d * k); gl.uniform1f(u.uTime, this.reduced ? 0 : this.time); gl.uniform1f(u.uFlash, this.flash); gl.uniform1f(u.uExpo, this.expo ?? 1); gl.uniform1f(u.uMirror, mirror || (this.flat ? 1 : 0)); gl.uniform1f(u.uFloorY, this.flat ? -99 : FY); gl.uniform2f(u.uRes, W, H);
+    [[this.tGrain, u.uGrain], [this.tDecal, u.uDecal], [this.tFloor, u.uFloor], [this.tBoard, u.uBoard], [this.ao.t, u.uAO], [this.tMarks, u.uMarks], [this.shadow.t, u.uShadow], [this.sunMap.t, u.uSunMap], [mirror || this.flat ? null : this.rt.rt, u.uRefl]].forEach(([t, loc], i) => { if (!loc) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, i); }); gl.activeTexture(gl.TEXTURE0);
     if (u.uSpot) { gl.uniform4fv(u.uSpot, this.spots); gl.uniform1f(u.uDusk, this.dusk); }
     gl.uniform1f(u.uGlow, 0); gl.uniform1f(u.uAlpha, 1); gl.uniform1f(u.uLit, 0); gl.uniform1f(u.uHeat, 0); gl.uniform3f(u.uGlowCol, 1, 0.76, 0.36);
   }
@@ -220,12 +245,12 @@ export class Stage {
   }
   drawShadow() {
     const gl = this.gl, P = this.pSh; this.SM = mul(perspective(0.86, 1, 6, 24), lookAt(LAMP, [0, 0, 0], [0, 0, -1])); this.depthPass(this.shadow, this.SM, 1.4, 2.6); gl.uniformMatrix4fv(P.u.uM, false, ident());
-    for (const p of this.pieces.values()) if (!p.off && (p.alpha ?? 1) > 0.4) this.parts(p, (m, M4) => { gl.uniformMatrix4fv(P.u.uM, false, M4); draw(gl, m); }); if (this.free) for (const k of ['hodiny']) if (!this.things[k].hide) { gl.uniformMatrix4fv(P.u.uM, false, this.where(k)); draw(gl, this.m[this.things[k].mesh]); }
+    if (!this.room) for (const p of this.pieces.values()) if (!p.off && (p.alpha ?? 1) > 0.4) this.parts(p, (m, M4) => { gl.uniformMatrix4fv(P.u.uM, false, M4); draw(gl, m); }); if (this.free && !this.room) for (const k of ['hodiny']) if (!this.things[k].hide) { gl.uniformMatrix4fv(P.u.uM, false, this.where(k)); draw(gl, this.m[this.things[k].mesh]); }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   drawSun() {
-    const gl = this.gl, P = this.pSh, c = [0, 3, 0], E = this.plan.N ? 26 : 31; this.SUNM = mul(ortho(-E, E, -20, 24, 5, 95), lookAt(c.map((v, i) => v + SUN[i] * 50), c, [0, 1, 0])); this.depthPass(this.sunMap, this.SUNM, 1.5, 3); gl.uniformMatrix4fv(P.u.uM, false, ident()); draw(gl, this.m.room);
-    for (const k in this.things) { const i = this.things[k]; if (i.hide || i.alpha) continue; gl.uniformMatrix4fv(P.u.uM, false, this.pose(k)); draw(gl, this.m[i.mesh]); }
+    const gl = this.gl, P = this.pSh, c = [0, 3, 0], E = this.plan.N ? 26 : 31; this.SUNM = mul(ortho(-E, E, -20, 24, 5, 95), lookAt(c.map((v, i) => v + SUN[i] * 50), c, [0, 1, 0])); this.depthPass(this.sunMap, this.SUNM, 1.5, 3); gl.uniformMatrix4fv(P.u.uM, false, ident()); draw(gl, this.m['room' + this.room]);
+    for (const k in this.things) { const i = this.things[k]; if (i.hide || i.alpha || i.room !== this.room) continue; gl.uniformMatrix4fv(P.u.uM, false, this.pose(k)); draw(gl, this.m[i.mesh]); }
     gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
   depthPass(t, M4, a, b) { const gl = this.gl, P = this.pSh; gl.bindFramebuffer(gl.FRAMEBUFFER, t.f); gl.viewport(0, 0, t.size, t.size); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.colorMask(false, false, false, false); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(a, b); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.useProgram(P.p); gl.uniformMatrix4fv(P.u.uSM, false, M4); }
@@ -237,14 +262,14 @@ export class Stage {
   fxOn(VP, test, R) { const gl = this.gl, u = this.pFx.u; gl.useProgram(this.pFx.p); gl.bindVertexArray(this.quad); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uT, this.reduced ? 0 : this.time); gl.uniform1f(u.uTest, test); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, test ? R.z : null); gl.uniform1i(u.uDepth, 0); if (test) gl.uniform2f(u.uK, R.w / R.W / R.W, R.h / R.H / R.H); return u; }
   one(u, o, X, Y, r, c, kind, seed) { const gl = this.gl; gl.uniform3fv(u.uO, o); gl.uniform3fv(u.uX, X); gl.uniform3fv(u.uY, Y); gl.uniform1f(u.uRot, r); gl.uniform4fv(u.uCol, c); gl.uniform1f(u.uKind, kind); gl.uniform1f(u.uSeed, seed); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   beams(VP) { // sloupy světla z oken
-    if (!this.free || this.sun < 0.05 || this.far < 0.6) return; const gl = this.gl, u = this.fxOn(VP, 0), z = norm(this.eye.map((v, i) => v - [0, 6, -4][i])), k = this.sun * this.dim;
-    for (const [zz, w, a] of [[1.98, 1.7, 0.2], [10.98, 1.7, 0.15], [-7.02, 1.5, 0.16]]) { const s = [-28, 17, zz], L = 27, mid = s.map((v, i) => v - SUN[i] * L), side = norm(cross(SUN, z)); this.one(u, mid, side.map((v) => v * w * 1.5), SUN.map((v) => v * L), 0, [1, 0.82, 0.55, a * k], 4, zz + 20); }
+    if (!this.free || this.room || this.sun < 0.05 || this.far < 0.6) return; const gl = this.gl, u = this.fxOn(VP, 0), z = norm(this.eye.map((v, i) => v - [0, 6, -4][i])), k = this.sun * this.dim;
+    for (const [zz, w, a] of [[1.98, 1.7, 0.2], [10.98, 1.7, 0.15], [-7.02, 1.5, 0.16]]) { const s = [this.plan.N ? -28 : -31, 17, zz], L = 27, mid = s.map((v, i) => v - SUN[i] * L), side = norm(cross(SUN, z)), e = this.eye.map((v, i) => v - mid[i]), t = e[0] * SUN[0] + e[1] * SUN[1] + e[2] * SUN[2], far = Math.hypot(...e.map((v, i) => v - SUN[i] * t)); /* oko uvnitř sloupu by vidělo jen mlhu */ this.one(u, mid, side.map((v) => v * w * 1.5), SUN.map((v) => v * L), 0, [1, 0.82, 0.55, a * k * clamp((far - 2) / 6)], 4, zz + 20); }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
   drawFx(VP, R) {
-    const flames = this.free && this.flameOn.some((x) => x > 0.02); if (!this.fx.length && !flames && !this.fires.size) return; const gl = this.gl, u = this.fxOn(VP, 1, R), V = this.V, X = [V[0], V[4], V[8]], Y = [V[1], V[5], V[9]], U = [0, 1, 0], m = (v, s) => v.map((x) => x * s), now = this.time;
-    if (flames) this.plan.flames.forEach((p, i) => { const k = this.flameOn[i]; if (k < 0.02) return; const h = 0.42 * k * (this.reduced ? 1 : 0.95 + 0.07 * Math.sin(now * 9 + i * 2.1)), o = [p[0], p[1] + h * 0.92, p[2]]; this.one(u, o, m(X, 3.1), m(Y, 3.1), 0, [1, 0.56, 0.2, 0.30 * k], 1, i); this.one(u, o, m(X, 0.85), m(Y, 0.85), 0, [1, 0.7, 0.36, 0.5 * k], 1, i); this.one(u, o, m(X, h * 0.46), m(U, h), 0, [1, 1, 1, this.reduced ? 0 : 0.5], 3, i * 3.7); });
-    for (const f of this.fires.values()) { const s = f.s ?? 1, q = this.world(f.p); if (!f.a) continue; this.one(u, [q[0], q[1] + 0.42 * s, q[2]], m(X, 0.9 * s), m(Y, 0.9 * s), 0, [1, 0.42, 0.1, 0.5 * f.a], 1, 0); this.one(u, [q[0], q[1] + 0.5 * s * (f.h || 1), q[2]], m(X, 0.44 * s), m(U, 0.56 * s * (f.h || 1)), 0, [1, 1, 1, f.a], 6, f.seed); }
+    const rm = this.room, list = rm ? this.rooms[rm].flames : this.plan.flames, fade = rm ? clamp((this.time - (this.since || 0)) * 4) : 1, flames = this.free && (rm ? list.length : this.flameOn.some((x) => x > 0.02)); if (!this.fx.length && !flames && !this.fires.size) return; const gl = this.gl, u = this.fxOn(VP, 1, R), V = this.V, X = [V[0], V[4], V[8]], Y = [V[1], V[5], V[9]], U = [0, 1, 0], m = (v, s) => v.map((x) => x * s), now = this.time;
+    if (flames) list.forEach((p, i) => { const k = rm ? fade : this.flameOn[i]; if (k < 0.02) return; const h = 0.42 * k * (this.reduced ? 1 : 0.95 + 0.07 * Math.sin(now * 9 + i * 2.1)), o = [p[0], p[1] + h * 0.92, p[2]]; this.one(u, o, m(X, 3.1), m(Y, 3.1), 0, [1, 0.56, 0.2, 0.30 * k], 1, i); this.one(u, o, m(X, 0.85), m(Y, 0.85), 0, [1, 0.7, 0.36, 0.5 * k], 1, i); this.one(u, o, m(X, h * 0.46), m(U, h), 0, [1, 1, 1, this.reduced ? 0 : 0.5], 3, i * 3.7); });
+    for (const f of this.fires.values()) { if ((f.room || 0) !== rm || (f.lobby && !this.free)) continue; const s = f.s ?? 1, q = this.world(f.p); if (!f.a) continue; this.one(u, [q[0], q[1] + 0.42 * s, q[2]], m(X, 0.9 * s), m(Y, 0.9 * s), 0, [1, 0.42, 0.1, 0.5 * f.a], 1, 0); this.one(u, [q[0], q[1] + 0.5 * s * (f.h || 1), q[2]], m(X, 0.44 * s), m(U, 0.56 * s * (f.h || 1)), 0, [1, 1, 1, f.a], 6, f.seed); }
     for (const f of [...this.fx]) { f.t0 ??= now; const k = (now - f.t0 - (f.delay || 0)) / f.life; if (k < 0) continue; if (k >= 1) { this.fx.splice(this.fx.indexOf(f), 1); continue; } const o = f.at(k), a = f.flat ? [1, 0, 0] : X, b = f.flat ? [0, 0, -1] : f.up ? U : Y; this.one(u, o.p, m(a, o.s), m(b, o.s * (o.sy || 1)), o.r || 0, o.c, f.kind, f.seed || 0); }
     gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }

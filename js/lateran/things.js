@@ -1,7 +1,7 @@
 // Předměty, kterými se ovládá partie. Každý se vymodeluje, jednou vyfotí stejným světlem jako bazilika a leží pak na kamenné polici vedle desky.
-import { DETAIL, Mesh, lathe, roundBox, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, card, cyl, trans, rot, scale } from './shapes.js?v=74';
-import { chain, mul } from './mat.js?v=74';
-import { R, hourglass } from './nave.js?v=74';
+import { DETAIL, Mesh, lathe, roundBox, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, card, cyl, trans, rot, scale } from './shapes.js?v=75';
+import { chain, mul } from './mat.js?v=75';
+import { R, hourglass } from './nave.js?v=75';
 
 const PI = Math.PI, T = trans, X = (a) => rot(a, 1, 0, 0), Y = (a) => rot(a, 0, 1, 0), Z = (a) => rot(a, 0, 0, 1), FLIP = X(PI / 2), arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 
@@ -54,11 +54,8 @@ const MADE = {
   zvonky() { const g = new Mesh(); g.add(rod([-0.9, 0.62, 0], [0.9, 0.62, 0], 0.05, { mat: R.WOOD2, seg: 12 })); for (const [x, k] of [[-0.55, 0.72], [0.12, 0.98], [0.72, 0.6]]) { bellAt(g, T(x, 0.55 - 0.86 * k, x * 0.1), k); g.add(rod([x, 0.62, 0], [x, 0.5, 0], 0.035, { mat: R.LEATHER, seg: 8 })); } return g; },
   varhany() { const g = new Mesh(); g.add(roundBox(1.8, 0.42, 0.7, 0.05, { mat: R.WOOD }), T(0, -0.8, 0)); g.add(roundBox(1.5, 0.08, 0.34, 0.02, { mat: R.CREAM, n: 1 }), T(0, -0.62, 0.42)); for (let i = 0; i < 8; i++) g.add(roundBox(0.08, 0.05, 0.2, 0.01, { mat: R.BLACK, n: 1 }), T(-0.62 + i * 0.178, -0.56, 0.36)); for (let i = 0; i < 6; i++) { const h = 1.55 - i * 0.19, x = -0.7 + i * 0.28; g.add(lathe([[0.03, 0], [0.115, 0.2, R.SILVER, 1], [0.115, h, R.SILVER, 1], [0.09, h], [0, h - 0.05, R.BLACK]], { seg: 18, mat: R.SILVER }), T(x, -0.6, 0)); g.add(roundBox(0.12, 0.05, 0.03, 0.01, { mat: R.BLACK, n: 1 }), T(x, -0.28, 0.1)); } g.add(plate([[-0.9, 0.25], [0.86, -0.42], [0.86, -0.3], [-0.9, 0.38]], 0.06, 0.02, R.GOLD), T(0, 0, 0.12)); return g; },
   pravidla(uv, uv2) { const g = new Mesh(); g.add(card(1.0, 1.3, uv2, R.PAINT), T(0, 0, 0.04)); g.add(roundBox(1.04, 1.34, 0.02, 0.008, { mat: R.VELLUM, n: 1 }), T(0, 0, 0.02)); for (const y of [0.72, -0.72]) { g.add(rod([-0.6, y, 0.04], [0.6, y, 0.04], 0.13, { mat: R.VELLUM, seg: 20 })); g.add(rod([-0.78, y, 0.04], [0.78, y, 0.04], 0.05, { mat: R.WOOD, seg: 12 })); for (const s of [-1, 1]) g.add(ball(0.09, { mat: R.GOLD, seg: 14 }), T(s * 0.8, y, 0.04)); } return g; },
-  zasluhy() { // truhlička s mincemi
-    const g = new Mesh(); g.add(roundBox(1.6, 0.8, 1, 0.05, { mat: R.WOOD }), T(0, -0.45, 0)); g.add(loft(arc(8, (t) => { const a = t * PI; return [Math.sin(a) * 0.42, 1.6, 0.03, -Math.cos(a) * 0.5]; }), R.WOOD, { seg: 24, e: 0.3 }), chain(T(0, 0.0, -0.5), X(-1.15), T(0, 0, 0.5))); for (const x of [-0.55, 0.55]) g.add(roundBox(0.14, 0.84, 1.04, 0.03, { mat: R.IRON }), T(x, -0.45, 0)); g.add(roundBox(0.26, 0.3, 0.06, 0.02, { mat: R.GOLD }), T(0, -0.3, 0.52)); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = Math.sqrt(i / 46) * 0.62; g.add(cyl(0.13, 0.03, { mat: i % 7 ? R.GOLD : R.SILVER, seg: 16 }), chain(T(Math.cos(a) * r * 1.1, 0.02 + (0.62 - r) * 0.34 + (i % 3) * 0.03, Math.sin(a) * r * 0.62), Z(Math.sin(i * 3) * 0.6), X(Math.cos(i * 5) * 0.6))); } return g;
-  },
 };
-const LOOK = { vzdat: [0.25, 0.42], zasluhy: [-0.35, 0.5], varhany: [-0.35, 0.22], rozbor: [0.3, 0.2], hranice: [0.2, 0.1], dalsi: [0.3, 0.2], odveta: [0.15, 0.1], rada: [0.35, 0.12] };
+const LOOK = { vzdat: [0.25, 0.42], varhany: [-0.35, 0.22], rozbor: [0.3, 0.2], hranice: [0.2, 0.1], dalsi: [0.3, 0.2], odveta: [0.15, 0.1], rada: [0.35, 0.12] };
 
 // Vyfotí předměty na průhledné pozadí; vrátí { jméno: <canvas> }
 export const THINGS = Object.keys(MADE);

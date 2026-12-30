@@ -1,8 +1,8 @@
 // Schizma – svíčky na úvodu: šest oltářních svícnů po stranách stolce.
 // Na každé svíčce je vyrytý jeden znak z lemu Kodexu. Co všechno svíčky umějí, se v aplikaci nikde nepíše.
-import { PLACE, inOrder, sign } from './signs.js?v=74';
-import { curtain, sheet } from './puzzle.js?v=74';
-import { tap } from './sound.js?v=74';
+import { PLACE, inOrder, sign } from './signs.js?v=75';
+import { curtain, sheet } from './puzzle.js?v=75';
+import { tap } from './sound.js?v=75';
 
 const FLAME = '<i class="cd-fl"><svg viewBox="0 0 34 20"><path d="M17 3C13.6 8.4 12.8 11 12.8 13.2A4.2 4.2 0 0 0 21.2 13.2C21.2 10.8 19.7 7.8 17 3Z" fill="#ef8f1c"/><path d="M17 8C15.5 10.7 15.2 12 15.2 13.4A1.8 1.8 0 0 0 18.8 13.4C18.8 11.9 18.2 10.2 17 8Z" fill="#fff0a6"/></svg></i>'; // hýbe se obal, ne kresba: na to stačí grafická karta
 const WICK = '<path d="M17 20.500V15.500" stroke="#2a1608" stroke-width="1.300"/>';

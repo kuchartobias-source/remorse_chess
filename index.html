@@ -22,34 +22,39 @@
   <script>
     // Bazilika v prostoru potřebuje WebGL 2; ?puvodni ukáže původní vzhled
     if (!/[?&]puvodni\b/.test(location.search) && window.WebGL2RenderingContext) document.documentElement.classList.add('lat');
+    // Cestou z partie do lodi se stránka načítá znovu: poslední obraz ji zakrývá, dokud bazilika nestojí (js/lateran/main.js)
+    try {
+      const o = JSON.parse(sessionStorage.getItem('sz-obraz')); sessionStorage.removeItem('sz-obraz');
+      if (o && o.w === innerWidth && o.h === innerHeight && document.documentElement.classList.contains('lat')) { const s = document.createElement('style'); s.id = 'obraz-styl'; s.textContent = 'html::before{content:"";position:fixed;inset:0;z-index:2147483000;pointer-events:none;background:url(' + o.d + ') 0 0/100% 100%}'; document.head.appendChild(s); setTimeout(() => s.remove(), 9000); }
+    } catch (e) { /* bez úložiště nevadí */ }
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <!-- písma se stahují, aniž by na ně stránka čekala -->
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="css/style.css?v=74">
-  <link rel="stylesheet" href="css/fx.css?v=74">
-  <link rel="stylesheet" href="css/medieval.css?v=74">
-  <link rel="stylesheet" href="css/layout.css?v=74">
-  <link rel="stylesheet" href="css/scroll.css?v=74">
-  <link rel="stylesheet" href="css/frames.css?v=74">
-  <link rel="stylesheet" href="css/merits.css?v=74">
-  <link rel="stylesheet" href="css/seek.css?v=74">
-  <link rel="stylesheet" href="css/lateran.css?v=74">
-  <link rel="modulepreload" href="js/app.js?v=74">
-  <link rel="modulepreload" href="js/engine.js?v=74">
-  <link rel="modulepreload" href="js/pieces.js?v=74">
-  <link rel="modulepreload" href="js/fx.js?v=74">
-  <link rel="modulepreload" href="js/net.js?v=74">
-  <link rel="modulepreload" href="js/seek.js?v=74">
-  <link rel="modulepreload" href="js/rules.js?v=74">
-  <link rel="modulepreload" href="js/sound.js?v=74">
-  <link rel="modulepreload" href="js/music.js?v=74">
-  <link rel="modulepreload" href="js/ai.js?v=74">
-  <link rel="modulepreload" href="js/narrate.js?v=74">
-  <link rel="modulepreload" href="js/study.js?v=74">
-  <link rel="modulepreload" href="js/mind.js?v=74">
+  <link rel="stylesheet" href="css/style.css?v=75">
+  <link rel="stylesheet" href="css/fx.css?v=75">
+  <link rel="stylesheet" href="css/medieval.css?v=75">
+  <link rel="stylesheet" href="css/layout.css?v=75">
+  <link rel="stylesheet" href="css/scroll.css?v=75">
+  <link rel="stylesheet" href="css/frames.css?v=75">
+  <link rel="stylesheet" href="css/merits.css?v=75">
+  <link rel="stylesheet" href="css/seek.css?v=75">
+  <link rel="stylesheet" href="css/lateran.css?v=75">
+  <link rel="modulepreload" href="js/app.js?v=75">
+  <link rel="modulepreload" href="js/engine.js?v=75">
+  <link rel="modulepreload" href="js/pieces.js?v=75">
+  <link rel="modulepreload" href="js/fx.js?v=75">
+  <link rel="modulepreload" href="js/net.js?v=75">
+  <link rel="modulepreload" href="js/seek.js?v=75">
+  <link rel="modulepreload" href="js/rules.js?v=75">
+  <link rel="modulepreload" href="js/sound.js?v=75">
+  <link rel="modulepreload" href="js/music.js?v=75">
+  <link rel="modulepreload" href="js/ai.js?v=75">
+  <link rel="modulepreload" href="js/narrate.js?v=75">
+  <link rel="modulepreload" href="js/study.js?v=75">
+  <link rel="modulepreload" href="js/mind.js?v=75">
 </head>
 <body>
   <canvas id="stage" aria-hidden="true"></canvas>
@@ -274,6 +279,6 @@
       document.body.appendChild(t);
     }
   </script>
-  <script type="module" src="js/app.js?v=74" onerror="nenacteno()"></script>
+  <script type="module" src="js/app.js?v=75" onerror="nenacteno()"></script>
 </body>
 </html>

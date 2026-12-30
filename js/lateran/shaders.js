@@ -15,7 +15,8 @@ uniform vec3 uEye, uLamp, uLampCol, uSunDir, uSunCol, uCandL, uCandR, uCandCol, 
 uniform vec4 uSpot[3]; uniform float uDusk; // Boží světlo z kampaně: x, z, poloměr, síla
 uniform float uGlow, uAlpha, uLit, uDim, uTime, uExpo, uFlash, uMirror, uFloorY, uHeat; uniform vec2 uRes;
 uniform vec4 uBox[24]; uniform int uBoxN;
-uniform sampler2D uGrain, uDecal, uFloor, uBoard, uAO, uMarks, uRefl; uniform sampler2DShadow uShadow, uSunMap;
+uniform vec4 uNight[4], uWay; uniform float uGild, uWinX; // andělé ve tmě: x, y, půl výšky, síla; průchod obloukem: postup, prolnutí, výřez
+uniform sampler2D uGrain, uDecal, uFloor, uBoard, uAO, uMarks, uRefl, uView, uNext; uniform sampler2DShadow uShadow, uSunMap;
 out vec4 oC;
 const float PI = 3.14159265;
 
@@ -52,9 +53,13 @@ vec4 decal(vec2 uv) { vec4 t = texture(uDecal, uv); return vec4(lin(t.rgb / max(
 
 void main() {
   int m = vMat; vec4 A = uA[m], B = uB[m]; vec3 col = A.rgb, N = normalize(vN), emi = vec3(0.); float ro = A.a, me = B.x, coat = B.y, ao = vAo, thru = B.w; vec4 mk = vec4(0.);
-  vec3 V = normalize(uEye - vP); float glowMask = 0.;
+  vec3 V = normalize(uEye - vP); float glowMask = 0., near_ = smoothstep(.012, .003, length(fwidth(vP))); // drobný reliéf jen zblízka: zdálky by z něj bylo zrnění
   if (uMirror > .5 && vP.y < uFloorY + .01) discard;
 #ifdef ROOM
+  if (m == 53) { // pohled obloukem do vedlejší místnosti; při průchodu se srovná s obrazem přes celé okno
+    vec2 e = abs(vUv - .5) * 2.; vec3 a_ = texture(uView, vUv).rgb * (.42 + .5 * smoothstep(1.05, .6, e.x) * smoothstep(1.05, .75, e.y)), b_ = texture(uNext, mix((vUv - .5) * uWay.zw + .5, gl_FragCoord.xy / uRes, uWay.x)).rgb;
+    oC = vec4(mix(a_, b_, uWay.y) * min(1., uDim) * (1. + uGlow * 1.5), 1.); return;
+  }
   {
     vec3 an = abs(N); vec2 w = an.x > .6 ? vP.zy : an.y > .6 ? vP.xz : vP.xy; vec4 g1 = texture(uGrain, w * .031), g2 = texture(uGrain, w * .17 + .37), g3 = texture(uGrain, w * .63);
     float bl = g1.g * .6 + g2.g * .4, fine = g3.r, vein = 0., vein2 = 0.; if (m <= 12 || m == 14 || m == 33 || m == 40 || m == 52) { vein = 1. - abs(texture(uGrain, w * .045 + (g2.rg - .5) * .16).g * 2. - 1.); if (m != 40) vein2 = 1. - abs(texture(uGrain, w * .11 + (g1.gb - .5) * .3).b * 2. - 1.); }
@@ -70,18 +75,21 @@ void main() {
       if (m == 29) { vec2 px = vUv * vec2(4096., 3072.), c = px / 7.5, id = floor(c), f = fract(c) - .5; vec4 t = texture(uDecal, (id + .5) * 7.5 / vec2(4096., 3072.)); float far = smoothstep(.35, .8, length(fwidth(c))); vec3 k = lin(t.rgb), s = lin(texture(uDecal, vUv).rgb); float h = h21(id), gr = smoothstep(.5, .40, max(abs(f.x), abs(f.y)));
         col = mix(mix(vec3(.05, .04, .03), k * (.72 + .55 * h), gr), s * .92, far); float gold = smoothstep(.10, .32, k.r - k.b * 1.4) * smoothstep(.05, .2, k.g); N = normalize(N + (vec3(h21(id + 3.1), h21(id + 7.7), h21(id + 1.3)) - .5) * .30 * (1. - far)); ro = mix(.42, .30, gold); me = gold * .55; coat = .25; }
       else { vec4 t = decal(vUv); if (t.a < .5) discard; col = t.rgb * (.88 + .22 * bl); }
-    } else if (m == 30) { vec4 t = decal(vUv); if (t.a < .5) discard; float wv = texture(uGrain, w * 2.1).r; col = t.rgb * (.80 + .36 * wv); N = bump(N, wv * .02, 1.); } // látka
+    } else if (m == 30) { vec4 t = decal(vUv); if (t.a < .5) discard; float wv = texture(uGrain, w * 2.1).r; col = t.rgb * (.80 + .36 * wv); N = bump(N, wv * .02, near_); } // látka
     else if (m == 31) { vec4 t = decal(vUv); if (t.a < .4) discard; col = t.rgb; float g = smoothstep(.10, .34, col.r - col.b * 1.5) * smoothstep(.08, .2, col.g) * step(col.g, col.r); me = g * .6; ro = mix(.5, .34, g); } // malba na zlatě
-    else if (m == 20 || m == 21) { vec2 q = an.y > .6 ? vP.zx : w; float gr = texture(uGrain, vec2(q.x * .6, q.y * .05) + g2.rg * .05).g, l = texture(uGrain, vec2(q.x * 2.7, q.y * .16)).r; col *= (.55 + .75 * gr) * (.75 + .5 * l); ro += (l - .5) * .2; N = bump(N, l * .02 + gr * .03, 1.); }
+    else if (m == 20 || m == 21) { vec2 q = an.y > .6 ? vP.zx : w; float gr = texture(uGrain, vec2(q.x * .6, q.y * .05) + g2.rg * .05).g, l = texture(uGrain, vec2(q.x * 2.7, q.y * .16)).r; col *= (.55 + .75 * gr) * (.75 + .5 * l); ro += (l - .5) * .2; N = bump(N, l * .02 + gr * .03, near_); }
     else if (m == 22 || m == 23) { float wv = texture(uGrain, w * 1.4).r; col *= .72 + .5 * wv; float rim = pow(1. - max(dot(N, V), 0.), 2.5); emi += col * rim * .22 * uDim; } // samet
-    else if (m == 24 || m == 25) { col *= .82 + .34 * bl; N = bump(N, g3.a * .015, 1.); }
-    else if (m == 26) { col *= .6 + .8 * g3.g; N = bump(N, g3.a * .03, 1.); }
+    else if (m == 24 || m == 25) { col *= .82 + .34 * bl; N = bump(N, g3.a * .015, near_); }
+    else if (m == 26) { col *= .6 + .8 * g3.g; N = bump(N, g3.a * .03, near_); }
     else if (m == 27) { emi += vec3(1., .52, .18) * smoothstep(-1.1, 0., vL.y) * uLit * .9; } // vosk prosvítá pod plamenem
     else if (m == 32) { col *= .55 + .9 * texture(uGrain, w * 3.).r; }
     else if (m == 37) { vec2 q = abs(fract(vP.xz / 5.) - .5); float e = max(q.x, q.y), f = length(fract(vP.xz / 5.) - .5); col = mix(vec3(.05, .09, .22), col, max(step(.38, e), step(f, .2) * (.6 + .4 * sin(atan(fract(vP.z / 5.) - .5, fract(vP.x / 5.) - .5) * 8.)))); me = .5; } // kazetový strop
     else if (m == 39) { vec2 q = vec2(vP.z, vP.y) / .78, c = fract(q) - .5, e = fract(q + .5) - .5; float d = min(length(c) - .36, length(e) - .10), aa = fwidth(q.x) + fwidth(q.y), hole = smoothstep(aa, -aa, d); emi = mix(vec3(.30, .23, .15), mix(vec3(1.25, .92, .52), vec3(1.5, 1.28, .92), bl), hole) * uSunCol.r * .62; } // okno: mramorová mřížka s alabastrem
     else if (m == 40) { col *= .90 + .16 * bl; col = mix(col, col * vec3(.80, .74, .66), smoothstep(.88, 1., vein) * .5); ro += (fine - .5) * .12; } // sochy
     else if (m == 41) { emi = A.rgb * (.4 + 2.2 * uLit); col = A.rgb; } // svítící zlato (svatozář)
+    else if (m == 54) { emi += vec3(1.1, .16, .05) * (.22 + .9 * pow(1. - max(dot(N, V), 0.), 1.6)); } // hořící srdce
+    else if (m == 55) { vec2 q = vP.xz * 1.7; float t_ = uTime * .8; N = normalize(N + vec3(sin(q.x * 1.3 + q.y + t_) + .6 * sin(q.y * 2.3 - q.x * .7 - t_ * 1.4), 0., cos(q.y * 1.7 - q.x * .6 + t_ * .9) + .6 * sin(q.x * 2.9 + t_ * 1.2)) * .035); } // voda
+    else if (m == 56) { emi = lin(texture(uDecal, vUv).rgb) * uLit; col = vec3(0.); } // co je vidět škvírou dveří
     else if (m != 38) { col *= .90 + .2 * bl; ro = clamp(ro + (fine - .5) * .1, .05, 1.); }
     if (m == 15 || m == 52 || m == 13) for (int i = 0; i < uBoxN; i++) { float d = sdBox(vP, uBox[i * 2].xyz, uBox[i * 2 + 1].xyz); ao *= 1. - uBox[i * 2].w * exp(-max(d, 0.) * .9); }
     float cy = vP.y - uFloorY; ao *= 1. - .34 * exp(-cy * .55) * (1. - an.y); if (m == 15) ao *= 1. - .30 * smoothstep(-6., -12., vP.z);
@@ -121,10 +129,10 @@ void main() {
   // věnec svíček nad stolem
   { vec3 L = uLamp - vP; float d2 = dot(L, L); L /= sqrt(d2); float cone = smoothstep(.38, .82, L.y); LIGHT(L, uLampCol * cone * pcf(uShadow, vS, .0011, 1.7 / 2048.) * 46. / (d2 + 6.)) }
   // slunce vysokými okny vlevo
-  if (uSunCol.r > .001) { vec3 q = vP + uSunDir * ((-28. - vP.x) / uSunDir.x); float z = fract(q.z / 9. + .28) - .5, win = smoothstep(.24, .17, abs(z)) * smoothstep(9., 10.5, q.y) * smoothstep(24.5, 23., q.y - 1.5 * (1. - z * z * 20.)); if (win > .01) LIGHT(uSunDir, uSunCol * win * pcf(uSunMap, vD, .0016, 1.3 / 2048.)) }
+  if (uSunCol.r > .001) { vec3 q = vP + uSunDir * ((-uWinX - vP.x) / uSunDir.x); float z = fract(q.z / 9. + .28) - .5, win = smoothstep(.24, .17, abs(z)) * smoothstep(9., 10.5, q.y) * smoothstep(24.5, 23., q.y - 1.5 * (1. - z * z * 20.)); if (win > .01) LIGHT(uSunDir, uSunCol * win * pcf(uSunMap, vD, .0016, 1.3 / 2048.)) }
 #ifdef ROOM
   { vec3 L = uCandL - vP; float d2 = dot(L, L); LIGHT(L / sqrt(d2), uCandCol * 1. / (d2 * .12 + 1.4)) } { vec3 L = uCandR - vP; float d2 = dot(L, L); LIGHT(L / sqrt(d2), uCandCol * 1. / (d2 * .12 + 1.4)) }
-  { vec3 L = vec3(0., 12.5, -9.) - vP; float d2 = dot(L, L); float wr = dot(N, L / sqrt(d2)) * .5 + .5; c += dif * vec3(1., .66, .26) * wr * wr * uDim * 1.5 / (d2 * .035 + 1.6) * ao; } // zlatý odlesk konchy
+  { vec3 L = vec3(0., 12.5, -9.) - vP; float d2 = dot(L, L); float wr = dot(N, L / sqrt(d2)) * .5 + .5; c += dif * vec3(1., .66, .26) * wr * wr * uDim * uGild * 1.5 / (d2 * .035 + 1.6) * ao; } // zlatý odlesk konchy
 #endif
   c *= mix(1., ao, .55);
   vec3 R = reflect(-V, N); float so = clamp(pow(nv + ao, exp2(-16. * ro - 1.)) - 1. + ao, 0., 1.); vec3 Fr = F0 + (max(vec3(1. - ro), F0) - F0) * pow(1. - nv, 5.);
@@ -140,7 +148,10 @@ void main() {
 #ifndef ROOM
   if (uDusk + uSpot[0].w > .001) { float sp = 0., op = 0.; for (int i = 0; i < 3; i++) { float k = smoothstep(uSpot[i].z * 1.22, uSpot[i].z * .5, distance(vP.xz, uSpot[i].xy)); op = max(op, k * step(.01, uSpot[i].w)); sp = max(sp, k * uSpot[i].w); } c *= 1. - uDusk * (1. - op); c += dif * vec3(1., .86, .60) * sp * .55 * max(N.y * .6 + .4, 0.); }
 #endif
-  c += emi; c += uGlowCol * uGlow * (.10 + .95 * pow(1. - nv, 2.2)); c += vec3(1., .8, .55) * uFlash * (dif * 2.5 + .1);
+#ifdef ROOM
+  if (vP.z < -7.) for (int i = 0; i < 4; i++) if (uNight[i].w != 0.) c *= 1. - uNight[i].w * smoothstep(2.4, 2., abs(vP.x - uNight[i].x)) * smoothstep(0., .5, uNight[i].z - abs(vP.y - uNight[i].y));
+#endif
+  c += emi; c += c * uGlow * 1.3 + uGlowCol * uGlow * (.03 + .3 * pow(1. - nv, 3.)); c += vec3(1., .8, .55) * uFlash * (dif * 2.5 + .1);
   // prach v paprscích a lehký opar dozadu
 #ifdef ROOM
   { float d = length(vP - uEye), f = 1. - exp(-max(d - 14., 0.) * .0085); c = mix(c, vec3(.42, .31, .19) * uDim, f * .55); }

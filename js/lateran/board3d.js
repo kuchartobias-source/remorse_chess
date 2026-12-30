@@ -1,6 +1,6 @@
 // Šachovnice v prostoru. Pravidla, pořadí událostí i ohlášení má dál BoardView v app.js; tady se mění jen to, čím se kreslí.
-import { sqX, sqZ, ease } from './stage.js?v=74';
-import { HEIGHT } from './men.js?v=74';
+import { sqX, sqZ, ease } from './stage.js?v=75';
+import { HEIGHT } from './men.js?v=75';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 const PENANCE = lin('#7a2fa8'), CROSS = lin('#c79a3c'), rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
