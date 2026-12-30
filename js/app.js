@@ -1,19 +1,19 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=73';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=73';
-import { FX } from './fx.js?v=73';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=73';
-import { setupSeek } from './seek.js?v=73';
-import { Study } from './study.js?v=73'; // rada proti stroji a rozbor partie
-import * as Lim from './limit.js?v=73';
-import { trim } from './signs.js?v=73';
-import { RULES_HTML } from './rules.js?v=73';
-import { sfx, playEvents, prepare, unlock, tap, isMuted, setMuted, getCtx } from './sound.js?v=73';
-import { MusicPlayer } from './music.js?v=73';
+import * as E from './engine.js?v=74';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=74';
+import { FX } from './fx.js?v=74';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=74';
+import { setupSeek } from './seek.js?v=74';
+import { Study } from './study.js?v=74'; // rada proti stroji a rozbor partie
+import * as Lim from './limit.js?v=74';
+import { trim } from './signs.js?v=74';
+import { RULES_HTML } from './rules.js?v=74';
+import { sfx, playEvents, prepare, unlock, tap, isMuted, setMuted, getCtx } from './sound.js?v=74';
+import { MusicPlayer } from './music.js?v=74';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=73';
-import { narrate, NAME, PLAYER } from './narrate.js?v=73';
+import { LEVELS, loadModel } from './ai.js?v=74';
+import { narrate, NAME, PLAYER } from './narrate.js?v=74';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -34,7 +34,7 @@ const inqWord = (n) => (n >= 1 && n <= 4 ? 'inkvizice' : 'inkvizic');
 const mini = (t, c) => `<span class="mini ${c}">${pieceSVG(t)}</span>`;
 // Znamení druhu braní: v rohu cílového pole i v zápisu tahů (Svedení žádné nemá)
 const CAP_ICON = { penance: ICON.blood, burn: ICON.fire, execute: ICON.fire, crusade: ICON.sword, inquisition: ICON.seal, ambush: ICON.sword };
-const params = new URLSearchParams(location.hash.slice(1));
+let params = new URLSearchParams(location.hash.slice(1));
 
 const INFO = {
   K: 'Papež – táhne o 1 pole. Soupeřovu figurku smí odstranit jen Upálením (cíl v dosahu jeho Hranice) a sám padne jen Upálením v dosahu soupeřovy Hranice – Poutník ho neodstraní nikdy. Pokání nepropadá. Zpovídá všechny (i diagonálně). Ohrožuje-li ho soupeřův Křižák skokem jezdce, je v Zajetí: nesmí se pohnout ani zpovídat.',
@@ -66,7 +66,7 @@ function toast(msg, ms = 3200) {
 const MERITS_KEY = KEY + 'zasluhy';
 let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
 const loadMerits = () => {
-  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=73'), import('./merits-ui.js?v=73')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=74'), import('./merits-ui.js?v=74')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
 let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
@@ -88,9 +88,9 @@ async function pastMerits() {
 // Klíče dají svíčky na úvodu, žhavý uhlík dokončená výuka a své srdce Serafín poražený bez Rady a vrácených tahů. Stav, roh s předměty a nálezy má js/puzzle.js.
 let questMod = null;
 const loadQuest = () => {
-  if (!questMod) questMod = import('./puzzle.js?v=73').then((m) => {
+  if (!questMod) questMod = import('./puzzle.js?v=74').then((m) => {
     const quest = m.setupPuzzle({ store, key: KEY + 'hadanka', calmMotion });
-    m.listen(() => import('./dev.js?v=73').then((d) => d.openMenu({ quest, calmMotion })).catch(() => {}));
+    m.listen(() => import('./dev.js?v=74').then((d) => d.openMenu({ quest, calmMotion })).catch(() => {}));
     return quest;
   }).catch(() => (questMod = null));
   return questMod;
@@ -186,6 +186,7 @@ function showLobby() {
     if (up) sfx.heat(0, 2); else sfx.extinguish(0);
   });
   let color = 'w', flip = false;
+  const seeking = params.has('nahodny');
   const seg = (id, attr, cb) => {
     const el = $(id);
     el.querySelectorAll('button').forEach((b) => {
@@ -282,11 +283,12 @@ function showLobby() {
   };
   setupContinue();
   setupLearn();
-  Promise.all([import('./candles.js?v=73'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  if (lat) Promise.all([import('./lateran/lobby.js?v=74'), import('./puzzle.js?v=74'), import('./signs.js?v=74')]).then(([m, p, signs]) => { lat.lobby = m.makeLobby(lat, { $, store, KEY, sfx, music, isMuted, calmMotion, unlock, warmNet, quest: loadQuest, curtain: p.curtain, signs, awardMerit: (id) => awardMerit(id, 700) }); lat.open(seeking ? 'zvon' : null); });
+  else Promise.all([import('./candles.js?v=74'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
   if (!params.has('nahodny')) pastThings();
   // „Hledat dalšího soupeře“ z partie: hledání začne hned, po obnovení stránky už ne
-  if (params.has('nahodny')) { history.replaceState(null, '', location.pathname + location.search); step('online'); seek.start(); }
+  if (seeking) { history.replaceState(null, '', location.pathname + location.search); step('online'); seek.start(); }
 }
 
 // Rozehrané partie, ve kterých lze pokračovat (z historie v tomto prohlížeči)
@@ -760,12 +762,7 @@ class BoardView {
           break;
         }
         case 'popeFall': {
-          later(260, () => {
-            this.el.classList.remove('shake');
-            void this.el.offsetWidth;
-            this.el.classList.add('shake');
-            later(650, () => this.el.classList.remove('shake'));
-          });
+          later(260, () => this.shake());
           if (evs.some((x) => x.type === 'gameover')) break; // Exstirpatio – ohlásí ji konec partie
           const auto = evs.some((x) => x.type === 'conclave');
           Q.push({ ms: auto ? 1700 : 2300, run: () => {
@@ -926,12 +923,7 @@ class BoardView {
               this.fx.proclaim({ title: 'ABJURATIO', sub: `${PLAYER[loser]} nemá tah aktivní figurkou – prohra abjurací`, cls: 'interdict', icon: ICON.chain, ms: 2800 });
               this.fx.wash('interdict', 2800);
               this.fx.sealStamp(2600);
-              later(420, () => {
-                this.el.classList.remove('shake');
-                void this.el.offsetWidth;
-                this.el.classList.add('shake');
-                later(650, () => this.el.classList.remove('shake'));
-              });
+              later(420, () => this.shake());
               sfx.interdict(0);
             }
           } };
@@ -945,6 +937,44 @@ class BoardView {
     let t = popeFell ? 1350 : evs.some((x) => x.type === 'inqDone') ? 950 : 520;
     for (const it of Q) { later(t, it.run); t += it.ms + 140; }
     this.busyUntil = performance.now() + (Q.length ? t : 700);
+  }
+
+  shake() {
+    this.el.classList.remove('shake');
+    void this.el.offsetWidth;
+    this.el.classList.add('shake');
+    this.later(650, () => this.el.classList.remove('shake'));
+  }
+
+  // Figurka v ruce: drží se kurzoru; polož ji zpátky, nebo jen odlož na pole, dokud se tah nedokončí
+  lift(el, cx, cy) {
+    const r = this.el.getBoundingClientRect(), cell = r.width / 8;
+    el.classList.add('dragging');
+    el.style.transform = `translate(${cx - r.left - cell / 2}px, ${cy - r.top - cell / 2}px)`;
+  }
+
+  putBack(el) { el.classList.remove('dragging'); el.style.transform = ''; }
+
+  putOn(el, sq) {
+    const c = this.el.getBoundingClientRect().width / 8, { x, y } = this.posOf(sq);
+    el.style.transform = `translate(${x * c}px, ${y * c}px)`;
+  }
+
+  // Potemnělá deska během konkláve, rudá viněta a zešedlé figurky poraženého
+  mood({ sede, viewing, loser }) {
+    const b = this.el;
+    b.classList.toggle('sede', sede);
+    b.classList.toggle('viewing', viewing);
+    let smoke = b.querySelector('.sede-smoke');
+    if (sede && !smoke) {
+      smoke = document.createElement('div');
+      smoke.className = 'sede-smoke';
+      smoke.innerHTML = '<b class="chimney"></b><i></i><i></i><i></i>';
+      b.appendChild(smoke);
+    } else if (!sede && smoke) smoke.remove();
+    b.classList.toggle('damned', !!loser);
+    b.classList.toggle('lose-w', loser === 'w');
+    b.classList.toggle('lose-b', loser === 'b');
   }
 
   pieceAt(sq) {
@@ -986,6 +1016,8 @@ class BoardView {
   }
 }
 
+let View = BoardView; // v bazilice ji nahradí šachovnice v prostoru (js/lateran/board3d.js)
+
 // ---------------- Hra ----------------
 class Game {
   constructor({ mode, room = null, autoFlip = false, ai = null, replay = null }) {
@@ -1018,7 +1050,7 @@ class Game {
     this.condPick = null; // rozdělaný podmíněný předtah: vybraný tah soupeře a pozice po něm
     this.selMode = 'play';
     this.foresees = true; // při výběru ukazovat svatozář (tah skončí rozhřešením)
-    this.view = new BoardView();
+    this.view = new View();
     this.helped = false;  // partie proti stroji s radou nebo vráceným tahem
     this.aiTurns = 0;     // pořadí přemýšlení stroje; po vráceném tahu už stará odpověď neplatí
     this.study = new Study(this, { $, toast });
@@ -1408,26 +1440,11 @@ class Game {
     this.renderNet();
   }
 
-  // Potemnělá deska během konkláve, rudá viněta a zešedlé figurky poraženého
   renderBoardMood() {
-    const b = this.view.el;
     const st = this.shownState();
     const live = this.viewPly == null || this.viewPly === this.hist.length;
     const res = live ? this.result() : null;
-    const sede = !res && !!st.conclave;
-    b.classList.toggle('sede', sede);
-    b.classList.toggle('viewing', this.viewPly != null && !this.replay);
-    let smoke = b.querySelector('.sede-smoke');
-    if (sede && !smoke) {
-      smoke = document.createElement('div');
-      smoke.className = 'sede-smoke';
-      smoke.innerHTML = '<b class="chimney"></b><i></i><i></i><i></i>';
-      b.appendChild(smoke);
-    } else if (!sede && smoke) smoke.remove();
-    const loser = res && res.winner ? other(res.winner) : null;
-    b.classList.toggle('damned', !!loser);
-    b.classList.toggle('lose-w', loser === 'w');
-    b.classList.toggle('lose-b', loser === 'b');
+    this.view.mood({ sede: !res && !!st.conclave, viewing: this.viewPly != null && !this.replay, loser: res && res.winner ? other(res.winner) : null });
   }
 
   renderMarks() {
@@ -1690,6 +1707,7 @@ class Game {
     $('btn-again').hidden = !res || !seated;
     $('btn-next').hidden = !res || !seated || !this.random;
     $('btn-reach').classList.toggle('on', this.reach);
+    $('btn-turns').hidden = !lat || this.mode !== 'local' || !!this.ai || !!this.replay || !!res; $('btn-turns').classList.toggle('on', this.autoFlip);
     $('btn-new').hidden = false;
   }
 
@@ -1819,10 +1837,7 @@ class Game {
     const m0 = ms[0], p = this.state.board[m0.from], el = p && this.view.els.get(p.id);
     this.clearSel();
     this.heatPick = { ms, el };
-    if (el) { // Inkvizitor zatím stojí na cílovém poli, tah se dokončí až volbou
-      const c = this.view.el.getBoundingClientRect().width / 8, { x, y } = this.view.posOf(m0.to);
-      el.style.transform = `translate(${x * c}px, ${y * c}px)`;
-    }
+    if (el) this.view.putOn(el, m0.to); // Inkvizitor zatím stojí na cílovém poli, tah se dokončí až volbou
     this.view.mark({ choice: new Set(ms.map((m) => m.heatRook)), sel: new Set([m0.to]) });
     this.openOverlay('<div class="box"><h2>Dokončení Inkvizice</h2><p>Inkvizitor stojí u dvou Hranic. Klepni na tu, kterou rozpálíš.</p>'
       + '<div class="row"><button class="btn primary" data-close>Vybrat na šachovnici</button></div></div>', (ov) => {
@@ -1835,7 +1850,7 @@ class Game {
     const h = this.heatPick;
     if (!h) return null;
     this.heatPick = null;
-    if (h.el) h.el.style.transform = '';
+    if (h.el) this.view.putBack(h.el);
     this.renderMarks();
     return h.ms.find((m) => m.heatRook === sq) || null;
   }
@@ -1989,6 +2004,7 @@ class Game {
     $('btn-again').onclick = () => this.rematchNow();
     $('btn-next').onclick = () => { location.hash = 'nahodny=1'; };
     $('btn-flip').onclick = () => { this.view.setOrient(other(this.view.orient)); this.refresh(); };
+    $('btn-turns').onclick = () => { this.autoFlip = !this.autoFlip; if (this.autoFlip && !this.result()) this.view.setOrient(this.state.turn); this.persist(); this.refresh(); };
     $('btn-reach').onclick = () => { this.reach = !this.reach; this.renderMarks(); this.renderControls(); };
     $('btn-new').onclick = () => {
       if (this.result() || this.actions.length === 0) { location.hash = ''; return; }
@@ -2047,7 +2063,7 @@ class Game {
   }
 
   clearSel() {
-    if (this.heatPick) { const h = this.heatPick; this.heatPick = null; if (h.el) h.el.style.transform = ''; } // rozdělaná volba Hranice propadne
+    if (this.heatPick) { const h = this.heatPick; this.heatPick = null; if (h.el) this.view.putBack(h.el); } // rozdělaná volba Hranice propadne
     this.sel = -1; this.selMoves = []; this.selMode = 'play';
   }
 
@@ -2116,18 +2132,14 @@ class Game {
     if (!d || e.pointerId !== d.id) return;
     if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return;
     d.moved = true;
-    const r = this.view.el.getBoundingClientRect();
-    const cell = r.width / 8;
-    d.el.classList.add('dragging');
-    d.el.style.transform = `translate(${e.clientX - r.left - cell / 2}px, ${e.clientY - r.top - cell / 2}px)`;
+    this.view.lift(d.el, e.clientX, e.clientY);
   }
 
   onUp(e) {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
     this.drag = null;
-    d.el.classList.remove('dragging');
-    d.el.style.transform = '';
+    this.view.putBack(d.el);
     if (d.moved) {
       const sq = this.view.sqFromPoint(e.clientX, e.clientY);
       if (sq >= 0 && sq !== d.sq && this.selMoves.some((m) => m.to === sq)) {
@@ -2141,8 +2153,7 @@ class Game {
 
   cancelDrag() {
     if (!this.drag) return;
-    this.drag.el.classList.remove('dragging');
-    this.drag.el.style.transform = '';
+    this.view.putBack(this.drag.el);
     this.drag = null;
   }
 
@@ -2180,7 +2191,7 @@ class Game {
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     this.workerOk = false; // ozval se už pracovník?
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=73', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=74', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
@@ -2216,7 +2227,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=73').then(async (A) => {
+    return import('./ai.js?v=74').then(async (A) => {
       let model = this.aiModel; // nestažená síť se příště zkusí znovu
       for (let i = 0; i < this.aiBases.length && !model; i++) {
         try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
@@ -2666,17 +2677,42 @@ function setupSound() {
   if (document.readyState === 'complete') setTimeout(begin, 200); else addEventListener('load', () => setTimeout(begin, 200), { once: true });
 }
 
-function main() {
+// Nový vzhled: lateránská bazilika v prostoru. Bez WebGL 2, s ?puvodni nebo při chybě zůstane stránka v původní podobě.
+let lat = null;
+async function basilica() {
+  const root = document.documentElement;
+  if (!root.classList.contains('lat')) return;
+  try {
+    const L = await import('./lateran/main.js?v=74');
+    lat = await L.start({ BoardView, FX });
+    View = lat.View;
+  } catch (e) {
+    console.warn('Bez baziliky:', e);
+    lat = null;
+    root.classList.remove('lat');
+  }
+}
+
+async function main() {
   try { sessionStorage.removeItem('sz-znovu'); } catch (e) { /* bez úložiště nevadí */ } // počítadlo pokusů o načtení z index.html
+  await basilica();
   window.__music = music;
   setupRules();
   setupFlags();
   setupSound();
-  addEventListener('hashchange', () => location.reload());
-  $('home-link').onclick = (e) => { e.preventDefault(); location.hash = ''; if (!location.hash) location.reload(); };
+  // Z baziliky ke stolu se jen přeletí; z partie ven se stránka načte znovu a mezitím drží poslední obraz
+  addEventListener('hashchange', () => { if (!lat || !lat.lobby || entered) { if (lat) lat.keep(); location.reload(); return; } params = new URLSearchParams(location.hash.slice(1)); lat.lobby.leave(); $('lobby').hidden = true; route(); });
+  $('home-link').onclick = (e) => { e.preventDefault(); if (location.hash) location.hash = ''; else { if (lat) lat.keep(); location.reload(); } };
   if (!params.has('kampan')) { setupHistory(); setTimeout(loadMerits, 2500); } // moduly zásluh budou připravené dřív, než je hra potřebuje
   loadQuest();
+  route();
+}
+
+let entered = false; // stránka už rozehrála partii nebo kampaň
+function route() {
   const room = params.get('hra');
+  entered = ['hra', 'stroj', 'zaznam', 'mistni', 'kampan'].some((k) => params.has(k));
+  if (lat && entered) lat.enter(params.has('kampan'));
   if (room && ROOM_RE.test(room)) {
     $('game').hidden = false;
     const g = new Game({ mode: 'online', room });
@@ -2703,10 +2739,10 @@ function main() {
     window.__game = g;
     g.startLocal();
     document.body.classList.add('s-dvermi');
-    loadQuest().then((quest) => quest && import('./door.js?v=73').then((m) => m.setupDoors({ quest, calmMotion, secret: awardMerit }))).catch(() => {}); // dveře místo oken vedle desky
+    loadQuest().then((quest) => quest && import('./door.js?v=74').then((m) => m.setupDoors({ quest, calmMotion, secret: awardMerit }))).catch(() => {}); // dveře místo oken vedle desky
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
-    const load = (n) => import('./tutorial.js?v=73' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    const load = (n) => import('./tutorial.js?v=74' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
     load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan'), whole: (after) => gainThing('uhlik', after) }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();

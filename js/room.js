@@ -1,11 +1,11 @@
 // Schizma – místnosti za dveřmi: rozhlížení, předměty v ruce, příchod a odchod. Co v které místnosti je,
 // kreslí js/chapel.js (vpravo, zlatý klíč) a js/crypt.js (vlevo, stříbrný klíč).
-import { sheet } from './puzzle.js?v=73';
-import { sfx, unlock, tap, echo } from './sound.js?v=73';
-import { ribbon } from './ribbon.js?v=73';
-import { F, wait, projector } from './space.js?v=73';
+import { sheet } from './puzzle.js?v=74';
+import { sfx, unlock, tap, echo } from './sound.js?v=74';
+import { ribbon } from './ribbon.js?v=74';
+import { F, wait, projector } from './space.js?v=74';
 
-const SCENES = { dvere: () => import('./chapel.js?v=73'), leve: () => import('./crypt.js?v=73') };
+const SCENES = { dvere: () => import('./chapel.js?v=74'), leve: () => import('./crypt.js?v=74') };
 const NAMES = { uhlik: 'Žhavý uhlík', srdce: 'Hořící srdce' };
 const RAD = Math.PI / 180, WALK = 1100; // za jak dlouho se dojde k tomu, co stojí za prohlédnutí
 export const load = (id) => Promise.all([sheet('room'), SCENES[id]()]).then(([, m]) => m.scene);

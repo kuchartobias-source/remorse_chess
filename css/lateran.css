@@ -1,0 +1,169 @@
+/* Nový vzhled: bazilika v prostoru za stránkou */
+#stage { display: none; }
+.lat #stage { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100svh; z-index: 0; }
+.lat, .lat body { background: #17100c !important; }
+.lat body::before, .lat body::after { content: none !important; }
+.lat body > .banners { display: none; }
+.lat body > header, .lat body > main, .lat body > footer { position: relative; z-index: 1; }
+
+/* ---- partie: deska je díra do scény, kamera se do ní trefí ---- */
+.lat .board, .lat .frame { background: none; border: 0; box-shadow: none; }
+.lat .frame::before, .lat .frame::after, .lat .board::before, .lat .board::after { content: none !important; }
+.lat #squares, .lat #pieces, .lat #fx-under { display: none; }
+.lat .board { cursor: default; }
+@media (min-width: 901px) {
+  .lat.lat-hra { --top-h: 10px; --foot-h: 8px; }
+  .lat .board-col { flex: 1 1 auto; width: auto; position: relative; height: 100%; }
+  .lat .frame { position: absolute; inset: 0 0 0 0; padding: 0; }
+  .lat .board { position: absolute; inset: 34px 4px 30px; width: auto; height: auto; max-width: none; }
+  .lat .player { position: absolute; z-index: 3; left: 74px; top: 0; max-width: max(calc(50% - 40px), 340px); }
+  .lat .player ~ .player { left: 0; top: auto; bottom: 0; }
+  .lat .side { padding-top: 58px; height: calc(var(--main-h) - 6px); position: relative; }
+}
+/* jména hráčů na pergamenové pásce */
+.lat .player { width: fit-content; min-height: 0; color: #3a2412; background: #efdfb8; border: 1px solid #8a5a24; border-radius: 0; box-shadow: inset 0 3px 0 -1px rgba(140, 26, 34, .45), inset 0 -3px 0 -1px rgba(140, 26, 34, .45), 0 5px 14px rgba(10, 5, 2, .45); transition: background .3s, box-shadow .3s; }
+.lat .player.turn { background: #fbeec4; border-color: #b07a1e; box-shadow: inset 0 3px 0 -1px #a8321f, inset 0 -3px 0 -1px #a8321f, 0 0 0 2px rgba(240, 190, 80, .75), 0 0 22px rgba(255, 196, 90, .6); }
+.lat .player .who { color: #3a2412; }
+.lat .player .meta { color: #6a4a2c; }
+.lat .player .turnmark { color: #a3201a; font-weight: 700; }
+.lat .player .caps { margin-left: 14px; max-width: 320px; }
+.lat .player .caps .mini.b .pc { filter: none; }
+
+.lat .player .heatbadge { color: #7a2c0c; background: rgba(205, 110, 30, .2); border-color: #a8602a; }
+.lat .player .heatbadge.lv2 { color: #fff4d0; background: #b8401a; }
+.lat .k-onboard { display: none; }
+/* okna s otázkou: šero se k okrajům ztrácí, aby na stole neležel tmavý obdélník */
+.lat .overlay { backdrop-filter: none; -webkit-backdrop-filter: none; background: radial-gradient(closest-side, rgba(12, 6, 3, .78), rgba(12, 6, 3, .5) 55%, transparent); }
+@media (min-width: 901px) and (min-height: 560px) {
+  .lat .door { --w: var(--dvere); opacity: 1; top: 47%; filter: drop-shadow(10px 14px 9px rgba(40, 20, 5, .5)); }
+  .lat .door.leve { left: var(--dvere-l); } .lat .door.prave { right: auto; left: var(--dvere-p); }
+}
+
+/* horní lišta se rozpadla na věci: ruka vlevo vede domů, vpravo leží varhany, zvonky, truhla a svitek */
+.lat .top { position: absolute; inset: 0 0 auto; height: 0 !important; min-height: 0; padding: 0 !important; background: none; border: 0; box-shadow: none; z-index: 5; }
+.lat .top .brand { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 14px; width: 66px; height: 34px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30'%3E%3Cpath d='M62 5H43C36 3 29 4 24 8L5 10.500C2 11 2 15 5 15H22C20 17 21 19 23 19.500C21.500 21.500 23 23.500 25 23.500C24.500 25.500 26 27 28 27H40C44 27 47 26 50 25H62Z' fill='%23f0dfc0' stroke='%233a2210' stroke-width='1.600' stroke-linejoin='round'/%3E%3Cpath d='M23 19.500H33M25 23.500H34' stroke='%233a2210' stroke-width='1.200' fill='none'/%3E%3Cpath d='M50 3V27H63V3Z' fill='%238c1a22' stroke='%233a2210' stroke-width='1.600'/%3E%3Cpath d='M53 3V27' stroke='%23e3bb5c' stroke-width='1.500'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 4px 6px rgba(10, 5, 2, .6)); transition: transform .15s; }
+.lat .top .brand:hover { transform: translateX(-4px); }
+.lat .top .brand > * { display: none; }
+.lat #btn-new { display: none; }
+.lat .top nav { position: absolute; right: max(22px, env(safe-area-inset-right)); top: 8px; display: flex; gap: 14px; }
+.lat .top nav .btn { width: 50px; height: 50px; min-width: 0; padding: 0 !important; font-size: 0 !important; background: var(--vec) center / contain no-repeat !important; border: 0 !important; filter: drop-shadow(0 4px 5px rgba(10, 5, 2, .6)); transition: transform .15s, filter .2s; }
+.lat .top nav .btn > * { display: none; }
+.lat .top nav .btn:hover { transform: translateY(-2px) scale(1.07); }
+.lat #btn-music { --vec: var(--vec-varhany); } .lat #btn-sound { --vec: var(--vec-zvonky); } .lat #btn-merits { --vec: var(--vec-zasluhy); } .lat #btn-rules { --vec: var(--vec-pravidla); }
+.lat .top nav .btn[aria-label^="Zapnout"] { filter: grayscale(.85) brightness(.62) drop-shadow(0 4px 5px rgba(10, 5, 2, .6)); }
+
+/* kamenná police s předměty, kterými se partie ovládá */
+.lat .side .panel:has(.controls), .lat .side .panel.k-ctl { padding: 10px 8px 8px; border: 0; border-radius: 2px; box-shadow: 0 0 0 1px #8a6a3a, 0 0 0 4px #6b2230, 0 0 0 5px #c79a45, 0 12px 26px rgba(8, 4, 2, .55); background: radial-gradient(120% 90% at 20% 0%, #f4ebd7, transparent 60%), radial-gradient(80% 70% at 90% 100%, #cbb998, transparent 70%), #e0d3b9; }
+.lat .side .panel:has(.controls)::after, .lat .side .panel:has(.controls)::before, .lat .side .panel.k-ctl::before { content: none; }
+.lat .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.lat .controls .btn { flex: 1 1 31%; max-width: 48%; min-width: 88px; height: auto; padding: 62px 2px 3px; font: 700 12px/1.15 var(--font-title); letter-spacing: .01em; text-transform: none; white-space: normal; color: #3a2412; text-shadow: none; background: var(--vec) center 4px / 56px 56px no-repeat !important; border: 0 !important; border-radius: 3px; box-shadow: none !important; transition: transform .12s, filter .2s, background-color .2s; }
+.lat .controls .btn::after, .lat .controls .btn::before { content: none !important; }
+.lat .controls .btn:hover:not(:disabled) { color: #a3201a; filter: drop-shadow(0 3px 5px rgba(60, 30, 5, .5)); transform: translateY(-2px); }
+.lat .controls .btn:active:not(:disabled) { transform: translateY(1px); }
+.lat .controls .btn:disabled { opacity: 1; color: #8d7c62; }
+.lat .controls .btn:disabled { filter: grayscale(.8) opacity(.5); }
+.lat .controls .btn.on { background-color: rgba(214, 150, 40, .38) !important; color: #7a1712; }
+.lat #btn-advise { --vec: var(--vec-rada); } .lat #btn-undo { --vec: var(--vec-odpustek); } .lat #btn-study { --vec: var(--vec-rozbor); } .lat #btn-again { --vec: var(--vec-odveta); } .lat #btn-flip { --vec: var(--vec-otocit); } .lat #btn-turns { --vec: var(--vec-kolo); }
+.lat #btn-reach { --vec: var(--vec-hranice); } .lat #btn-draw { --vec: var(--vec-remiza); } .lat #btn-resign { --vec: var(--vec-vzdat); } .lat #btn-next { --vec: var(--vec-dalsi); }
+@media (min-width: 901px) and (max-height: 700px) { .lat .controls .btn { padding-top: 48px; background-size: 44px 44px !important; } }
+
+/* ostatní desky vpravo jsou z pergamenu jako kronika */
+.lat .side .panel:not(.scroll):not(:has(.controls)):not(.k-ctl):not(.k-days) { color: #3a2412; background: #efdfb8; border: 1px solid #8a5a24; border-radius: 0; box-shadow: 0 8px 20px rgba(8, 4, 2, .5); }
+.lat .side .panel:not(.scroll):not(:has(.controls)):not(.k-ctl):not(.k-days)::after { content: none; }
+.lat .side .panel:not(.scroll) h3 { color: #7a1712; }
+.lat .side .panel:not(.scroll) p, .lat .side .status-line { color: #5a3d22; }
+/* telefon ve hře: nahoře řada věcí, obraz se posouvá s deskou, pod ním pokračuje potemnělá podlaha */
+@media (max-width: 900px) {
+  .lat.lat-hra .top nav { top: max(7px, env(safe-area-inset-top)); right: 12px; gap: 10px; }
+  .lat.lat-hra .top nav .btn { width: 42px; height: 42px; }
+  .lat.lat-hra .top .brand { top: max(12px, calc(env(safe-area-inset-top) + 5px)); width: 60px; height: 30px; }
+  .lat.lat-hra body { position: relative; }
+  .lat .player { padding-block: 5px; min-width: 190px; }
+  .lat .player .caps { margin-left: auto; }
+}
+@media (max-width: 900px) and (min-aspect-ratio: 9 / 10) { .lat.lat-hra .side { padding-top: 6px; } .lat.lat-hra .game:not(.kampan) { padding-top: 6px; padding-left: 88px; --bs: max(230px, calc(100svh - 14px)); } .lat.lat-hra .game:not(.kampan) #pl-top { margin-top: 50px; } }
+@media (max-width: 900px) and (max-aspect-ratio: 9 / 10) {
+  .lat.lat-hra #stage { position: absolute; }
+  .lat.lat-hra .game { padding-top: calc(56px + env(safe-area-inset-top)); gap: 9px; }
+  .lat.lat-hra body::after { content: '' !important; display: block; position: absolute; z-index: 0; left: 0; right: 0; top: calc(100svh - 120px); height: 121px; background: linear-gradient(transparent, #17100c); pointer-events: none; }
+  .lat .controls .btn { padding-top: 58px; background-size: 52px 52px !important; }
+}
+
+/* kampaň: okna sedmi dní na porfyrové desce, věci k ruce na mramorové polici jako v partii */
+.lat .side .panel.k-days { border: 0; border-radius: 2px; background: radial-gradient(130% 100% at 20% 0%, #5c1f2c, transparent 65%), #3b121c; box-shadow: 0 0 0 1px #c79a45, 0 0 0 4px #e0d3b9, 0 0 0 5px #8a6a3a, 0 12px 26px rgba(8, 4, 2, .55); color: #ecd9ae; }
+.lat .side .panel.k-ctl::after, .lat .side .panel.k-days::after { content: none; }
+.lat .k-days #k-dname { color: #ecd3a0; text-shadow: none; } .lat .k-days #k-motto { color: #d9bd8c; }
+.lat .k-ctl [data-do="undo"] { --vec: var(--vec-odpustek); } .lat .k-ctl [data-do="reset"] { --vec: var(--vec-znovu); } .lat .k-ctl [data-do="hint"] { --vec: var(--vec-rada); } .lat .k-ctl [data-do="reach"] { --vec: var(--vec-hranice); } .lat .k-ctl [data-do="skip"], .lat .k-ctl [data-do="home"] { --vec: var(--vec-poutnik); } .lat .k-ctl [data-do="next"] { --vec: var(--vec-dalsi); }
+.lat .k-ctl .btn { box-sizing: border-box; font: 700 12px/1.1 var(--font-title); letter-spacing: .01em; text-transform: none; white-space: normal; color: #3a2412; text-shadow: none; background: var(--vec) center 2px / 50px 50px no-repeat !important; border: 0 !important; border-radius: 3px; box-shadow: none !important; transition: transform .12s, filter .2s; }
+.lat .k-ctl .btn.primary:not(:hover) { color: #7a1712; }
+.lat .k-ctl .btn .kico, .lat .k-ctl .btn svg { display: none; }
+.lat .k-ctl .btn::after, .lat .k-ctl .btn::before { content: none !important; }
+.lat .k-ctl .btn:hover:not(:disabled) { color: #a3201a; filter: drop-shadow(0 3px 5px rgba(60, 30, 5, .5)); transform: translateY(-2px); }
+.lat .k-ctl .btn:disabled { opacity: 1; color: #8d7c62; filter: grayscale(.8) opacity(.5); }
+.lat .k-ctl .btn.on { background-color: rgba(214, 150, 40, .38) !important; color: #7a1712; }
+@media (min-width: 901px) { .lat .kampan .k-ctl, .lat .kampan .k-ctl[data-st="won"], .lat .kampan .k-ctl.fin { display: flex; justify-content: center; gap: 4px; padding: 10px 8px 6px; } .lat .kampan .k-ctl .btn, .lat .kampan .k-ctl[data-st="won"] .btn { flex: 1 1 0; max-width: 110px; padding: 54px 2px 2px; font-size: 12px; flex-direction: column; justify-content: flex-end; } }
+@media (max-width: 900px) { .lat .kampan .k-ctl .btn, .lat .kampan .k-ctl[data-st="won"] .btn { height: 62px; padding: 44px 2px 0; font-size: 11.5px; background-size: 42px 42px !important; flex-direction: column; justify-content: flex-end; } }
+.lat .k-bar .k-title { color: #8c1a14; text-shadow: none; }
+.lat .k-bar .k-day, .lat .k-bar .k-skip { color: #6a4a2c; }
+.lat .k-low, .lat .player.k-low .k-habit2 { color: #4e3420; opacity: 1; }
+/* závoj přes desku (křížová výprava, zlaté světlo) se k okrajům ztrácí, na mramoru by jinak ležel obdélník */
+.lat .boardwash { inset: -14% -10%; -webkit-mask-image: radial-gradient(closest-side, #000 52%, transparent); mask-image: radial-gradient(closest-side, #000 52%, transparent); }
+/* panely se začnou kreslit, až kamera doletí: jejich první vykreslení by let na chvíli zastavilo */
+html.lat-prilet #game, html.lat-prilet .top { animation: vplout .45s .92s ease-out both; }
+@keyframes vplout { from { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { html.lat-prilet #game, html.lat-prilet .top { animation: none; } }
+
+/* ---- úvod: bazilika sama, původní úvodní stránka jen pracuje v pozadí ---- */
+.lat #lobby { display: none !important; }
+html.lat:not(.lat-hra) .top { display: none; }
+html.lat:not(.lat-hra), html.lat:not(.lat-hra) body { overflow: hidden; height: 100%; }
+.lat .foot { position: static; height: 0 !important; min-height: 0; padding: 0 !important; margin: 0 !important; border: 0; background: none; font-size: 0 !important; line-height: 0 !important; }
+.lat .foot > a { display: none; }
+#nave { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#nave .skryt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; padding: 0; }
+#nave .titul { position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding: 5px 16px 7px; opacity: 0; transition: opacity .14s; white-space: nowrap; text-align: center;
+  background: #efdfb8; color: #3a2412; border: 1px solid #8a5a24; outline: 1px solid rgba(138, 90, 36, .5); outline-offset: -4px; box-shadow: 0 5px 14px rgba(10, 5, 2, .5); }
+#nave .titul.on { opacity: 1; }
+#nave .titul b { font: 700 15px/1.25 var(--font-title); letter-spacing: .05em; color: #7a1712; }
+#nave .titul span { font-size: 15px; line-height: 1.2; }
+
+/* mluvicí páska: tak středověk psal slova k postavám */
+#nave .mluvici { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); width: min(760px, 100vw - 64px); transform: translateX(-50%); color: #3a2412; text-align: center; animation: paska .32s ease-out both; }
+#nave .mluvici[hidden] { display: none; }
+#nave .mluvici > div { position: relative; z-index: 1; padding: 12px 26px 13px; font-size: 19px; line-height: 1.32; text-wrap: balance;
+  background: #f0e1bc; border-block: 1px solid #8a5a24; box-shadow: inset 0 4px 0 -2px rgba(140, 26, 34, .55), inset 0 -4px 0 -2px rgba(140, 26, 34, .55), 0 9px 22px rgba(10, 5, 2, .5); }
+#nave .mluvici span { display: block; font-size: 16.5px; color: #6a4a2c; }
+#nave .mluvici b { color: #7a1712; font-weight: 600; }
+#nave .mluvici { pointer-events: none; } /* klepnutí projde páskou na předmět pod ní */
+#nave .mluvici a { color: #7a1712; pointer-events: auto; }
+#nave .mluvici::before, #nave .mluvici::after { content: ''; position: absolute; top: 12px; bottom: -9px; width: 40px; background: #cfb27c; border-block: 1px solid #8a5a24; }
+#nave .mluvici::before { left: -24px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%); }
+#nave .mluvici::after { right: -24px; clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%); }
+@keyframes paska { from { opacity: 0; transform: translate(-50%, 14px); } }
+#nave .zpet { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 86px; padding: 8px; background: none; border: 0; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 4px 6px rgba(10, 5, 2, .6)); transition: transform .15s; }
+#nave .zpet:hover { transform: translateX(-4px); }
+#nave .zpet svg { display: block; width: 100%; }
+@media (max-width: 600px) { #nave .mluvici > div { font-size: 17px; padding: 10px 14px 11px; } #nave .mluvici span { font-size: 15px; } #nave .zpet { width: 70px; } }
+@media (max-height: 430px) { #nave .mluvici { bottom: 9px; width: fit-content; max-width: calc(100vw - 60px); } #nave .mluvici > div { padding: 4px 16px 5px; font-size: 15px; line-height: 1.25; } #nave .mluvici span { display: inline; font-size: 13.5px; } #nave .mluvici::before, #nave .mluvici::after { top: 6px; bottom: -5px; } }
+@media (prefers-reduced-motion: reduce) { #nave .mluvici { animation: none; } }
+
+/* chat a pozvánka: tmavý inkoust na pergamenu */
+.lat .chat-log .msg.mine { color: #7a1712; } .lat .chat-log .who.w { color: #6a4a2c; } .lat .chat-log .who.b { color: #7a2c0c; } .lat .chat-log .who.x, .lat .chat-empty { color: #6e5638; }
+.lat .chat-quick .btn { color: #3a2412; text-shadow: none; background: rgba(255, 250, 232, .6); border: 1px solid rgba(110, 70, 25, .55); box-shadow: none; }
+.lat .chat-quick .btn:hover:not(:disabled) { color: #a3201a; background: #fffaf0; }
+.lat .chat-form input, .lat #invite input { color: #3a2412; background: #fffaf0; border: 1px solid rgba(110, 70, 25, .55); }
+.lat .chat-form input::placeholder { color: #8d7655; opacity: 1; }
+/* nalezené věci: v partii leží na stole pod pravými dveřmi vedle desky, na telefonu pod dveřmi, v lodi vpravo dole */
+@media (min-width: 901px) {
+  .lat.lat-hra #game:not([hidden]) ~ .foot .bag { position: fixed; right: auto; left: var(--brasna-l, 14px); bottom: 26px; width: var(--brasna, 80px); display: flex; flex-flow: row wrap-reverse; justify-content: center; gap: 6px; }
+  .lat.lat-hra #game:not([hidden]) ~ .foot .bag > * { width: max(20px, calc(var(--brasna, 80px) / 2 - 3px)); }
+}
+@media (max-width: 900px) {
+  .lat.lat-hra body:not(.v-kampani) .foot { position: relative; margin: 22px 0 0 !important; padding-bottom: 14px !important; }
+  .lat.lat-hra body:not(.v-kampani) .foot.kept { margin-top: 72px !important; }
+}
+@media (max-width: 900px), (max-height: 559px) {
+  .lat:not(.lat-hra) .bag { position: fixed; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .lat:not(.lat-hra):has(#nave .mluvici:not([hidden])) .bag { bottom: 118px; }
+}
+@media (max-height: 430px) { .lat:not(.lat-hra):has(#nave .mluvici:not([hidden])) .bag { bottom: 62px; } }
