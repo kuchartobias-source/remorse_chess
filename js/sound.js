@@ -202,6 +202,43 @@ function chord(freqs, { delay = 0, dur = 2, gain = 0.1, attack = 0.15, type = 's
   }
 }
 
+// Sbor na „á“: každý hlas zpívají dva zpěváci, kteří se o kousek rozcházejí v ladění i v rozechvění; barvu samohlásky dělají čtyři formanty
+const VOWEL = [[820, 6, 1], [1220, 8, 0.62], [2850, 10, 0.3], [3900, 11, 0.14]];
+function choir(notes, bus, { delay = 0, attack = 0.32, hold = 0.7, fade = 1.7, gain = 0.1 } = {}) {
+  const t0 = T(delay), end = t0 + attack + hold + fade, mix = ctx.createGain(), body = ctx.createBiquadFilter(), thin = ctx.createGain();
+  mix.gain.setValueAtTime(0.0001, t0);
+  mix.gain.linearRampToValueAtTime(gain, t0 + attack);
+  mix.gain.setValueAtTime(gain, t0 + attack + hold);
+  mix.gain.exponentialRampToValueAtTime(0.0001, end);
+  const into = ctx.createGain();
+  body.type = 'lowpass'; body.frequency.value = 760; thin.gain.value = 0.34; into.connect(body); body.connect(thin); thin.connect(mix); // základ hlasu, aby nezněl jen nosem
+  for (const [f, q, a] of VOWEL) {
+    const b = ctx.createBiquadFilter(), g = ctx.createGain();
+    b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.value = a * 2.2;
+    into.connect(b); b.connect(g); g.connect(mix);
+  }
+  for (const [rate, side] of [[4.9, -1], [5.6, 1]]) {
+    const lfo = ctx.createOscillator(), deep = ctx.createGain();
+    lfo.frequency.value = rate;
+    deep.gain.setValueAtTime(1.5, t0); deep.gain.linearRampToValueAtTime(11, t0 + attack + 0.5); // chvění přijde až v drženém tónu
+    lfo.connect(deep); lfo.start(t0); lfo.stop(end);
+    for (const [k, f] of notes.entries()) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = side * (6 + (k % 3) * 2); deep.connect(o.detune);
+      g.gain.value = 1 / notes.length; o.connect(g); g.connect(into);
+      o.start(t0 + (k * 0.031 + (side > 0 ? 0.02 : 0)) % 0.09); o.stop(end); // nikdo nenasadí úplně přesně
+    }
+  }
+  mix.connect(bus);
+}
+// Struna harfy
+function pluck(f, delay, gain = 0.1) {
+  tone({ type: 'triangle', f, delay, dur: 1.5, gain, attack: 0.003, lp: 4600 });
+  tone({ f: f * 2, delay, dur: 0.6, gain: gain * 0.4, attack: 0.002 });
+  tone({ f: f * 3.01, delay, dur: 0.22, gain: gain * 0.16, attack: 0.002 });
+}
+let glory = null; // sbor, který právě zní
+
 function knock(delay = 0, pitch = 1, gain = 0.5) {
   tone({ type: 'triangle', f: 230 * pitch, f2: 95 * pitch, delay, dur: 0.07, gain, attack: 0.002 });
   noise({ delay, dur: 0.025, gain: gain * 0.5, f: 1900 * pitch, q: 2.5, attack: 0.001 });
@@ -558,6 +595,25 @@ export const sfx = {
   light(delay = 0) {
     if (!ok()) return;
     chord([261.63, 392, 523.25, 783.99], { delay, dur: 2.2, gain: 0.035, attack: 0.9, lp: 1300 });
+  },
+  // Anděl, na kterého hráč klepl: sbor, harfa a zvonky v ozvěně baziliky. Čím vyšší kůr, tím plnější; cherubín a serafín zpívají „amen“ (dva akordy).
+  // Všichni jsou ve stejné tónině, a když hráč klepe rychle po sobě, předchozí sbor ustoupí.
+  holy(rank = 1) {
+    if (!ok()) return;
+    const was = hall, t = T(0), bus = ctx.createGain(), I = [587.33, 739.99, 880], two = rank > 2, at = two ? 0.72 : 0;
+    if (!hall && stone && stone[0] === ctx) hall = stone[1];
+    if (glory && glory.context === ctx) glory.gain.setTargetAtTime(0, t, 0.14);
+    glory = bus; out(bus);
+    if (two) choir([293.66, 392, 493.88, 587.33, ...(rank > 3 ? [783.99, 987.77] : [783.99])], bus, { attack: 0.24, hold: 0.3, fade: 0.55, gain: 0.14 });
+    choir([...(rank > 1 ? [293.66, 440] : []), ...I, ...(rank > 3 ? [1174.66] : [])], bus, { delay: at, attack: two ? 0.3 : 0.34, hold: 0.45 + rank * 0.12, fade: 1.7 + rank * 0.15, gain: rank > 1 ? 0.17 : 0.145 });
+    if (rank === 2) for (const f of [146.83, 220, 293.66]) tone({ type: 'sawtooth', f, dur: 1.5, gain: 0.022, attack: 0.09, lp: 1300 }); // pozoun
+    if (rank === 4) for (const f of [73.42, 146.83, 220]) tone({ type: 'triangle', f, dur: 3.2, gain: 0.055, attack: 0.3, lp: 900 }); // varhanní pedál
+    const harp = [[587.33, 880, 1174.66, 1479.98], [293.66, 440, 587.33, 739.99, 880, 1174.66], [392, 493.88, 587.33, 783.99, 587.33, 739.99, 880, 1174.66, 1479.98], [392, 493.88, 587.33, 783.99, 987.77, 587.33, 739.99, 880, 1174.66, 1479.98, 1760]][rank - 1], half = two ? rank + 1 : 0;
+    harp.forEach((f, i) => pluck(f, i < half ? i * 0.1 : at + (i - half) * 0.085, 0.055));
+    bell(2349.32, { delay: at + 0.42, dur: 2.2, gain: 0.014 });
+    if (rank > 1) bell(1760, { delay: at + 0.6, dur: 2, gain: 0.012 });
+    if (rank === 4) for (let i = 0; i < 9; i++) tone({ f: [2349.32, 2959.96, 3520, 4698.64][i % 4], delay: at + 0.3 + i * 0.09 + rnd(0, 0.05), dur: 0.5, gain: rnd(0.006, 0.013), attack: 0.004 }); // jiskření
+    hall = was;
   },
   amen(delay = 0) {
     if (!ok()) return;

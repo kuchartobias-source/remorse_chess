@@ -1,6 +1,6 @@
 // Schizma – stavebnice místností za dveřmi: rozměry, pomůcky na kreslení, ploché díly postavené do prostoru a jejich promítnutí.
 // Každé světlo je součást některého dílu, takže stojí v místnosti a s pohledem hráče se nehýbe.
-import { pieceSVG } from './pieces.js?v=75';
+import { pieceSVG } from './pieces.js?v=76';
 
 // Osa x doprava, y dolů, z k hráči; oko je v (0, 0, F), podlaha v y = FLOOR. MID: jak daleko stojí to hlavní uprostřed.
 export const W = 1000, F = 760, FAR = -760, NEAR = 480, L = NEAR - FAR, FLOOR = 430, MID = -170;
@@ -50,7 +50,9 @@ const BOX = { K: [15, 0, 70, 95], Q: [9, 8, 76, 87], R: [15, 7, 70, 88], B: [10,
 export const saint = (t, x, y, h, black = false) => { const b = BOX[t], w = (h * b[2]) / b[3]; return pieceSVG(t).replace('<svg class="pc" viewBox="0 0 100 100"', `<svg class="pc${black ? ' cerna' : ''}" x="${x - w / 2}" y="${y - h}" width="${w}" height="${h}" viewBox="${b.join(' ')}"`); };
 
 // hýbe se vždy obal kolem kresby: s ním pohne grafická karta sama, kdežto se samotným <svg> by musel v každém snímku procesor
-export const flame = (cls = '', style = '') => `<i class="r-fl ${cls}"${style ? ` style="${style}"` : ''}><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 2C9 20 4 30 4 40A16 16 0 0 0 36 40C36 31 30 24 27 14C24 19 23 22 21 25C22 17 22 9 20 2Z" fill="#ee7a18"/><path d="M20 20C13 32 11 37 11 43A9 9 0 0 0 29 43C29 37 25 33 23 28C22 32 21 33 20 35C20.500 30 20.500 25 20 20Z" fill="#ffc34a"/><path d="M20 38C17 43 16 45 16 48A4 4 0 0 0 24 48C24 45 22 42 20 38Z" fill="#fff3c4"/></svg></i>`;
+// id: plamen svíčky, kterou může hráč klepnutím sfouknout (js/room.js). Které už sfoukl, se drží, dokud je stránka otevřená; řídí se tím i 3D pohled za dveřmi (js/lateran/behind.js).
+export const snuffed = new Set();
+export const flame = (cls = '', style = '', id = '') => `<i class="r-fl ${cls}${snuffed.has(id) ? ' zhasla' : ''}"${id ? ` data-s="${id}"` : ''}${style ? ` style="${style}"` : ''}><svg viewBox="0 0 40 60" aria-hidden="true"><path d="M20 2C9 20 4 30 4 40A16 16 0 0 0 36 40C36 31 30 24 27 14C24 19 23 22 21 25C22 17 22 9 20 2Z" fill="#ee7a18"/><path d="M20 20C13 32 11 37 11 43A9 9 0 0 0 29 43C29 37 25 33 23 28C22 32 21 33 20 35C20.500 30 20.500 25 20 20Z" fill="#ffc34a"/><path d="M20 38C17 43 16 45 16 48A4 4 0 0 0 24 48C24 45 22 42 20 38Z" fill="#fff3c4"/></svg></i>`;
 
 // Klenba z rovných pruhů podél celé místnosti. at(i): bod levé půlky, i = 0 u paty a n ve vrcholu; strip(délka, výška, vlevo, i) kreslí pruh
 export function vault(at, n, strip, cls, style) {

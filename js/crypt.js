@@ -3,17 +3,17 @@
 // Je tu tma, jen jediným okénkem ve klenbě svítí měsíc na velkou stříbrnou kadidelnici. Žhavý uhlík ji rozdýmá, udeří hrom
 // (Zj 8,5), u hrobů se rozhoří svíce a na podlaze je vidět kámen, kolem kterého stojí v kruhu dvanáct lebek (js/skulls.js).
 // Když hledí tak, jak míří trny na koruně v pravé místnosti, kadidelnice vyjede výš a z kamene je točité schodiště.
-import { sfx } from './sound.js?v=75';
-import { ring, skulls, RING } from './skulls.js?v=75';
-import { censer, crown, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=75';
-import { AXLE, chains, pulley, defs as pulleyDefs } from './pulleys.js?v=75';
-import { canvas, moved, painter } from './solid.js?v=75';
-import { halo, ray, shine } from './light.js?v=75';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, vault, glow, fly } from './space.js?v=75';
+import { sfx } from './sound.js?v=76';
+import { ring, skulls, RING } from './skulls.js?v=76';
+import { censer, crown, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=76';
+import { AXLE, chains, pulley, defs as pulleyDefs } from './pulleys.js?v=76';
+import { canvas, moved, painter } from './solid.js?v=76';
+import { halo, ray, shine } from './light.js?v=76';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, snuffed, vault, glow, fly } from './space.js?v=76';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, nad nimi valená klenba o poloměru R. Podél stěn jsou od zadního rohu čtyři hroby po B.
-const S = 520, R = 500, H = S + R, SPRING = FLOOR - S, B = 262;
+const S = 520, R = 500, H = S + R, SPRING = FLOOR - S, B = 262, LONG = L; // LONG: jak dlouhé stěny a podlaha se kreslí; 3D místnost (js/lateran/behind.js) je má až za práh
 const PLA = '#dccfb4', RUD = '#a4553f', RED = '#8d2f2c', INK = '#2b2019', GLD = '#cfa03f', BLU = '#27375f', BONE = '#efe5cc', MAR = '#ece5d6', BLK = '#2f2b36';
 
 const kvet = (x, y, k = 1) => [0, 72, 144, 216, 288].map((a) => `<circle cx="${(x + 5 * k * Math.sin((a * Math.PI) / 180)).toFixed(1)}" cy="${(y - 5 * k * Math.cos((a * Math.PI) / 180)).toFixed(1)}" r="${3.4 * k}" fill="${RED}"/>`).join('') + `<circle cx="${x}" cy="${y}" r="${2.2 * k}" fill="${GLD}"/>`;
@@ -56,7 +56,7 @@ function tomb(x, [name, years], black) {
 const pier = (x) => rect(x - 17, 58, 34, S - 58, 'url(#kr-col)') + `<path d="M${x - 17} 96V${S - 40}M${x + 17} 96V${S - 40}" stroke="${INK}" stroke-width="1.500"/><path d="M${x - 27} 52H${x + 27}V64Q${x + 24} 92 ${x + 17} 100H${x - 17}Q${x - 24} 92 ${x - 27} 64Z" fill="#cdbd9d" stroke="${INK}" stroke-width="2"/><path d="M${x - 19} 70Q${x - 9} 96 ${x} 74Q${x + 9} 96 ${x + 19} 70" fill="none" stroke="${RED}" stroke-width="3.500"/>`
   + `<path d="M${x - 25} ${S}V${S - 20}H${x - 20}V${S - 38}H${x + 20}V${S - 20}H${x + 25}V${S}Z" fill="#cdbd9d" stroke="${INK}" stroke-width="2"/>`;
 
-function sideWall(left) {
+function sideWall(left, L = LONG) {
   const at = (d, w = 0) => (left ? L - d - w : d), who = left ? ROME : OTHER;
   let out = rect(0, 0, L, S, 'url(#kr-z)');
   for (let k = 0; k * B < L; k++) if (who[3 - k]) out += tomb(at(k * B, B), who[3 - k], !left);
@@ -65,14 +65,9 @@ function sideWall(left) {
   return svg(L, S, out + rect(0, 0, L, S, 'url(#kr-sv)'));
 }
 // svíce u hrobů: plameny a jejich záře na stěně
-const candles = (left) => {
-  let fl = '', gl = [];
-  for (let k = 0; k < 4; k++) for (const [i, c] of CANDLES.entries()) {
-    const x = (left ? L - (k + 1) * B : k * B) + c, d = `--d:${(1 + (3 - k) * 0.28 + i * 0.12 + (left ? 0 : 0.14)).toFixed(2)}s`;
-    fl += flame('', `left:${x - 12}px;top:${LID - 66}px;width:24px;height:36px;${d}`); gl.push(`radial-gradient(circle 105px at ${x}px ${LID - 46}px, rgba(255, 196, 104, .5), rgba(255, 170, 80, .16) 46%, transparent)`);
-  }
-  return `<i class="r-svit" style="background:${gl.join(',')}"></i>${fl}`;
-};
+const row = (left) => [0, 1, 2, 3].flatMap((k) => CANDLES.map((c, i) => ({ id: `${left ? 'kl' : 'kp'}${k}${i}`, x: (left ? L - (k + 1) * B : k * B) + c, d: `--d:${(1 + (3 - k) * 0.28 + i * 0.12 + (left ? 0 : 0.14)).toFixed(2)}s` })));
+const halos = (left) => row(left).filter((s) => !snuffed.has(s.id)).map(({ x }) => `radial-gradient(circle 105px at ${x}px ${LID - 46}px, rgba(255, 196, 104, .5), rgba(255, 170, 80, .16) 46%, transparent)`).join(',') || 'none';
+const candles = (left) => `<i class="r-svit" style="background:${halos(left)}"></i>${row(left).map(({ id, x, d }) => flame('', `left:${x - 12}px;top:${LID - 66}px;width:24px;height:36px;${d}`, id)).join('')}`;
 
 // ---------- zadní stěna ----------
 // Kostlivec z čar: nejdřív obrys, pak kost. h je výška, ruce [loket, dlaň] a nohy [koleno, chodidlo] v setinách výšky.
@@ -134,7 +129,7 @@ function farWall() {
 }
 
 // ---------- podlaha a klenba ----------
-function floor() {
+function floor(L = LONG) {
   let out = rect(0, 0, W, L, '#4c4238'), seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let y = 0; y < L; y += 88) for (let x = -rnd() * 90; x < W;) { const w = 96 + rnd() * 96, k = Math.floor(rnd() * 5); out += rect(x + 2, y + 2, w - 4, 84, ['#b3a68e', '#a89a82', '#bdb09a', '#a0937c', '#b0a187'][k]) + (k === 2 ? `<path d="M${x + w * 0.3} ${y + 4}L${x + w * 0.42} ${y + 34}L${x + w * 0.36} ${y + 58}" fill="none" stroke="#6d5f4d" stroke-width="1.500"/>` : ''); x += w; }
@@ -250,6 +245,7 @@ function live({ dlg, calm, solve }) {
       if (ready) all.follow(); else { ready = true; all.run(true); }
     },
     sync(lit, done) { heads.sync(done); to({ up: done ? HUNG.high : HUNG.low, lid: 0, glow: +lit, sunk: done ? DEEP : 0 }); },
+    wick: (el) => { const wall = el.parentElement.querySelector('.r-svit'); wall.style.background = halos(el.dataset.s[1] === 'l'); }, // se svíčkou zhasne i její záře na zdi
     tap: (e, close) => close && !dlg.classList.contains('hotovo') && heads.tap(e), // na lebky se dá sáhnout až zblízka
   };
 }
@@ -316,4 +312,6 @@ const touch = ({ dlg, calm, life }) => {
 // Dál cesta zatím nevede: první část končí nápisem, jakým písaři uzavírali knihu.
 const end = { lines: ['Pokračování příště…', 'Explicit pars prima.'], merit: 'kamen' };
 
+// malby pro 3D podobu místnosti, která je vidět pootevřenými dveřmi (js/lateran/behind.js)
+export const paint = { DEFS, S, H, B, LID, CANDLES, HUNG, N, at, sideWall, farWall, floor, sky };
 export const scene = { cls: 'krypta', use: 'dym', done: 'schody', end, item: 'uhlik', target: '.r-kad', near: { sel: '.r-studna, .r-leb', z: (half) => Math.min(480, half * 1.4 - 52), tilt: 42 }, defs: DEFS + '<i class="r-blesk"></i>', build, live, play, touch };

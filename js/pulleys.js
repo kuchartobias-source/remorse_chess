@@ -1,8 +1,8 @@
 // Schizma – kladky v levé místnosti. Řetězy od kadidelnice vedou ke klenbě, přes dvě kola a dolů ke dvěma kamenným závažím.
 // Závaží jsou dohromady těžší než kadidelnice: jakmile lebky řetězy uvolní, klesnou a vytáhnou ji. Řetěz má pořád stejnou délku.
-import { MID } from './space.js?v=75';
-import { lens, lathe, roundDefs, prismSVG, disc, poly, steps, unit } from './solid.js?v=75';
-import { strand } from './censer.js?v=75';
+import { MID } from './space.js?v=76';
+import { lens, lathe, roundDefs, prismSVG, disc, poly, steps, unit } from './solid.js?v=76';
+import { strand } from './censer.js?v=76';
 
 export const AXLE = [262, -460]; // osa pravé kladky; levá je zrcadlově
 const RUN = 31, SLACK = 55; // poloměr, po kterém řetěz běží; jak hluboko pod osou visí závaží, dokud je kadidelnice dole
@@ -11,7 +11,7 @@ const lamp = (side) => unit([-0.62 * side, 0.3, 0.72]); // svítí na ně žár 
 export const defs = (side) => roundDefs('kl-k', STONE, lamp(side)) + roundDefs('kl-z', IRON, lamp(side));
 
 // Kudy vede řetěz, když je závěs kadidelnice ve výšce top: kde se dotkne kola a jak daleko od závěsu to je po řetězu až k vodorovné ose
-function way(top) {
+export function way(top) {
   const [x, y] = AXLE, d = Math.hypot(x, top - y), a = Math.atan2(top - y, -x) + Math.acos(RUN / d);
   return { touch: [x + RUN * Math.cos(a), y + RUN * Math.sin(a)], long: Math.sqrt(d * d - RUN * RUN) + RUN * (2 * Math.PI - a) };
 }
@@ -31,6 +31,7 @@ const wheel = (turn) => [arc(29, turn, turn + 2 * Math.PI, 30).slice(1), ...Arra
 const CHEEK = [[-4.6, -45], [4.6, -45], [4.6, 2], ...arc(5.6, 0.35, Math.PI - 0.35, 6), [-4.6, 2]], YOKE = [[-6.5, -47], [6.5, -47], [6.5, -38], [-6.5, -38]];
 // závaží po dílech zdola nahoru: kámen (kl-k) stažený dvěma železnými obručemi (kl-z), nahoře čep; LOOP je výška oka nad spodkem
 const LOAD = [['kl-k', [[0, 0], [22, 0], [27, 5], [27, 13]]], ['kl-z', [[28.4, 13], [28.4, 21]]], ['kl-k', [[27, 21], [27, 60]]], ['kl-z', [[28.4, 60], [28.4, 68]]], ['kl-k', [[27, 68], [27, 75], [22, 81], [6, 83]]], ['kl-z', [[5.5, 83], [5.5, 93], [0, 93]]]], LOOP = 101;
+export const SHAPE = { RUN, SPOKES, LOAD, LOOP };
 
 // jedna kladka se závažím: side −1 vlevo, 1 vpravo
 export function pulley(eye, top, rest, side, [sx, sy]) {

@@ -124,9 +124,9 @@ html.lat:not(.lat-hra), html.lat:not(.lat-hra) body { overflow: hidden; height: 
 #nave .titul span { font-size: 15px; line-height: 1.2; }
 
 /* mluvicí páska: tak středověk psal slova k postavám */
-#nave .mluvici { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); width: min(760px, 100vw - 64px); transform: translateX(-50%); color: #3a2412; text-align: center; animation: paska .32s ease-out both; }
+#nave .mluvici { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); width: max-content; max-width: min(760px, 100vw - 64px); transform: translateX(-50%); color: #3a2412; text-align: center; animation: paska .32s ease-out both; }
 #nave .mluvici[hidden] { display: none; }
-#nave .mluvici > div { position: relative; z-index: 1; padding: 12px 26px 13px; font-size: 19px; line-height: 1.32; text-wrap: balance;
+#nave .mluvici > div { box-sizing: content-box; position: relative; z-index: 1; padding: 12px 26px 13px; font-size: 19px; line-height: 1.32; text-wrap: balance;
   background: #f0e1bc; border-block: 1px solid #8a5a24; box-shadow: inset 0 4px 0 -2px rgba(140, 26, 34, .55), inset 0 -4px 0 -2px rgba(140, 26, 34, .55), 0 9px 22px rgba(10, 5, 2, .5); }
 #nave .mluvici span { display: block; font-size: 16.5px; color: #6a4a2c; }
 #nave .mluvici b { color: #7a1712; font-weight: 600; }
@@ -139,8 +139,8 @@ html.lat:not(.lat-hra), html.lat:not(.lat-hra) body { overflow: hidden; height: 
 #nave .zpet { position: absolute; left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 86px; padding: 8px; background: none; border: 0; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 4px 6px rgba(10, 5, 2, .6)); transition: transform .15s; }
 #nave .zpet:hover { transform: translateX(-4px); }
 #nave .zpet svg { display: block; width: 100%; }
-@media (max-width: 600px) { #nave .mluvici > div { font-size: 17px; padding: 10px 14px 11px; } #nave .mluvici span { font-size: 15px; } #nave .zpet { width: 70px; } }
-@media (max-height: 430px) { #nave .mluvici { bottom: 9px; width: fit-content; max-width: calc(100vw - 60px); } #nave .mluvici > div { padding: 4px 16px 5px; font-size: 15px; line-height: 1.25; } #nave .mluvici span { display: inline; font-size: 13.5px; } #nave .mluvici::before, #nave .mluvici::after { top: 6px; bottom: -5px; } }
+@media (max-width: 600px) { #nave .mluvici { bottom: max(14px, env(safe-area-inset-bottom)); } #nave .mluvici > div { font-size: 16px; line-height: 1.26; padding: 7px 14px 8px; } #nave .mluvici span { font-size: 14px; } #nave .zpet { width: 70px; } }
+@media (max-height: 430px) { #nave .mluvici { bottom: 9px; max-width: calc(100vw - 60px); } #nave .mluvici > div { padding: 4px 16px 5px; font-size: 15px; line-height: 1.25; } #nave .mluvici span { display: inline; font-size: 13.5px; } #nave .mluvici::before, #nave .mluvici::after { top: 6px; bottom: -5px; } }
 @media (prefers-reduced-motion: reduce) { #nave .mluvici { animation: none; } }
 
 /* chat a pozvánka: tmavý inkoust na pergamenu */

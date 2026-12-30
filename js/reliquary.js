@@ -1,8 +1,8 @@
 // Schizma – zlatý relikviář v pravé místnosti: na mramorovém podstavci stojí monstrance s paprsky a uprostřed má
 // prázdné místo ve tvaru srdce. Patří do něj srdce Serafína a nic jiného. Kreslí se z místa, kde má hráč oko (js/solid.js).
-import { FLOOR, MID } from './space.js?v=75';
-import { HEART } from './items.js?v=75';
-import { lens, lathe, roundDefs, facets, prism, prismSVG, prismsSVG, flat, hoop, poly, unit, steps } from './solid.js?v=75';
+import { FLOOR, MID } from './space.js?v=76';
+import { HEART } from './items.js?v=76';
+import { lens, lathe, roundDefs, facets, prism, prismSVG, prismsSVG, flat, hoop, poly, unit, steps } from './solid.js?v=76';
 
 const LAMP = unit([-0.42, -0.72, 0.55]);
 const GOLD = { line: '#2a1606', dim: '#6d4312', base: '#d39f35', lit: '#fff6cf' }, STONE = { line: '#33241a', dim: '#83745d', base: '#d9ccb2', lit: '#ffffff' };
@@ -19,6 +19,8 @@ const RAYS = Array.from({ length: 20 }, (_, k) => k).filter((k) => Math.abs(k - 
 });
 const CROSS = [[-4, 0], [-3, 9], [-11, 7.5], [-11, 16.5], [-3, 15], [-4.5, 27], [4.5, 27], [3, 15], [11, 16.5], [11, 7.5], [3, 9], [4, 0]].map(([x, y]) => [x, y + 282]);
 const FOOT = [[42, 112], [42, 117], [34, 123], [16, 131], [9, 139], [9, 143], [17, 149], [17, 153], [9, 159], [7, 178]];
+
+export const SHAPE = { C, HOLE, FRAME, BEADS, RAYS, CROSS, FOOT };
 
 export function reliquary(eye, [sx, sy]) {
   const L = lens(eye, MID, LAMP), cam = { ...L, see: (x, y, z) => { const p = L.see(x, y, z); return [p[0] + sx, p[1] + sy]; } }, axis = { x: 0, z: MID, foot: FLOOR };

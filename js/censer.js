@@ -1,7 +1,7 @@
 // Schizma – velká stříbrná kadidelnice v levé místnosti a schodiště, které se pod ní otevře.
 // Obojí se kreslí z místa, kde má hráč oko (js/solid.js), takže se s pohledem natáčí a zblízka je vidět shora.
-import { FLOOR, MID } from './space.js?v=75';
-import { lens, lathe, roundDefs, facets, rim, hoop, hull, poly, line, tone, unit, mix, steps } from './solid.js?v=75';
+import { FLOOR, MID } from './space.js?v=76';
+import { lens, lathe, roundDefs, facets, rim, hoop, hull, poly, line, tone, unit, mix, steps } from './solid.js?v=76';
 
 const LAMP = unit([0.74, -0.5, 0.5]), AG = { line: '#17141b', dim: '#3c4152', base: '#99a1b1', lit: '#ffffff' };
 export const DEFS = `${roundDefs('kd-', AG, LAMP)}<radialGradient id="kd-u"><stop offset="0" stop-color="#fff1b0"/><stop offset=".45" stop-color="#ffab3e"/><stop offset="1" stop-color="#c24a12"/></radialGradient>`;
@@ -12,6 +12,7 @@ const BOWL = [[33, 0], [33, 7], [15, 15], [11, 22], [18, 27], [18, 31], [11, 36]
 const LID = [[78, 117], [90, 117], [90, 127], [80, 132]], TOWER = { r: 74, from: 132, to: 184 }, ROOF = [[78, 184], [36, 218]], LAMPA = { r: 33, from: 218, to: 246 }, SPIRE = [[39, 246], [3, 312]], KNOB = [[0, 308], [7, 312], [8, 318], [5, 324], [0, 326]];
 const PLATE = [[37, 432], [37, 438], [27, 447], [10, 452], [6, 460], [0, 460]], TOP = 474;
 export const TALL = TOP * K;
+export const SHAPE = { K, SIDES, BOWL, LID, TOWER, ROOF, LAMPA, SPIRE, KNOB, PLATE, TOP };
 
 // řetěz podél cesty d; články se počítají od jejího začátku
 export const strand = (d, w) => `<path d="${d}" stroke="${AG.line}" stroke-width="${(w * 1.9).toFixed(1)}" stroke-dasharray="${w * 2.5} ${w * 1.1}"/><path d="${d}" stroke="#cdd3de" stroke-width="${w}" stroke-dasharray="${w * 2} ${w * 1.6}" stroke-dashoffset="${-w * 0.25}"/>`;

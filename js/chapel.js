@@ -2,17 +2,17 @@
 // Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
 // nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
 // tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
-import { sfx } from './sound.js?v=75';
-import { coreSVG, wing } from './items.js?v=75';
-import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=75';
-import { crownView, lying, soon } from './crown.js?v=75';
-import { canvas, moved, painter } from './solid.js?v=75';
-import { halo, cone, shine } from './light.js?v=75';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, vault, glow, fly } from './space.js?v=75';
+import { sfx } from './sound.js?v=76';
+import { coreSVG, wing } from './items.js?v=76';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=76';
+import { crownView, lying, soon } from './crown.js?v=76';
+import { canvas, moved, painter } from './solid.js?v=76';
+import { halo, cone, shine } from './light.js?v=76';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=76';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.
-const S = 640, H = 1260, SPRING = FLOOR - S;
+const S = 640, H = 1260, SPRING = FLOOR - S, LONG = L; // LONG: jak dlouhé stěny a podlaha se kreslí; 3D místnost (js/lateran/behind.js) je má až za práh
 const BAY = 430, COL = 44; // rozteč sloupů podél stěny (od zadního rohu) a jejich šířka
 
 // ---------- barvy a vzory ----------
@@ -93,10 +93,10 @@ const strips = (x, w, y0) => rect(x, y0, w, S, '#cbbb98') + rect(x, y0 + ROWS.fr
   + `<g transform="translate(${x} ${y0 + ROWS.band[0]})">${rect(0, 0, w, 24, 'url(#rm-t)')}</g>` + drape(x, y0 + ROWS.drape[0], w, ROWS.drape[1])
   + rect(x, y0 + ROWS.base[0], w, ROWS.base[1], DIM) + rect(x, y0 + ROWS.base[0], w, 6, MAR);
 
-function sideWall(left) {
-  const at = (d) => (left ? L - d : d), who = left ? ['N', 'B', 'C', 'P', 'Q', 'N', 'K', 'B'] : ['Q', 'N', 'P', 'B', 'C', 'P', 'N', 'K'];
-  let out = strips(0, L, 0), i = 0;
-  for (let b = 0; b * BAY < L; b++) for (let k = 0; k < 2; k++) { const d = b * BAY + COL / 2 + 7 + k * 189; out += niche(left ? at(d) - 182 : at(d), ROWS.niche[0], 182, ROWS.niche[1], who[i++]); }
+function sideWall(left, L = LONG) {
+  const at = (d) => (left ? L - d : d), more = L - LONG, who = left ? ['N', 'B', 'C', 'P', 'Q', 'N', 'K', 'B'] : ['Q', 'N', 'P', 'B', 'C', 'P', 'N', 'K'];
+  let out = strips(left ? more : 0, LONG, 0) + (more ? strips(left ? 0 : LONG, more, 0) : ''), i = 0;
+  for (let b = 0; b * BAY < L; b++) for (let k = 0; k < 2; k++) { const d = b * BAY + COL / 2 + 7 + k * 189; out += niche(left ? at(d) - 182 : at(d), ROWS.niche[0], 182, ROWS.niche[1], who[i++ % 8]); }
   for (let d = 0; d < L; d += BAY) out += column(at(d), 0, S);
   return svg(L, S, out + rect(0, 0, L, S, 'url(#rm-sv)'));
 }
@@ -134,7 +134,7 @@ function halfDoor(left) {
 }
 
 // Podlaha po vzoru Cosmatů: uprostřed řetěz kruhů, po stranách pole s drobnými vzory
-function floor() {
+function floor(L = LONG) {
   const cx = W / 2, R = 118, step = 236;
   let out = rect(0, 0, W, L, '#b3a486');
   for (let i = 0, y = 26; y < L; i++, y += step) for (const [x, k] of [[42, 0], [742, 1]]) {
@@ -169,9 +169,9 @@ const FLASH = halo([[0, 255, 248, 220, 0.96], [0.3, 255, 190, 90, 0.55], [0.6, 2
 const WAVE = halo([[0, 255, 216, 134, 0], [0.58, 255, 216, 134, 0], [0.76, 255, 216, 134, 0.9], [0.92, 255, 216, 134, 0]], 96); // a vlna po podlaze
 const CONE = cone(460, 1300, 377, (6.8 * Math.PI) / 180, [214, 224, 255], 0.3);
 
-const candelabrum = () => svg(90, 400, `<path d="M45 96V360" stroke="${INK}" stroke-width="17"/><path d="M45 96V360" stroke="url(#rm-gold)" stroke-width="13"/>${rect(38.5, 96, 13, 266, 'url(#rm-gold)')}
+const candelabrum = (id) => svg(90, 400, `<path d="M45 96V360" stroke="${INK}" stroke-width="17"/><path d="M45 96V360" stroke="url(#rm-gold)" stroke-width="13"/>${rect(38.5, 96, 13, 266, 'url(#rm-gold)')}
   <path d="M14 100H76L66 114H24Z" fill="url(#rm-gold)" stroke="${INK}" stroke-width="2.500"/>${[150, 226, 302].map((y) => `<ellipse cx="45" cy="${y}" rx="15" ry="10" fill="url(#rm-gold)" stroke="${INK}" stroke-width="2.500"/>`).join('')}<path d="M45 340Q22 366 8 392H24Q36 376 45 374Q54 376 66 392H82Q68 366 45 340Z" fill="url(#rm-gold)" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/>
-  <path d="M34 34Q45 29 56 34V101H34Z" fill="#efe2c2" stroke="#6b5334" stroke-width="2"/><path d="M37 37V52Q39 57 41 52V40" fill="#fff8e4"/><path d="M45 33V25" stroke="#2a1608" stroke-width="2.500"/>`) + shine(CANDLE, 'r-kruh') + flame();
+  <path d="M34 34Q45 29 56 34V101H34Z" fill="#efe2c2" stroke="#6b5334" stroke-width="2"/><path d="M37 37V52Q39 57 41 52V40" fill="#fff8e4"/><path d="M45 33V25" stroke="#2a1608" stroke-width="2.500"/>`) + shine(CANDLE, 'r-kruh') + flame('', '', id);
 
 // Šest křídel z ohně kolem srdce v relikviáři: dvě vzhůru, dvě do stran, dvě dolů
 const seraph = () => {
@@ -213,7 +213,7 @@ function build() {
   out.push(plane(900, 900, [-450, py + d.top + 120 - 450, FAR + 74], X, Y, shine(RELICT, 'r-svatost'), 'r-blik'), plane(...CROWN, [-CROWN[0] / 2, py + d.foot - 44 - 70 - CROWN[1] / 2, FAR + 40], X, Y, `<canvas width="${SMALL[0]}" height="${SMALL[1]}"></canvas>`, 'r-koruna'), plane(PORTA[2], PORTA[3], [-PORTA[2] / 2, py + PORTA[1], FAR + 76], X, Y, '', 'r-schranka'));
   // Tři páry svícnů podél stěn; svíce chytají od relikviáře dozadu a dopředu
   const front = [];
-  [[-600, 1.5], [-330, 1.1], [-40, 1.3]].forEach(([z, d]) => { for (const x of [-415, 415]) front.push(stand(90, 400, x, z, candelabrum(), 'r-svice r-t', 0, later(d + (x > 0 ? 0.12 : 0)))); });
+  [[-600, 1.5], [-330, 1.1], [-40, 1.3]].forEach(([z, d], i) => { for (const x of [-415, 415]) { const id = `s${x < 0 ? 'l' : 'p'}${i}`; front.push(stand(90, 400, x, z, candelabrum(id), `r-svice r-t${snuffed.has(id) ? ' zhasla' : ''}`, 0, later(d + (x > 0 ? 0.12 : 0)))); } });
   // kužel světla: dva plátky v různé hloubce, ve kterých se vznáší prach; stojí v místnosti stejně jako relikviář
   front.push(stand(460, 1300, 0, MID - 60, shine(CONE, 'r-svazek') + dust('p1', 0, 0), 'r-kuzel zadni'), stand(460, 1300, 0, MID + 40, shine(CONE, 'r-svazek') + dust('p2', 34, 46), 'r-kuzel'));
   front.push(plane(760, 760, [-380, FLOOR - STAND[1] - 15 - 380, MID - 1], X, Y, shine(HEART, 'r-kruh cely'), 'r-blik'), stand(...STAND, 0, MID, holder(), 'r-relik'));
@@ -231,6 +231,7 @@ function live({ dlg, calm, near }) {
     eye(e) { eye = e; work.follow(); },
     sync() {},
     rest() { if (dlg.classList.contains('hori')) view.ready(); }, // koruna se nakreslí dopředu; klepnutí ji pak odkudkoli zvedne hned
+    wick: (el, out) => el.closest('.r-svice').classList.toggle('zhasla', out), // se svíčkou zhasne i záře kolem ní
     tap: () => { view.show(); return true; }, back: view.back, key: view.key, end: view.end,
   };
 }
@@ -265,4 +266,6 @@ const touch = ({ dlg, calm, lit }) => {
   if (!calm) dlg.querySelector('.r-srdce > i').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)', offset: 0.2 }, { transform: 'scale(1.02)', offset: 0.45 }, { transform: 'scale(1.1)', offset: 0.62 }, { transform: 'scale(1)' }], { duration: 760 });
 };
 
+// malby pro 3D podobu místnosti, která je vidět pootevřenými dveřmi (js/lateran/behind.js)
+export const paint = { DEFS, S, H, BAY, ROSE, VAULT, sideWall, farWall, floor: (len) => svg(W, len, floor(len)), sky, altar };
 export const scene = { cls: 'kaple', use: 'ohen', item: 'srdce', target: '.r-relik', near: { sel: '.r-schranka', z: () => 620 }, defs: DEFS, build, live, play, touch };

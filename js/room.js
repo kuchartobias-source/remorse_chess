@@ -1,13 +1,22 @@
 // Schizma – místnosti za dveřmi: rozhlížení, předměty v ruce, příchod a odchod. Co v které místnosti je,
 // kreslí js/chapel.js (vpravo, zlatý klíč) a js/crypt.js (vlevo, stříbrný klíč).
-import { sheet } from './puzzle.js?v=75';
-import { sfx, unlock, tap, echo } from './sound.js?v=75';
-import { ribbon } from './ribbon.js?v=75';
-import { F, wait, projector } from './space.js?v=75';
+import { sheet } from './puzzle.js?v=76';
+import { sfx, unlock, tap, echo } from './sound.js?v=76';
+import { ribbon } from './ribbon.js?v=76';
+import { F, wait, projector, snuffed } from './space.js?v=76';
 
-const SCENES = { dvere: () => import('./chapel.js?v=75'), leve: () => import('./crypt.js?v=75') };
+const SCENES = { dvere: () => import('./chapel.js?v=76'), leve: () => import('./crypt.js?v=76') };
 const NAMES = { uhlik: 'Žhavý uhlík', srdce: 'Hořící srdce' };
 const RAD = Math.PI / 180, WALK = 1100; // za jak dlouho se dojde k tomu, co stojí za prohlédnutí
+// Odkud a kam se hráč dívá; cur = { x, y: kam míří, z: o kolik popošel dopředu }. Stejný výpočet potřebuje i 3D bazilika (js/lateran/doors.js), aby se obě podoby místnosti kryly.
+export const lens = () => {
+  const s = Math.max(Math.min(innerHeight / 900, innerWidth / 560), innerWidth / 2300), half = (Math.atan(innerWidth / 2 / s / F) * 180) / Math.PI, turn = Math.max(5.5, Math.min(26, 46 - half));
+  return { s, turn, tip: turn > 12 ? 7 : 3 };
+};
+export const pose = (cur, { s, turn, tip }, near = { y: 0, z: 0, tilt: 0 }) => {
+  const calmer = 1 - 0.55 * cur.z; // zblízka se pohled za ukazatelem stáčí méně, aby se dalo dobře mířit
+  return { s, eye: [cur.x * 42, cur.y * 16 - cur.z * near.y, F - cur.z * near.z], pitch: (-cur.y * tip * calmer - cur.z * near.tilt) * RAD, yaw: cur.x * turn * calmer * RAD };
+};
 export const load = (id) => Promise.all([sheet('room'), SCENES[id]()]).then(([, m]) => m.scene);
 
 // ---------- průchod dveřmi ----------
@@ -37,16 +46,18 @@ function dark(door, back) {
 }
 
 // swung: až se křídlo rozevře dokořán (js/door.js); vrátí se, jakmile je hráč zase venku
-export async function enter({ id, quest, calmMotion, door, swung, secret = () => {} }) {
-  const scene = await load(id), calm = calmMotion(), way = calm ? null : dark(door), dlg = document.createElement('dialog');
+// soft: v nové bazilice hráč projde dveřmi doopravdy a zastaví se tam, odkud je místnost nakreslená. Kresba se přes hotový 3D obraz jen prolne a při odchodu zase zmizí:
+// { hand: obsah tlačítka zpět, shown(): kresba všechno zakrývá, back(pose): 3D obraz se připraví na stejný pohled, moves(): hráč vykročí ven }
+export async function enter({ id, quest, calmMotion, door, swung, secret = () => {}, soft = null }) {
+  const scene = await load(id), calm = calmMotion(), way = calm || soft ? null : dark(door), dlg = document.createElement('dialog');
   unlock();
   echo(true);
-  sfx.steps(3, 0.34);
+  if (!soft) sfx.steps(3, 0.34);
   await swung; // skládání místnosti by křídlo zadrhlo, tmě nevadí
   dlg.className = 'room ' + scene.cls;
   dlg.setAttribute('aria-label', 'Místnost');
   dlg.innerHTML = `${scene.defs}<div class="r-stage" tabindex="-1" autofocus>${scene.build()}</div>
-    <button type="button" class="btn small r-zpet">Zpět</button><div class="r-ruka"></div><i class="r-opona"></i>`;
+    ${soft ? `<button type="button" class="r-zpet prst" aria-label="Zpět">${soft.hand}</button>` : '<button type="button" class="btn small r-zpet">Zpět</button>'}<div class="r-ruka"></div><i class="r-opona"></i>`;
   document.body.appendChild(dlg);
   const hand = dlg.querySelector('.r-ruka'), stage = dlg.querySelector('.r-stage'), aimAt = dlg.querySelector(scene.target), project = projector(stage);
   // Co se v místnosti kreslí podle místa, kde má hráč oko, a na co se v ní dá klepat, si vede každá sama (scene.live)
@@ -56,17 +67,15 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   // Zadní stěna má na výšku i na šířku vždycky stejné místo v okně; zbytek místnosti se rozkládá kolem ní.
   // V úzkém okně boční stěny vidět nejsou, a tak se tam hráč může otočit dál.
   const NEAR = { reach: scene.near.z, z: 0, y: scene.near.y || 0, tilt: scene.near.tilt || 0 };
-  let turn = 5.5, tip = 3;
+  let glass;
   const fit = () => {
-    const s = Math.max(Math.min(innerHeight / 900, innerWidth / 560), innerWidth / 2300), half = (Math.atan(innerWidth / 2 / s / F) * 180) / Math.PI;
-    dlg.style.setProperty('--s', s.toFixed(4));
-    turn = Math.max(5.5, Math.min(26, 46 - half));
-    NEAR.z = NEAR.reach(innerWidth / 2 / s); // jak blízko se dá přijít, aby se to vešlo i do úzkého okna
-    tip = turn > 12 ? 7 : 3;
-    project.fit(s, tip * RAD, turn * RAD);
+    glass = lens();
+    dlg.style.setProperty('--s', glass.s.toFixed(4));
+    NEAR.z = NEAR.reach(innerWidth / 2 / glass.s); // jak blízko se dá přijít, aby se to vešlo i do úzkého okna
+    project.fit(glass.s, glass.tip * RAD, glass.turn * RAD);
   };
   fit();
-  const cur = dlg.view = { x: calm || turn < 12 ? 0 : id === 'leve' ? 0.6 : -0.6, y: 0, z: 0 }, to = { x: 0, y: 0, z: 0 }; // z: o kolik hráč popošel dopředu (díl z cesty)
+  const cur = dlg.view = { x: calm || soft || glass.turn < 12 ? 0 : id === 'leve' ? 0.6 : -0.6, y: 0, z: 0 }, to = { x: 0, y: 0, z: 0 }; // z: o kolik hráč popošel dopředu (díl z cesty)
   let walk0 = 0, from0 = 0, raf = 0, last = 0, busy = false, open = true, slow = Infinity; // při příchodu se pohled v úzkém okně pomalu stočí na střed, ale až po otevření opony
   const draw = (t) => {
     const k = calm ? 1 : 1 - Math.exp(-Math.max(0, Math.min(60, t - (last || t - 16))) / (t < slow ? 620 : 170)); // snímek po dlouhé práci může mít razítko i z minulosti
@@ -74,10 +83,9 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
     let far = 0;
     for (const n of ['x', 'y']) { const d = to[n] - cur[n]; cur[n] += d * k; far = Math.max(far, Math.abs(d)); }
     if (cur.z !== to.z) { const at = calm ? 1 : Math.min(1, (t - walk0) / WALK); cur.z = at < 1 ? from0 + (to.z - from0) * at * at * (3 - 2 * at) : to.z; far = 1; }
-    const calmer = 1 - 0.55 * cur.z; // zblízka se pohled za ukazatelem stáčí méně, aby se dalo dobře mířit
-    const eye = [cur.x * 42, cur.y * 16 - cur.z * NEAR.y, F - cur.z * NEAR.z];
-    project((-cur.y * tip * calmer - cur.z * NEAR.tilt) * RAD, cur.x * turn * calmer * RAD, eye);
-    life.eye(eye);
+    const p = pose(cur, glass, NEAR);
+    project(p.pitch, p.yaw, p.eye);
+    life.eye(p.eye);
     raf = far > 0.002 && slow < Infinity ? requestAnimationFrame(draw) : (last = 0);
   };
   // popojít k tomu, co se otevřelo, a naklonit se nad to, nebo zase zpátky
@@ -148,6 +156,16 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   // klepnutí na to, co stojí za prohlédnutí, si místnost může vzít sama; jinak hráče dovede k němu nebo zase zpátky
   for (const el of dlg.querySelectorAll(scene.near.sel)) tap(el, (e) => { if (busy || !quest.has(scene.use) || life.tap(e, !!to.z)) return; sfx.steps(2, 0.42); near(!to.z); });
 
+  // Svíčka se klepnutím sfoukne a dalším zase zapálí; život místnosti se přitom nemění
+  for (const el of dlg.querySelectorAll('.r-fl[data-s]')) tap(el, () => {
+    if (busy || !dlg.classList.contains('hori')) return;
+    const id = el.dataset.s, out = !snuffed.has(id);
+    if (out) snuffed.add(id); else snuffed.delete(id);
+    el.classList.add('rukou'); el.classList.toggle('zhasla', out);
+    if (out) sfx.snuff(); else sfx.kindle();
+    if (life.wick) life.wick(el, out);
+  });
+
   // ---------- příchod a odchod ----------
   let leave;
   const left = new Promise((r) => { leave = r; });
@@ -164,21 +182,24 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   tap(dlg.querySelector('.r-zpet'), go);
   addEventListener('resize', resize);
   addEventListener('popstate', go);
-  history.pushState({ mistnost: 1 }, '');
+  if (!(history.state && history.state.mistnost)) history.pushState({ mistnost: 1 }, ''); // ze 3D baziliky už je zapsaná od chvíle, kdy hráč vykročil
   // místnost se rozloží, už když se tma teprve rozrůstá (třída chysta: je tu, ale není vidět), a po setmění se jen nakreslí
   if (way) dlg.classList.add('chysta');
+  if (soft) dlg.classList.add('prolnout'); // skoro průhledná: kreslí se už celá, ale vidět je zatím 3D obraz pod ní
   dlg.showModal();
   if (way) { await way.done; dlg.classList.remove('chysta'); } // tma zůstane ležet pod místností: odebrat ji teď by znamenalo přepočítat celou stránku
   await drawn();
-  slow = performance.now() + 3200;
-  move();
-  const veil = dlg.querySelector('.r-opona'), part = (up, ms) => veil.animate([{ opacity: up ? 0.99 : 0 }, { opacity: up ? 0 : 1 }], { duration: ms, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {});
+  const look0 = () => { slow = performance.now() + 3200; move(); }; // od té chvíle se pohled hýbe
+  if (!soft) look0();
+  const veil = dlg.querySelector('.r-opona'), part = (up, ms) => soft ? dlg.animate([{ opacity: up ? 0.01 : 1 }, { opacity: up ? 1 : 0 }], { duration: calm ? 1 : up ? 460 : 320, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {}) : veil.animate([{ opacity: up ? 0.99 : 0 }, { opacity: up ? 0 : 1 }], { duration: ms, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {});
   await part(true, 240);
+  if (soft) { soft.shown(); look0(); }
   rest();
   setTimeout(() => { if (!busy) tell(true); }, 1100);
   await left;
   off();
-  sfx.steps(2, 0.32);
+  if (soft) await soft.back(pose(cur, glass, NEAR)); else sfx.steps(2, 0.32);
+  if (soft) setTimeout(soft.moves, calm ? 0 : 200);
   await part(false, 170);
   const home = calm ? null : dark(door, true);
   cancelAnimationFrame(raf);

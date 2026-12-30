@@ -1,5 +1,5 @@
 // Malby pro baziliku: podlaha, šachovnice, mozaiky, desky oltáře, svitky a nápisy. Všechno vzniká na plátnech, žádné obrázky se nestahují.
-import { sign, PLACE } from '../signs.js?v=75';
+import { sign, PLACE } from '../signs.js?v=76';
 
 export const TITLE = 'Cinzel, "Trajan Pro", Georgia, serif', TEXT = '"EB Garamond", Garamond, Georgia, serif';
 export const FONTS = [`700 40px Cinzel`, `900 40px Cinzel`, `400 40px "EB Garamond"`, `italic 400 40px "EB Garamond"`];
@@ -188,12 +188,10 @@ function frieze(x, w, h) { // beránci ze dvou měst k středu
 // ---------- obrázky z SVG (stolec, prapory, znaky na svíčkách) ----------
 const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 const svg = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
-const BEHIND = ['noc', 'dym', 'schody', 'tma', 'ohen'];
 export async function pictures(throne) {
   const st = getComputedStyle(document.querySelector('.banners') || document.documentElement), flag = (k) => { const m = st.getPropertyValue(k).match(/url\("(.*)"\)/s); return m ? load(m[1].replace(/\\"/g, '"')) : null; };
   const signs = PLACE.map((n) => load(svg(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="256" viewBox="0 0 32 64">${sign(n, 16, 32, 1.45, '#6e1812')}</svg>`)));
-  const D = await import('../door.js?v=75'), B0 = await Promise.all(BEHIND.map((v) => load(svg(D.beyondSVG(v)))));
-  const [T, W, B, ...S] = await Promise.all([load(svg(throne.replace('<svg ', '<svg width="960" height="1500" '))), flag('--bw'), flag('--bb'), ...signs]); return { throne: T, flagW: W, flagB: B, signs: S, beyond: B0 };
+  const [T, W, B, ...S] = await Promise.all([load(svg(throne.replace('<svg ', '<svg width="960" height="1500" '))), flag('--bw'), flag('--bb'), ...signs]); return { throne: T, flagW: W, flagB: B, signs: S };
 }
 
 // Seznam políček velkého plátna: { n, w, h, draw }
@@ -203,9 +201,8 @@ export function pictureList(P) {
   L.push({ n: 'stolec', w: 800, h: 1250, draw: (x, w, h) => { if (P.throne) x.drawImage(P.throne, 0, 0, w, h); } });
   for (const k of ['W', 'B']) L.push({ n: 'prapor' + k, w: 213, h: 800, draw: (x, w, h) => { if (P['flag' + k]) x.drawImage(P['flag' + k], 0, 0, w, h); } });
   ['ANDĚL', 'ARCHANDĚL', 'CHERUBÍN', 'SERAFÍN'].forEach((t, i) => L.push({ n: 'jmeno' + (i + 1), w: 480, h: 110, draw: (x, w, h) => engraved(x, w, h, t) }));
-  ['KŘTITELNICE', 'SKRIPTORIUM', 'ZVONICE', 'KŘÍŽOVÁ CHODBA'].forEach((t, i) => { L.push({ n: 'nad' + (i + 1), w: 480, h: 96, draw: (x, w, h) => engraved(x, w, h, t) }); });
+  ['KŘTITELNICE', 'SKRIPTORIUM'].forEach((t, i) => { L.push({ n: 'nad' + (i + 1), w: 480, h: 96, draw: (x, w, h) => engraved(x, w, h, t) }); });
   for (let i = 0; i < 7; i++) for (const d of [0, 1]) L.push({ n: `den${i}${d}`, w: i === 3 ? 230 : 200, h: i === 3 ? 560 : 440, draw: (x, w, h) => panelDay(x, w, h, i, !!d) });
-  BEHIND.forEach((v, i) => L.push({ n: 'za-' + v, w: 200, h: 434, draw: (x, w, h) => { x.fillStyle = '#040307'; x.fillRect(0, 0, w, h); if (P.beyond[i]) x.drawImage(P.beyond[i], 0, 0, w, h); } }));
   P.signs.forEach((s, i) => L.push({ n: 'znak' + i, w: 96, h: 192, draw: (x, w, h) => { if (s) x.drawImage(s, 0, 0, w, h); } }));
   return L;
 }

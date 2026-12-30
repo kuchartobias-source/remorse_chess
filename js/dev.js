@@ -1,7 +1,7 @@
 // Schizma – vývojářské menu k hádance kolem dveří. Otevře ho slovo „klicnik“ napsané na klávesnici,
 // na telefonu sedm rychlých klepnutí na patičku (obojí hlídá js/puzzle.js).
 // Mění jen stav hádanky v tomto prohlížeči; partií, výuky ani zásluh se nedotkne.
-import { THINGS, sheet } from './puzzle.js?v=75';
+import { THINGS, sheet } from './puzzle.js?v=76';
 
 const ROWS = [
   ['klice', 'Klíče od Vatikánu', 'za svíčky na úvodu ve správném pořadí'],
@@ -42,7 +42,7 @@ export async function openMenu({ quest }) {
       quest.again(b.dataset.show);
       quest.present(400);
     } else if (b.dataset.do === 'reset') quest.reset();
-    else if (b.dataset.do === 'dvere') { dlg.close(); const L = window.__lat; if (L && L.lobby && !L.playing) L.lobby.go('ambit'); else location.hash = L ? '' : 'mistni'; } else dlg.close();
+    else if (b.dataset.do === 'dvere') { dlg.close(); const L = window.__lat; if (L && L.lobby && !L.playing) L.lobby.go('dvere0'); else location.hash = L ? '' : 'mistni'; } else dlg.close();
   });
   dlg.addEventListener('close', () => { off(); dlg.remove(); dlg = null; });
   dlg.showModal();

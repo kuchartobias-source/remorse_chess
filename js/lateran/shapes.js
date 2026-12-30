@@ -1,6 +1,6 @@
 // Stavebnice těles pro stůl: vše se počítá, žádné soubory s modely.
 // Vrchol = poloha (3) + normála (3) + souřadnice obrázku (2) + materiál (1) + zastínění (1)
-import { mul, norm, cross, sub, rot, trans, scale } from './mat.js?v=75';
+import { mul, norm, cross, sub, rot, trans, scale } from './mat.js?v=76';
 
 export const STRIDE = 10;
 

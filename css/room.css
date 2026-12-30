@@ -3,6 +3,10 @@ dialog.room { position: fixed; inset: 0; width: 100%; height: 100%; max-width: n
 dialog.room::backdrop { background: rgba(5, 2, 4, .55); }
 dialog.room.chysta { opacity: 0; }
 dialog.room.chysta::backdrop { background: none; }
+/* nová bazilika: místnost se prolne přes 3D obraz, na kterém už hráč stojí uvnitř */
+dialog.room.prolnout { opacity: .01; }
+dialog.room.prolnout::backdrop { background: none; }
+dialog.room.prolnout .r-opona { display: none; }
 /* průchod: tma, která se rozroste z otvoru dveří, a opona, za kterou se místnost nakreslí. Není úplně neprůhledná, jinak by prohlížeč kreslení za ní odložil. */
 .r-tma { position: fixed; z-index: 999; background: #030207; pointer-events: none; will-change: transform, opacity; }
 .r-opona { position: absolute; inset: 0; background: #030207; opacity: .99; pointer-events: none; }
@@ -28,6 +32,16 @@ dialog.room.chysta::backdrop { background: none; }
 .hori .r-kruh { opacity: 1; }
 .r-fl { position: absolute; opacity: 0; transform-origin: 50% 92%; transition: opacity .4s var(--d, 0s); }
 .hori .r-fl { opacity: 1; animation: r-fl 1.1s steps(6) infinite alternate; }
+/* svíčka, kterou jde klepnutím sfouknout a zase zapálit; klepnout se dá i do vosku pod plamenem */
+.hori .r-fl[data-s] { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.r-fl[data-s]::after { content: ''; position: absolute; inset: -14px -18px -46px; }
+.r-svice > .r-fl[data-s]::after { inset: -20px -26px -84px; }
+.hori .r-fl.zhasla { animation: none; transition: none; }
+.r-fl.zhasla > svg { opacity: 0; }
+.r-fl.rukou > svg { transition: opacity .22s; }
+.hori .r-svice.zhasla .r-kruh { opacity: 0; transition: opacity .5s; }
+.r-fl.rukou.zhasla::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 60%; height: 170%; margin-left: -30%; background: radial-gradient(closest-side, rgba(214, 204, 192, .6), transparent); opacity: 0; animation: r-dymek 1.7s ease-out; }
+@keyframes r-dymek { from { transform: translateY(20%) scale(.35, .4); opacity: .9; } to { transform: translateY(-120%) scale(1.5, 1.3); opacity: 0; } }
 @keyframes r-fl { 0% { transform: scale(1, .94); } 40% { transform: scale(.93, 1.07) skewX(3deg); } 70% { transform: scale(1.05, .97) skewX(-3deg); } 100% { transform: scale(.97, 1.1); } }
 
 /* ---------- kaple (vpravo): úplná tma a jediný kužel světla ---------- */
@@ -180,6 +194,10 @@ dialog.krypta { background: #000; }
 
 /* ---------- ovládání ---------- */
 .r-zpet { position: absolute; left: 16px; top: 16px; }
+.r-zpet.prst { left: max(14px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 86px; padding: 8px; background: none; border: 0; cursor: pointer; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .7)); transition: transform .15s; }
+.r-zpet.prst:hover { transform: translateX(-4px); }
+.r-zpet.prst svg { display: block; width: 100%; }
+@media (max-width: 600px) { .r-zpet.prst { width: 70px; } }
 .r-ruka { position: absolute; right: 18px; bottom: 16px; display: flex; align-items: flex-end; gap: 14px; }
 .r-ruka > * { display: block; width: clamp(48px, 7.600vmin, 70px); padding: 0; border: 0; background: none; }
 .r-ruka > button { cursor: pointer; transition: transform .2s; -webkit-tap-highlight-color: transparent; }
