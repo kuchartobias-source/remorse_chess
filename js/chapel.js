@@ -2,13 +2,13 @@
 // Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
 // nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
 // tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
-import { sfx } from './sound.js?v=80';
-import { coreSVG, wing } from './items.js?v=80';
-import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=80';
-import { crownView, lying, soon } from './crown.js?v=80';
-import { canvas, moved, painter } from './solid.js?v=80';
-import { halo, cone, shine } from './light.js?v=80';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=80';
+import { sfx } from './sound.js?v=81';
+import { coreSVG, wing } from './items.js?v=81';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=81';
+import { crownView, lying, soon } from './crown.js?v=81';
+import { canvas, moved, painter } from './solid.js?v=81';
+import { halo, cone, shine } from './light.js?v=81';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=81';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.

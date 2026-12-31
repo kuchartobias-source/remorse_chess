@@ -21,6 +21,7 @@ uniform float uGlow, uAlpha, uLit, uDim, uTime, uExpo, uFlash, uMirror, uFloorY,
 uniform vec4 uBox[24]; uniform int uBoxN;
 uniform float uCrypt; // v kryptě se v kovu zrcadlí bílá klenba a svíčky na náhrobcích, ne zlatý strop lodi
 uniform vec3 uGlint; // věc v jediném paprsku ve tmě: jak je vidět, od jaké výšky slábne a jak rychle
+uniform vec4 uAura[6], uVeil; uniform float uCorn, uOwn; // přítmí v lodi: světlá místa (x, y na zdi, poloměr, jak silná); kolik světla mají zdi, zeď nad římsou, podlaha a stůl; výška římsy; kolik ho má nejmíň věc, která se zrovna kreslí
 uniform vec4 uNight[4]; uniform float uGild, uWinX; // andělé ve tmě: x, y, půl výšky, síla
 uniform sampler2D uGrain, uDecal, uFloor, uBoard, uAO, uMarks, uRefl, uFresco; uniform sampler2DShadow uShadow, uSunMap;
 out vec4 oC;
@@ -67,14 +68,21 @@ vec3 nave(vec3 p, vec3 d, float r, vec3 ex, vec3 ey) { // ex, ey: o kolik se odr
     else c = vec3(.20, .155, .12);
   } else {
     float up = smoothstep(12. - b, 12. + b, h.y), side = t.x < t.z ? h.z : h.x, w = smoothstep(b, -b, abs(fract(side / 9.) - .5) * 9. - 1.7) * smoothstep(b, -b, abs(h.y - 18.) - 4.);
+    { vec2 e = min(h.xz - lo.xz, hi.xz - h.xz); w *= smoothstep(0., 2.5 + b, t.x < t.z ? e.y : e.x); } // okno se v rohu místnosti nesmí uříznout: na oblé stěně by z toho byla svislá hrana
     c = mix(vec3(.30, .235, .175), vec3(.44, .36, .265), up) * (.72 + .28 * smoothstep(-6., 10., h.y));
-    if (d.z > 0. || t.x < t.z) c += vec3(1., .88, .66) * w * mix(3.4, 1.1, clamp(r * 1.7, 0., 1.)); else c = mix(c, vec3(1.25, .84, .30), smoothstep(b + 1., -b, length(h.xy - uConch.xy) - uConch.w) * .9 * uGild);
+    if (d.z > 0. || t.x < t.z) c += vec3(1., .88, .66) * w * mix(3.4, 1.1, clamp(r * 1.7, 0., 1.)); else c = mix(c, vec3(1.25, .84, .30), smoothstep(b + 1., -b, length(h.xy - uConch.xy) - uConch.w) * .9 * uGild * smoothstep(0., -.35, d.z)); // zlatá koncha se na oblé stěně objevuje postupně, ne hranou
   }
   return c * uDim * uTone;
 }
 vec3 amb(vec3 n) { return (mix(vec3(.115, .082, .060), vec3(.235, .200, .165), n.y * .5 + .5) + vec3(.13, .085, .03) * max(0., -n.z)) * uDim * uTone; }
 
 vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
+// Kolik světla zbylo v přítmí na místě p (v lodi). Světlá místa se překrývají měkce, žádné nemá viditelný okraj.
+float veil(vec3 p, bool ground) {
+  float k = ground ? uVeil.z : p.z > 1.5 ? uVeil.w : mix(uVeil.x, uVeil.y, smoothstep(-.6, 1.2, p.y - uCorn));
+  for (int i = 0; i < 6; i++) { vec3 d = (p - vec3(uAura[i].xy, -10.)) * vec3(1., 1., .6) / uAura[i].z; k += max(uAura[i].w - k, 0.) * smoothstep(1., 0., dot(d, d)); }
+  return k;
+}
 vec4 decal(vec2 uv, vec2 a, vec2 b) { vec4 t = textureGrad(uDecal, uv, a, b); return vec4(lin(t.rgb / max(t.a, .001)), t.a); }
 
 void main() {
@@ -102,7 +110,7 @@ void main() {
     } else if (m == 30) { vec4 t = decal(vUv, dUx, dUy); HOLE(t.a < .5) float wv = textureLod(uGrain, w * 2.1, lw + 1.07).r; col = t.rgb * (.80 + .36 * wv); hgt = wv * .02; hk = near_; } // látka
     else if (m == 31) { vec4 t = decal(vUv, dUx, dUy); HOLE(t.a < .4) col = t.rgb; float g = smoothstep(.10, .34, col.r - col.b * 1.5) * smoothstep(.08, .2, col.g) * step(col.g, col.r); me = g * .6; ro = mix(.5, .34, g); } // malba na zlatě
     else if (m == 20 || m == 21) { vec2 q = sy ? vP.zx : w, qx = sy ? dPx.zx : wx, qy = sy ? dPy.zx : wy; float gr = textureLod(uGrain, vec2(q.x * .6, q.y * .05) + g2.rg * .05, lodOf(qx * vec2(.6, .05) + g2x * .05, qy * vec2(.6, .05) + g2y * .05)).g, l = textureLod(uGrain, vec2(q.x * 2.7, q.y * .16), lodOf(qx * vec2(2.7, .16), qy * vec2(2.7, .16))).r; col *= (.55 + .75 * gr) * (.75 + .5 * l); float flat_ = smoothstep(.12, .6, dot(N, V)); ro += (l - .5) * .2 * flat_; hgt = l * .008 + gr * .014; hk = near_ * flat_; } // léta v dřevě z ostrého úhlu nejsou znát, jinak by se v nich okna trhala na proužky
-    else if (m == 22 || m == 23) { float wv = textureLod(uGrain, w * 1.4, lw + .485).r; col *= .72 + .5 * wv; float rim = pow(1. - max(dot(N, V), 0.), 2.5); emi += col * rim * .22 * uDim; } // samet
+    else if (m == 22 || m == 23 || m == 16) { float wv = textureLod(uGrain, w * 1.4, lw + .485).r; col *= .72 + .5 * wv; float rim = pow(1. - max(dot(N, V), 0.), 2.5); emi += col * rim * .22 * uDim; } // samet
     else if (m == 24 || m == 25) { col *= .82 + .34 * bl; hgt = g3.a * .015; hk = near_; }
     else if (m == 26) { col *= .6 + .8 * g3.g; hgt = g3.a * .03; hk = near_; }
     else if (m == 27) { emi += vec3(1., .52, .18) * smoothstep(-1.1, 0., vL.y) * uLit * .9; } // vosk prosvítá pod plamenem
@@ -180,10 +188,11 @@ void main() {
 #ifdef ROOM
   if (vP.z < -8.4) for (int i = 0; i < 4; i++) if (uNight[i].w != 0.) c *= 1. - uNight[i].w * smoothstep(uNightR + .1, uNightR - .25, abs(vP.x - uNight[i].x)) * smoothstep(0., .5, uNight[i].z - abs(vP.y - uNight[i].y));
 #endif
+  float light = 1.; if (uVeil.x < .999) { light = veil(vP * uNav.w + uNav.xyz, m == 15); light = max(light, uOwn); light = mix(light, max(light, 1.), min(uGlow * 5., 1.)); c *= light * mix(vec3(1.06, .95, .83), vec3(1.), min(light, 1.)); } // na co hráč ukáže, to se rozsvítí celé
   c += emi; c += c * uGlow * 1.3 + uGlowCol * uGlow * (.03 + .3 * pow(1. - nv, 3.)); c += vec3(1., .8, .55) * uFlash * (dif * 2.5 + .1);
   // prach v paprscích a lehký opar dozadu
 #ifdef ROOM
-  { float d = length(vP - uEye), f = 1. - exp(-max(d - 14., 0.) * .0085); c = mix(c, vec3(.42, .31, .19) * uDim * uTone, f * .55); }
+  { float d = length(vP - uEye), f = 1. - exp(-max(d - 14., 0.) * .0085); c = mix(c, vec3(.42, .31, .19) * uDim * uTone * light, f * .55); }
 #endif
   c *= uExpo; c = (c * (2.51 * c + .03)) / (c * (2.43 * c + .59) + .14); c = pow(clamp(c, 0., 1.), vec3(1. / 2.2));
   oC = vec4(c * uAlpha * al, uAlpha * al * uStay);
@@ -260,22 +269,25 @@ in vec2 vU; uniform vec4 uCol; uniform float uKind, uSeed, uT, uNear, uFar, uTap
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed) * 43758.5453); }
 float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void main() {
-  if (uTest > .5) { float z = texture(uDepth, gl_FragCoord.xy * uK).r; if (gl_FragCoord.z > z + .00002) discard; }
+  float seen = 1.; if (uTest > .5) { // plameny mají i u věcí, za které mizí, hladký okraj; záři stačí nejbližší bod
+    if (uKind > 2.5) { vec2 p = gl_FragCoord.xy * uK * vec2(textureSize(uDepth, 0)) - .5, f = fract(p); ivec2 i = max(ivec2(floor(p)), ivec2(0)); vec4 s = step(vec4(gl_FragCoord.z - .00002), vec4(texelFetch(uDepth, i, 0).r, texelFetch(uDepth, i + ivec2(1, 0), 0).r, texelFetch(uDepth, i + ivec2(0, 1), 0).r, texelFetch(uDepth, i + ivec2(1, 1), 0).r)); seen = mix(mix(s.x, s.y, f.x), mix(s.z, s.w, f.x), f.y); if (seen < .01) discard; }
+    else if (gl_FragCoord.z > texture(uDepth, gl_FragCoord.xy * uK).r + .00002) discard;
+  }
   float r = length(vU), a = 0.; vec3 c = uCol.rgb; float add = 0.;
   if (uKind < .5) { float k = n(vU * 2.6 + uSeed) * .6 + n(vU * 5.7 - uSeed) * .4; a = smoothstep(1., .15, r + (k - .5) * .9) * (.55 + .45 * k); }            // dým
   else if (uKind < 1.5) { a = pow(max(0., 1. - r), 2.2); add = 1.; }                                                                                         // záře
   else if (uKind < 2.5) a = smoothstep(1., .93, r) * smoothstep(.78, .92, r);                                                                                // kruh
   else if (uKind < 3.5) { // plamen svíčky nebo ohně
     vec2 p = vU; float y = p.y * .5 + .5, wob = (n(vec2(uSeed, uT * 2.1 + y * 1.6)) - .5) * y * y * uCol.a; p.x += wob; float w = .62 * sqrt(max(y, 0.)) * pow(max(1. - y, 0.), .75) * 1.55, d = abs(p.x) / max(w, .001); a = smoothstep(1., .35, d) * smoothstep(0., .08, y);
-    float core = smoothstep(.75, .0, d) * smoothstep(.95, .25, y); c = mix(vec3(1., .42, .08), vec3(1., .93, .66), core); c = mix(vec3(.25, .35, 1.), c, smoothstep(.02, .22, y)); oC = vec4(c * a * uCol.r, a * uCol.g); return;
+    float core = smoothstep(.75, .0, d) * smoothstep(.95, .25, y); c = mix(vec3(1., .42, .08), vec3(1., .93, .66), core); c = mix(vec3(.25, .35, 1.), c, smoothstep(.02, .22, y)); oC = vec4(c * a * uCol.r, a * uCol.g) * seen; return;
   } else if (uKind < 4.5) { a = (1. - smoothstep(.2, 1., abs(vU.x) / max(1. + uTap * vU.y, .01))) * smoothstep(-1., -.72, vU.y) * smoothstep(1., .55, vU.y); a *= .6 + .4 * n(vec2(vU.x * 3., uT * .12 + uSeed)) ; add = 1.; }  // světelný sloup
   else if (uKind < 5.5) { float s = max(abs(vU.x) * 9., abs(vU.y)) , q = max(abs(vU.y) * 9., abs(vU.x)); a = max(pow(max(0., 1. - s), 1.5), pow(max(0., 1. - q), 1.5)) + pow(max(0., 1. - r), 4.); add = 1.; }  // hvězdička
-  else if (uKind < 6.5) { float k = n(vec2(vU.x * 3.4 + uSeed, vU.y * 1.7 - uT * 2.6)) * .6 + n(vec2(vU.x * 7. - uSeed, vU.y * 3.1 - uT * 4.4)) * .4, y = vU.y * .5 + .5; a = smoothstep(.0, .45, k * 1.25 - y * .95 - abs(vU.x) * abs(vU.x) * .75 + .18) * smoothstep(0., .10, y); c = mix(vec3(.95, .16, .02), vec3(1., .86, .38), smoothstep(.25, .85, k * 1.3 - y * .8)); oC = vec4(c * a * uCol.a * 1.2, a * uCol.a * .5); return; } // oheň
+  else if (uKind < 6.5) { float k = n(vec2(vU.x * 3.4 + uSeed, vU.y * 1.7 - uT * 2.6)) * .6 + n(vec2(vU.x * 7. - uSeed, vU.y * 3.1 - uT * 4.4)) * .4, y = vU.y * .5 + .5; a = smoothstep(.0, .45, k * 1.25 - y * .95 - abs(vU.x) * abs(vU.x) * .75 + .18) * smoothstep(0., .10, y); c = mix(vec3(.95, .16, .02), vec3(1., .86, .38), smoothstep(.25, .85, k * 1.3 - y * .8)); oC = vec4(c * a * uCol.a * 1.2, a * uCol.a * .5) * seen; return; } // oheň
   else if (uKind > 7.5) { // oheň srdce: jazyky vyrůstají každý odjinud a každý jinak vysoko, dole se ztrácejí do srdce, takže nemají společnou patu
     vec2 p = vec2(vU.x, vU.y * .5 + .5); float hot = 0.;
     for (int i = 0; i < 9; i++) { float k = float(i), s = k * 7.31 + uSeed, u = (k - 4.) / 4., live = n(vec2(s, uT * 1.7)), x0 = u * .40 + .05 * sin(s * 3.), y0 = .06 + .10 * sin(min(abs(u) * 2.6, 3.14)) + .04 * sin(s * 5.), H = (.80 - .50 * abs(u)) * (.62 + .55 * live), y = (p.y - y0) / H;
       if (y <= 0. || y >= 1.) continue; float sway = (n(vec2(s + y * 1.9 - uT * 1.9, s)) - .5) * .42 * y + u * .10 * y * (1. - y) * 2., w = (.15 - .04 * abs(u)) * 2.1 * sqrt(y) * pow(1. - y, .8), d = abs(p.x - x0 - sway) / max(w, .001); float f = (1. - smoothstep(.25, 1., d)) * smoothstep(0., .30, y) * (1. - .45 * y); hot = hot + f - hot * f * .75; }
-    a = smoothstep(.04, .42, hot); c = mix(vec3(.93, .17, .02), vec3(1., .55, .07), smoothstep(.12, .55, hot)); c = mix(c, vec3(1., .93, .62), smoothstep(.55, 1.05, hot)); oC = vec4(c * a * uCol.a, a * uCol.a * .86); return;
+    a = smoothstep(.04, .42, hot); c = mix(vec3(.93, .17, .02), vec3(1., .55, .07), smoothstep(.12, .55, hot)); c = mix(c, vec3(1., .93, .62), smoothstep(.55, 1.05, hot)); oC = vec4(c * a * uCol.a, a * uCol.a * .86) * seen; return;
   }
   else { a = step(max(abs(vU.x), abs(vU.y)), 1.) * smoothstep(1., .7, r); }                                                                                    // kapka, popel
   oC = vec4(c * uCol.a * a, add > .5 ? 0. : uCol.a * a);

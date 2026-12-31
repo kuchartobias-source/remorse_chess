@@ -130,7 +130,10 @@ html.lat:not(.lat-hra), html.lat:not(.lat-hra) body { overflow: hidden; height: 
 #nave .mluvici > div { box-sizing: content-box; position: relative; z-index: 1; padding: 12px 26px 13px; font-size: 19px; line-height: 1.32; text-wrap: balance;
   background: #f0e1bc; border-block: 1px solid #8a5a24; box-shadow: inset 0 4px 0 -2px rgba(140, 26, 34, .55), inset 0 -4px 0 -2px rgba(140, 26, 34, .55), 0 9px 22px rgba(10, 5, 2, .5); }
 #nave .mluvici span { display: block; font-size: 16.5px; color: #6a4a2c; }
-#nave .mluvici b { color: #7a1712; font-weight: 600; }
+#nave .mluvici b { color: #7a1712; font-weight: 700; }
+#nave .mluvici.postupne { animation-delay: .5s; }
+#nave .mluvici.postupne span { animation: druha .8s 2s ease-out both; }
+@keyframes druha { from { opacity: 0; } }
 #nave .mluvici { pointer-events: none; } /* klepnutí projde páskou na předmět pod ní */
 #nave .mluvici a { color: #7a1712; pointer-events: auto; }
 #nave .mluvici::before, #nave .mluvici::after { content: ''; position: absolute; top: 12px; bottom: -9px; width: 40px; background: #cfb27c; border-block: 1px solid #8a5a24; }
@@ -142,7 +145,7 @@ html.lat:not(.lat-hra), html.lat:not(.lat-hra) body { overflow: hidden; height: 
 #nave .zpet svg { display: block; width: 100%; }
 @media (max-width: 600px) { #nave .mluvici { bottom: max(14px, env(safe-area-inset-bottom)); } #nave .mluvici > div { font-size: 16px; line-height: 1.26; padding: 7px 14px 8px; } #nave .mluvici span { font-size: 14px; } #nave .zpet { width: 70px; } }
 @media (max-height: 430px) { #nave .mluvici { bottom: 9px; max-width: calc(100vw - 60px); } #nave .mluvici > div { padding: 4px 16px 5px; font-size: 15px; line-height: 1.25; } #nave .mluvici span { display: inline; font-size: 13.5px; } #nave .mluvici::before, #nave .mluvici::after { top: 6px; bottom: -5px; } }
-@media (prefers-reduced-motion: reduce) { #nave .mluvici { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #nave .mluvici, #nave .mluvici.postupne span { animation: none; } }
 
 /* chat a pozvánka: tmavý inkoust na pergamenu */
 .lat .chat-log .msg.mine { color: #7a1712; } .lat .chat-log .who.w { color: #6a4a2c; } .lat .chat-log .who.b { color: #7a2c0c; } .lat .chat-log .who.x, .lat .chat-empty { color: #6e5638; }

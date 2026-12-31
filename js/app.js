@@ -1,19 +1,19 @@
 // Schizma – aplikace (lobby, deska, online hra)
-import * as E from './engine.js?v=80';
-import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=80';
-import { FX } from './fx.js?v=80';
-import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=80';
-import { setupSeek } from './seek.js?v=80';
-import { Study } from './study.js?v=80'; // rada proti stroji a rozbor partie
-import * as Lim from './limit.js?v=80';
-import { trim } from './signs.js?v=80';
-import { RULES_HTML } from './rules.js?v=80';
-import { sfx, playEvents, prepare, unlock, tap, isMuted, setMuted, getCtx } from './sound.js?v=80';
-import { MusicPlayer } from './music.js?v=80';
+import * as E from './engine.js?v=81';
+import { pieceSVG, CHIP_SVG, HEAT_SVG, CRUSADE_CHIP_SVG, ICON } from './pieces.js?v=81';
+import { FX } from './fx.js?v=81';
+import { Channel, newRoomId, clientId, ROOM_RE } from './net.js?v=81';
+import { setupSeek } from './seek.js?v=81';
+import { Study } from './study.js?v=81'; // rada proti stroji a rozbor partie
+import * as Lim from './limit.js?v=81';
+import { trim } from './signs.js?v=81';
+import { RULES_HTML } from './rules.js?v=81';
+import { sfx, playEvents, prepare, unlock, tap, isMuted, setMuted, getCtx } from './sound.js?v=81';
+import { MusicPlayer } from './music.js?v=81';
 
 const music = new MusicPlayer(getCtx);
-import { LEVELS, loadModel } from './ai.js?v=80';
-import { narrate, NAME, PLAYER } from './narrate.js?v=80';
+import { LEVELS, loadModel } from './ai.js?v=81';
+import { narrate, NAME, PLAYER } from './narrate.js?v=81';
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -66,7 +66,7 @@ function toast(msg, ms = 3200) {
 const MERITS_KEY = KEY + 'zasluhy';
 let meritMods = null, merits = null; // příslib a hotové moduly { M, U }
 const loadMerits = () => {
-  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=80'), import('./merits-ui.js?v=80')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
+  if (!meritMods) meritMods = Promise.all([import('./merits.js?v=81'), import('./merits-ui.js?v=81')]).then(([M, U]) => (merits = { M, U })).catch(() => (meritMods = null));
   return meritMods;
 };
 let openBook = () => {}; // openBook('partie' | 'zasluhy', zásluha, na které se má otevřít), nastaví setupHistory
@@ -88,9 +88,9 @@ async function pastMerits() {
 // Klíče dají svíčky na úvodu, žhavý uhlík dokončená výuka a své srdce Serafín poražený bez Rady a vrácených tahů. Stav, roh s předměty a nálezy má js/puzzle.js.
 let questMod = null;
 const loadQuest = () => {
-  if (!questMod) questMod = import('./puzzle.js?v=80').then((m) => {
+  if (!questMod) questMod = import('./puzzle.js?v=81').then((m) => {
     const quest = m.setupPuzzle({ store, key: KEY + 'hadanka', calmMotion });
-    m.listen(() => import('./dev.js?v=80').then((d) => d.openMenu({ quest, calmMotion })).catch(() => {}));
+    m.listen(() => import('./dev.js?v=81').then((d) => d.openMenu({ quest, calmMotion })).catch(() => {}));
     return quest;
   }).catch(() => (questMod = null));
   return questMod;
@@ -287,8 +287,8 @@ function showLobby() {
   };
   setupContinue();
   setupLearn();
-  const nave = (from) => Promise.all([import('./lateran/lobby.js?v=80'), import('./puzzle.js?v=80'), import('./signs.js?v=80')]).then(([m, p, signs]) => { lat.lobby = m.makeLobby(lat, { $, store, KEY, sfx, music, isMuted, calmMotion, unlock, warmNet, quest: loadQuest, curtain: p.curtain, signs, awardMerit: (id) => awardMerit(id, 700) }); lat.open(seeking ? 'zvon' : null, from); });
-  if (lat) nave(); else Promise.all([import('./candles.js?v=80'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
+  const nave = (from) => Promise.all([import('./lateran/lobby.js?v=81'), import('./puzzle.js?v=81'), import('./signs.js?v=81')]).then(([m, p, signs]) => { lat.lobby = m.makeLobby(lat, { $, store, KEY, sfx, music, isMuted, calmMotion, unlock, warmNet, quest: loadQuest, curtain: p.curtain, signs, awardMerit: (id) => awardMerit(id, 700) }); lat.open(seeking ? 'zvon' : null, from); });
+  if (lat) nave(); else Promise.all([import('./candles.js?v=81'), loadQuest()]).then(([m, quest]) => m.setupCandles({ $, sfx, calmMotion, quest, secret: (id) => awardMerit(id, 700) })).catch(() => {}); // ozdoba: bez ní úvod funguje dál
   setTimeout(pastMerits, 600);
   if (!params.has('nahodny')) pastThings();
   again = () => { seek.reset(); step(kept() || 'home'); setupContinue(); setupLearn(); setTimeout(pastMerits, 600); pastThings(); return lat && nave(true); };
@@ -2219,7 +2219,7 @@ class Game {
     this.aiBases = (alt ? [new URL(`../models/${alt}/`, import.meta.url).href] : []).concat([new URL('../model/', import.meta.url).href]);
     this.workerOk = false; // ozval se už pracovník?
     try {
-      this.worker = new Worker(new URL('./ai-worker.js?v=80', import.meta.url), { type: 'module' });
+      this.worker = new Worker(new URL('./ai-worker.js?v=81', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e) => {
         this.workerOk = true;
         const cb = this.aiWait.get(e.data.id);
@@ -2255,7 +2255,7 @@ class Game {
         return this.aiCall(msg);
       });
     }
-    return import('./ai.js?v=80').then(async (A) => {
+    return import('./ai.js?v=81').then(async (A) => {
       let model = this.aiModel; // nestažená síť se příště zkusí znovu
       for (let i = 0; i < this.aiBases.length && !model; i++) {
         try { model = this.aiModel = await A.loadModel(this.aiBases[i]); this.aiKind = i === 0 ? 'net' : 'net-fallback'; } catch (e) { /* další */ }
@@ -2712,7 +2712,7 @@ async function basilica() {
   const root = document.documentElement;
   if (!root.classList.contains('lat')) return;
   try {
-    const L = await import('./lateran/main.js?v=80');
+    const L = await import('./lateran/main.js?v=81');
     lat = await L.start({ BoardView, FX });
     View = lat.View;
   } catch (e) {
@@ -2804,10 +2804,10 @@ function route() {
     if (lat) return; // v bazilice jsou dveře ve zdi lodi
     document.body.classList.add('s-dvermi');
     g.ends.push(() => { document.body.classList.remove('s-dvermi'); document.querySelectorAll('.doors').forEach((e) => e.remove()); });
-    loadQuest().then((quest) => quest && import('./door.js?v=80').then((m) => m.setupDoors({ quest: { ...quest, onChange: (f) => { const end = quest.onChange(f); g.ends.push(end); return end; } }, calmMotion, secret: awardMerit, here: () => !g.gone }))).catch(() => {}); // dveře místo oken vedle desky
+    loadQuest().then((quest) => quest && import('./door.js?v=81').then((m) => m.setupDoors({ quest: { ...quest, onChange: (f) => { const end = quest.onChange(f); g.ends.push(end); return end; } }, calmMotion, secret: awardMerit, here: () => !g.gone }))).catch(() => {}); // dveře místo oken vedle desky
   } else if (params.has('kampan')) {
     // slabé připojení může soubor upustit: zkusí se to ještě dvakrát, jinak by obrazovka zůstala bez vysvětlení prázdná
-    const load = (n) => import('./tutorial.js?v=80' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
+    const load = (n) => import('./tutorial.js?v=81' + (n ? '&pokus=' + n : '')).catch((e) => { if (n > 1) throw e; return new Promise((r) => setTimeout(r, 700 * (n + 1))).then(() => load(n + 1)); });
     load(0).then((m) => m.startCampaign({ Game, $, store, KEY, sfx, ICON, calmMotion, at: params.get('kampan'), whole: (after) => gainThing('uhlik', after) }), () => toast('Kampaň se nepodařilo načíst. Zkontroluj připojení a načti stránku znovu.', 20000));
   } else {
     showLobby();

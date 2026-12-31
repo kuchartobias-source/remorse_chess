@@ -1,9 +1,9 @@
 // Schizma – krypta a kaple za dveřmi na klíč, postavené doopravdy: jsou vidět škvírou pootevřených dveří, hráč do nich vejde pěšky a všechno v nich zůstává ve 3D.
 // Rozměry, malby na stěnách i to, co se v nich dá dělat, jsou z kreslených místností (js/crypt.js, js/chapel.js); co se v nich děje, hraje js/lateran/inside.js.
-import { DETAIL, Mesh, lathe, cyl, ball, rod, tube, plate, torus, skin, roundBox, triangulate } from './shapes.js?v=80';
-import { chain, cross, norm, sub, mul, trans as T, rot, scale } from './mat.js?v=80';
-import { R, DRAWN as D, FY, at, flat, column, candlestick, wax, archivolt, wall, recess, wing } from './nave.js?v=80';
-import { svg, rect, FLOOR, MID, FAR, snuffed } from '../space.js?v=80';
+import { DETAIL, Mesh, lathe, cyl, ball, rod, tube, plate, torus, skin, roundBox, triangulate } from './shapes.js?v=81';
+import { chain, cross, norm, sub, mul, trans as T, rot, scale } from './mat.js?v=81';
+import { R, DRAWN as D, FY, at, flat, column, candlestick, wax, archivolt, wall, recess, wing } from './nave.js?v=81';
+import { svg, rect, FLOOR, MID, FAR, snuffed } from '../space.js?v=81';
 
 const PI = Math.PI, TAU = PI * 2, FLIP = rot(PI / 2, 1, 0, 0);
 const LONG = 2070; // jak dlouhé boční stěny a podlaha se malují: od zadní stěny až za šikmý práh (v jednotkách kresby)
@@ -36,7 +36,7 @@ const stack = (strips) => { let y = 0, out = ''; for (const [s, h] of strips) { 
 const cache = {}; // namalováno jednou, stavět se může víckrát (telefon na šířku, ztracená grafika)
 export function paintings(i, small) { return (cache[i + (small ? 'm' : '')] ||= paint(i, small)); }
 async function paint(i, small) {
-  const A = (await (i ? import('../chapel.js?v=80') : import('../crypt.js?v=80'))).paint, q = small ? 0.5 : i ? 0.9 : 1, G = 6, { S, H } = A, N = i ? A.VAULT.N : A.N, at = i ? A.VAULT.at : A.at, strips = [];
+  const A = (await (i ? import('../chapel.js?v=81') : import('../crypt.js?v=81'))).paint, q = small ? 0.5 : i ? 0.9 : 1, G = 6, { S, H } = A, N = i ? A.VAULT.N : A.N, at = i ? A.VAULT.at : A.at, strips = [];
   for (let k = N - 1; k >= 0; k--) { const [a, b] = at(k), [c, d] = at(k + 1), h = Math.hypot(a - c, b - d); strips.push([A.sky(LONG, h, true, k), h]); } const up = Math.ceil(strips.reduce((a, s) => a + s[1], 0)), X2 = LONG + G;
   const list = { left: { src: A.sideWall(true, LONG, true), x: 0, y: 0, w: LONG, h: S }, right: { src: A.sideWall(false, LONG, true), x: 0, y: S + G, w: LONG, h: S }, floor: { src: A.floor(LONG), x: 0, y: 2 * (S + G), w: 1000, h: LONG, turn: true }, far: { src: A.farWall(true), x: X2, y: 0, w: 1000, h: H }, vault: { src: stack(strips), x: X2, y: H + G, w: LONG, h: up } };
   if (!i) list.ring = { src: A.floor(LONG), box: [252, MID - FAR - 248], w: 496, h: 496, k: 2, x: X2 + 1000 + G, y: 0 }; // kruh lebek si hráč prohlíží zblízka
@@ -261,6 +261,6 @@ export function build(i, pic, P, tol = 0) {
 // Co se z kreslených místností ještě hodí: tvary kadidelnice, kladek, lebek, relikviáře a koruny
 export async function prepare(i, small, again) {
   if (again) delete cache[i + (small ? 'm' : '')]; // plátno se po nahrání do grafické karty zahazuje
-  const pic = await paintings(i, small); if (!pic.more) pic.more = i ? await Promise.all([import('../reliquary.js?v=80'), import('../items.js?v=80'), import('../bramble.js?v=80'), import('../crown.js?v=80')]).then(([r, w, b, t]) => ({ relic: r.SHAPE, wing: w.wing, bramble: b, THORNS: t.THORNS })) : await Promise.all([import('../censer.js?v=80'), import('../pulleys.js?v=80'), import('../skulls.js?v=80'), import('../crown.js?v=80')]).then(([c, p, s, t]) => ({ censer: c.SHAPE, HOLE: c.HOLE, DEEP: c.DEEP, AXLE: p.AXLE, way: p.way, pulled: p.pulled, wheel: p.SHAPE, RING: s.RING, THORNS: t.THORNS, fits: t.fits }));
+  const pic = await paintings(i, small); if (!pic.more) pic.more = i ? await Promise.all([import('../reliquary.js?v=81'), import('../items.js?v=81'), import('../bramble.js?v=81'), import('../crown.js?v=81')]).then(([r, w, b, t]) => ({ relic: r.SHAPE, wing: w.wing, bramble: b, THORNS: t.THORNS })) : await Promise.all([import('../censer.js?v=81'), import('../pulleys.js?v=81'), import('../skulls.js?v=81'), import('../crown.js?v=81')]).then(([c, p, s, t]) => ({ censer: c.SHAPE, HOLE: c.HOLE, DEEP: c.DEEP, AXLE: p.AXLE, way: p.way, pulled: p.pulled, wheel: p.SHAPE, RING: s.RING, THORNS: t.THORNS, fits: t.fits }));
   return pic;
 }

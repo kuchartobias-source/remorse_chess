@@ -1,8 +1,8 @@
 // Malby pro baziliku: podlaha, šachovnice, mozaiky, desky oltáře, svitky a nápisy. Všechno vzniká na plátnech, žádné obrázky se nestahují.
-import { sign, hem, PLACE } from '../signs.js?v=80';
-import { RULES_HTML } from '../rules.js?v=80';
-import { INITIAL } from '../initial.js?v=80';
-import { pieceSVG } from '../pieces.js?v=80';
+import { sign, hem, PLACE } from '../signs.js?v=81';
+import { RULES_HTML } from '../rules.js?v=81';
+import { INITIAL } from '../initial.js?v=81';
+import { pieceSVG } from '../pieces.js?v=81';
 
 export const TITLE = 'Cinzel, "Trajan Pro", Georgia, serif', TEXT = '"EB Garamond", Garamond, Georgia, serif';
 export const FONTS = [`700 40px Cinzel`, `900 40px Cinzel`, `400 40px "EB Garamond"`, `italic 400 40px "EB Garamond"`];
@@ -35,28 +35,28 @@ const strip = (x, X, Y, W, H, seed) => { // úzký pás: kosočtverce na zlatě
 const vstrip = (x, X, Y, W, H, seed) => { x.save(); x.translate(X + W, Y); x.rotate(Math.PI / 2); strip(x, 0, 0, H, W, seed); x.restore(); };
 const disc = (x, cx, cy, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); };
 const ring = (x, cx, cy, r, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke(); };
-function wreath(x, cx, cy, r, w, seed) { const n = Math.round(r * TAU / w * 0.9); ring(x, cx, cy, r, w, C.cream); for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 0.5) / n * TAU, d = TAU / n * 0.46; x.fillStyle = [C.red, C.green, C.orange][(i + seed) % 3]; x.beginPath(); x.moveTo(cx + Math.cos(a - d) * (r - w / 2), cy + Math.sin(a - d) * (r - w / 2)); x.lineTo(cx + Math.cos(a + d) * (r - w / 2), cy + Math.sin(a + d) * (r - w / 2)); x.lineTo(cx + Math.cos(a) * (r + w / 2), cy + Math.sin(a) * (r + w / 2)); x.fill(); x.fillStyle = C.gold; x.beginPath(); x.moveTo(cx + Math.cos(b - d) * (r + w / 2), cy + Math.sin(b - d) * (r + w / 2)); x.lineTo(cx + Math.cos(b + d) * (r + w / 2), cy + Math.sin(b + d) * (r + w / 2)); x.lineTo(cx + Math.cos(b) * (r - w / 2), cy + Math.sin(b) * (r - w / 2)); x.fill(); } }
 
 // ---------- podlaha: dlaždice 12 × 12 s kruhy z porfyru ----------
+// Je pod vším ostatním, tak nesmí být vidět první: vzor zůstal, ale skládá se z kamenů, které jsou si barvou blízké, a barevné jsou jen kruhy.
 export const FLOOR = 12;
 export function floor(S = 2048) {
-  const c = canvas(S), x = c.getContext('2d'), k = S / FLOOR, M = marble(S / 2, S / 2, '#e4dac8', ['#a99c8a', '#c8b48e', '#8f8579'], 5, 26);
+  const c = canvas(S), x = c.getContext('2d'), k = S / FLOOR, M = marble(S / 2, S / 2, '#b3a48f', ['#9d8e78', '#a99a80'], 5, 9), line = 'rgba(70,54,40,.5)', pale = '#c0b29c';
   x.drawImage(M, 0, 0, S, S);
-  sectile(x, 0.62 * k, 0.62 * k, 10.76 * k, 10.76 * k, 0.45 * k, [C.red, C.cream, C.green, C.cream, C.orange, C.cream], 3);
+  sectile(x, 0.62 * k, 0.62 * k, 10.76 * k, 10.76 * k, 0.9 * k, ['#a08f78', '#b2a28b', '#94846d'], 3, '#a89984');
   const st = (r) => { x.save(); x.beginPath(); r(); x.clip(); x.drawImage(M, 0, 0, S, S); x.restore(); };
-  const band = (cx, cy, r, w) => { st(() => { x.arc(cx * k, cy * k, (r + w) * k, 0, TAU); x.arc(cx * k, cy * k, r * k, 0, TAU, true); }); ring(x, cx * k, cy * k, r * k, 0.022 * k, 'rgba(70,52,38,.55)'); ring(x, cx * k, cy * k, (r + w) * k, 0.022 * k, 'rgba(70,52,38,.55)'); };
-  const rota = (cx, cy, r, col, i) => { band(cx, cy, r, 0.36); wreath(x, cx * k, cy * k, (r - 0.19) * k, 0.38 * k, i); band(cx, cy, r - 0.58, 0.2); disc(x, cx * k, cy * k, (r - 0.58) * k, col); };
+  const band = (cx, cy, r, w) => { st(() => { x.arc(cx * k, cy * k, (r + w) * k, 0, TAU); x.arc(cx * k, cy * k, r * k, 0, TAU, true); }); ring(x, cx * k, cy * k, r * k, 0.018 * k, line); ring(x, cx * k, cy * k, (r + w) * k, 0.018 * k, line); };
+  const rota = (cx, cy, r, col) => { band(cx, cy, r, 0.3); ring(x, cx * k, cy * k, (r - 0.2) * k, 0.4 * k, '#9b8b72'); ring(x, cx * k, cy * k, (r - 0.2) * k, 0.12 * k, '#ab9560'); band(cx, cy, r - 0.58, 0.18); disc(x, cx * k, cy * k, (r - 0.58) * k, col); };
   // kříž z mramorových pásů mezi kruhy
   for (const [a, b, w, h] of [[5.8, 0, 0.4, 12], [0, 5.8, 12, 0.4]]) st(() => x.rect(a * k, b * k, w * k, h * k));
-  rota(6, 6, 2.7, C.red, 0); [[2.65, 2.65], [9.35, 2.65], [2.65, 9.35], [9.35, 9.35]].forEach(([a, b], i) => rota(a, b, 1.66, i % 3 ? C.green : '#5d6b52', i + 1));
-  for (const [a, b] of [[6, 1.75], [6, 10.25], [1.75, 6], [10.25, 6]]) { st(() => x.rect((a - 0.62) * k, (b - 0.62) * k, 1.24 * k, 1.24 * k)); x.save(); x.translate(a * k, b * k); x.rotate(Math.PI / 4); x.fillStyle = C.orange; x.fillRect(-0.36 * k, -0.36 * k, 0.72 * k, 0.72 * k); x.fillStyle = C.red; x.fillRect(-0.2 * k, -0.2 * k, 0.4 * k, 0.4 * k); x.restore(); }
-  // okraj: mramor a úzký pás
+  rota(6, 6, 2.7, '#6f3f38'); [[2.65, 2.65], [9.35, 2.65], [2.65, 9.35], [9.35, 9.35]].forEach(([a, b]) => rota(a, b, 1.66, '#5d685a'));
+  for (const [a, b] of [[6, 1.75], [6, 10.25], [1.75, 6], [10.25, 6]]) { st(() => x.rect((a - 0.62) * k, (b - 0.62) * k, 1.24 * k, 1.24 * k)); x.save(); x.translate(a * k, b * k); x.rotate(Math.PI / 4); x.fillStyle = '#94846b'; x.fillRect(-0.36 * k, -0.36 * k, 0.72 * k, 0.72 * k); x.restore(); }
+  // okraj: mramor a tenká linka
   for (const [a, b, w, h] of [[0, 0, 12, 0.62], [0, 11.38, 12, 0.62], [0, 0, 0.62, 12], [11.38, 0, 0.62, 12]]) st(() => x.rect(a * k, b * k, w * k, h * k));
-  strip(x, 0.62 * k, 0.2 * k, 10.76 * k, 0.24 * k, 0); strip(x, 0.62 * k, 11.56 * k, 10.76 * k, 0.24 * k, 1); vstrip(x, 0.2 * k, 0.62 * k, 0.24 * k, 10.76 * k, 2); vstrip(x, 11.56 * k, 0.62 * k, 0.24 * k, 10.76 * k, 0);
-  // bílé žíly v porfyru a celkové ošlapání
-  const r = rng(77); for (let i = 0; i < 2600; i++) { x.fillStyle = `rgba(245,225,205,${0.05 + r() * 0.13})`; x.fillRect(r() * S, r() * S, 1 + r() * 2.4, 1 + r() * 2); }
-  x.strokeStyle = 'rgba(60,44,34,.28)'; for (let i = 0; i < 26; i++) { let px = r() * S, py = r() * S, a = r() * TAU; x.lineWidth = 0.6 + r() * 1.2; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 9; j++) { a += (r() - 0.5) * 1.3; px += Math.cos(a) * k * 0.2; py += Math.sin(a) * k * 0.2; x.lineTo(px, py); } x.stroke(); }
-  mottle(x, S, S, 0.85, 31); return c;
+  x.strokeStyle = line; x.lineWidth = 0.02 * k; x.strokeRect(0.62 * k, 0.62 * k, 10.76 * k, 10.76 * k); x.strokeStyle = pale; x.lineWidth = 0.05 * k; x.strokeRect(0.36 * k, 0.36 * k, 11.28 * k, 11.28 * k);
+  // žíly v kruzích a celkové ošlapání
+  const r = rng(77); for (let i = 0; i < 1500; i++) { x.fillStyle = `rgba(235,218,196,${0.03 + r() * 0.07})`; x.fillRect(r() * S, r() * S, 1 + r() * 2.4, 1 + r() * 2); }
+  x.strokeStyle = 'rgba(60,44,34,.2)'; for (let i = 0; i < 22; i++) { let px = r() * S, py = r() * S, a = r() * TAU; x.lineWidth = 0.6 + r() * 1.2; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 9; j++) { a += (r() - 0.5) * 1.3; px += Math.cos(a) * k * 0.2; py += Math.sin(a) * k * 0.2; x.lineTo(px, py); } x.stroke(); }
+  mottle(x, S, S, 0.4, 31); return c;
 }
 
 // ---------- šachovnice: krémový a červený mramor v rámu z mozaiky ----------
@@ -188,11 +188,13 @@ function schizma(x, w, h) { // prapor nad stolcem: vlevo bílá, vpravo černá,
   x.strokeStyle = '#c1121f'; x.lineWidth = h * 0.022; x.beginPath(); cut(0).forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](...p)); x.stroke(); // blesk vede přes písmeno I: vlevo je tmavé, vpravo zlaté
   for (let i = 0; i < w / (h * 0.06); i++) { x.fillStyle = i % 2 ? '#c6983c' : '#8f6a25'; x.fillRect(i * h * 0.06, h * 0.93, h * 0.04, h * 0.07); }
 }
+// Deska nad průchodem: zlaté písmo na tmavém kameni, pod jménem místnosti prostě, k čemu je
+const plaque = (x, w, h, t, u) => { x.drawImage(marble(320, 98, '#2c211c', ['#4a3a30', '#5d4a3a'], t.length * 5, 7), 0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; const put = (s, y, font, size, col) => { x.font = font(size); const q = x.measureText(s).width; if (q > w * 0.92) x.font = font(size * w * 0.92 / q); x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s, w / 2 + 2, y + 3); x.fillStyle = col; x.fillText(s, w / 2, y); }; put(t, h * 0.36, (s) => `700 ${s}px ${TITLE}`, h * 0.47, '#f0c766'); put(u, h * 0.755, (s) => `400 ${s}px ${TEXT}`, h * 0.335, '#f1e3c4'); };
 const engraved = (x, w, h, t, k = 0.62) => { x.drawImage(marble(256, 64, '#ddd3c0', ['#a99c8a', '#c8b48e'], t.length * 7, 6), 0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; let s = h * k; x.font = `700 ${s}px ${TITLE}`; const q = x.measureText(t).width; if (q > w * 0.9) { s *= w * 0.9 / q; x.font = `700 ${s}px ${TITLE}`; } x.fillStyle = 'rgba(255,252,240,.9)'; x.fillText(t, w / 2 + s * 0.03, h * 0.53 + s * 0.04); x.fillStyle = '#5a2c1a'; x.fillText(t, w / 2, h * 0.53); };
-function tomb(x, w, h) { // náhrobní deska v podlaze
-  x.drawImage(marble(512, 1024, '#cbbfaa', ['#8f8579', '#efe6d4'], 91, 20), 0, 0, w, h); x.strokeStyle = '#5a4636'; x.lineWidth = w * 0.012; x.strokeRect(w * 0.05, w * 0.05, w * 0.9, h - w * 0.1); x.strokeRect(w * 0.16, w * 0.16, w * 0.68, h - w * 0.32); x.fillStyle = '#4a3628'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${w * 0.066}px ${TITLE}`;
+function tomb(x, w, h) { // náhrobní deska v podlaze; je tmavší než desky na oltáři, ať od nich neodvádí oči
+  x.drawImage(marble(512, 1024, '#a0937f', ['#756c60', '#bdb19c'], 91, 20), 0, 0, w, h); x.strokeStyle = '#43321f'; x.lineWidth = w * 0.012; x.strokeRect(w * 0.05, w * 0.05, w * 0.9, h - w * 0.1); x.strokeRect(w * 0.16, w * 0.16, w * 0.68, h - w * 0.32); x.fillStyle = '#33231a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${w * 0.066}px ${TITLE}`;
   x.fillText('HIC IACET LUDUS', w / 2, w * 0.108); x.save(); x.translate(w / 2, h - w * 0.105); x.rotate(Math.PI); x.fillText('ORATE PRO NOBIS', 0, 0); x.restore();
-  x.lineWidth = w * 0.014; x.strokeStyle = '#4a3628'; const cx = w / 2; x.beginPath(); x.ellipse(cx, h * 0.3, w * 0.085, w * 0.11, 0, 0, TAU); x.moveTo(cx - w * 0.09, h * 0.275); x.quadraticCurveTo(cx - w * 0.12, h * 0.17, cx, h * 0.13); x.quadraticCurveTo(cx + w * 0.12, h * 0.17, cx + w * 0.09, h * 0.275); x.moveTo(cx - w * 0.1, h * 0.36); x.quadraticCurveTo(cx - w * 0.25, h * 0.4, cx - w * 0.22, h * 0.84); x.lineTo(cx + w * 0.22, h * 0.84); x.quadraticCurveTo(cx + w * 0.25, h * 0.4, cx + w * 0.1, h * 0.36); x.moveTo(cx - w * 0.12, h * 0.52); x.lineTo(cx, h * 0.46); x.lineTo(cx + w * 0.12, h * 0.52); for (const u of [-0.12, -0.04, 0.05, 0.13]) { x.moveTo(cx + u * w, h * 0.6); x.quadraticCurveTo(cx + u * w * 0.8, h * 0.72, cx + u * w * 1.2, h * 0.83); } x.stroke();
+  x.lineWidth = w * 0.014; x.strokeStyle = '#33231a'; const cx = w / 2; x.beginPath(); x.ellipse(cx, h * 0.3, w * 0.085, w * 0.11, 0, 0, TAU); x.moveTo(cx - w * 0.09, h * 0.275); x.quadraticCurveTo(cx - w * 0.12, h * 0.17, cx, h * 0.13); x.quadraticCurveTo(cx + w * 0.12, h * 0.17, cx + w * 0.09, h * 0.275); x.moveTo(cx - w * 0.1, h * 0.36); x.quadraticCurveTo(cx - w * 0.25, h * 0.4, cx - w * 0.22, h * 0.84); x.lineTo(cx + w * 0.22, h * 0.84); x.quadraticCurveTo(cx + w * 0.25, h * 0.4, cx + w * 0.1, h * 0.36); x.moveTo(cx - w * 0.12, h * 0.52); x.lineTo(cx, h * 0.46); x.lineTo(cx + w * 0.12, h * 0.52); for (const u of [-0.12, -0.04, 0.05, 0.13]) { x.moveTo(cx + u * w, h * 0.6); x.quadraticCurveTo(cx + u * w * 0.8, h * 0.72, cx + u * w * 1.2, h * 0.83); } x.stroke();
 }
 function shutter(x, w, h, s) { x.fillStyle = '#1f376f'; x.fillRect(0, 0, w, h); mottle(x, w, h, 0.7, 12 + s); const r = rng(6 + s); for (let i = 0; i < 46; i++) star(x, r() * w, r() * h, w * 0.014 + r() * w * 0.016, '#e6bf5c'); x.save(); x.translate(w / 2, h * 0.93); if (s) x.scale(-1, 1); x.translate(-w / 2, 0); saint(x, w / 2, 0, h * 0.72, s ? '#8d2f2a' : '#2c5b47', '#efe6d4', 'kniha'); x.restore(); x.strokeStyle = '#c6983c'; x.lineWidth = w * 0.05; x.strokeRect(w * 0.025, w * 0.025, w * 0.95, h - w * 0.05); }
 function frieze(x, w, h) { // beránci ze dvou měst k středu
@@ -217,7 +219,7 @@ export function pictureList(P) {
   L.push({ n: 'stolec', w: 800, h: 1250, draw: (x, w, h) => { if (P.throne) x.drawImage(P.throne, 0, 0, w, h); } });
   for (const k of ['W', 'B']) L.push({ n: 'prapor' + k, w: 213, h: 800, draw: (x, w, h) => { if (P['flag' + k]) x.drawImage(P['flag' + k], 0, 0, w, h); } });
   ['ANDĚL', 'ARCHANDĚL', 'CHERUBÍN', 'SERAFÍN'].forEach((t, i) => L.push({ n: 'jmeno' + (i + 1), w: 480, h: 110, draw: (x, w, h) => engraved(x, w, h, t) }));
-  ['NOVICIÁT', 'SKRIPTORIUM'].forEach((t, i) => { L.push({ n: 'nad' + (i + 1), w: 480, h: 96, draw: (x, w, h) => engraved(x, w, h, t) }); });
+  [['NOVICIÁT', 'nauč se hrát'], ['SKRIPTORIUM', 'hraj s přítelem']].forEach((t, i) => { L.push({ n: 'nad' + (i + 1), w: 640, h: 196, draw: (x, w, h) => plaque(x, w, h, ...t) }); });
   for (let i = 0; i < 7; i++) for (const d of [0, 1]) L.push({ n: `den${i}${d}`, w: i === 3 ? 230 : 200, h: i === 3 ? 560 : 440, draw: (x, w, h) => panelDay(x, w, h, i, !!d) });
   P.signs.forEach((s, i) => L.push({ n: 'znak' + i, w: 96, h: 192, draw: (x, w, h) => { if (s) x.drawImage(s, 0, 0, w, h); } }));
   return L;

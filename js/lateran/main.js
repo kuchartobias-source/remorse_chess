@@ -1,12 +1,12 @@
 // Nový vzhled: postaví baziliku na pozadí stránky a připraví šachovnici, která v ní stojí.
-import { Stage } from './stage.js?v=80';
-import { make3D } from './board3d.js?v=80';
-import { photo, THINGS } from './things.js?v=80';
+import { Stage } from './stage.js?v=81';
+import { make3D } from './board3d.js?v=81';
+import { photo, THINGS } from './things.js?v=81';
 
 const tall = () => innerWidth / innerHeight < 0.9, SNAP = 'sz-obraz', $ = (id) => document.getElementById(id);
 
 export async function start({ BoardView, FX }) {
-  const cv = $('stage'), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, shot = !!$('obraz-styl'); // poslední obraz z partie leží přes stránku už od prvního řádku (index.html) a drží, než je bazilika opravdu nakreslená
+  const cv = $('stage'), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, shot = $('obraz-styl')?.dataset.hra === '1'; // shot: hráč přichází z partie, takže kamera odletí od stolu; poslední obraz z partie leží přes stránku už od prvního řádku (index.html) a drží, než je bazilika opravdu nakreslená
   const uncover = () => { const e = $('obraz-styl'); if (!e) return; const two = (f) => requestAnimationFrame(() => requestAnimationFrame(f)); two(() => { const a = document.documentElement.animate([{ opacity: 1 }, { opacity: 0 }], { pseudoElement: '::before', duration: reduced ? 1 : 240, fill: 'forwards' }); a.onfinish = () => { e.remove(); a.cancel(); }; }); };
   const stage = new Stage(cv, { reduced }); await stage.load(); stage.furnish(tall()); stage.ready(); stage.onrestore = () => { if (!L.playing && L.lobby) L.lobby.reshape(); }; // dveře, papežové i místa ke klepnutí znovu na svá místa
   const L = { stage, View: make3D(BoardView, FX, stage), lobby: null, playing: false,
@@ -15,7 +15,7 @@ export async function start({ BoardView, FX }) {
     // Z partie ven: kamera zůstává u stolu, odletí od něj, až loď ožije (open s from)
     leave() { L.playing = L.campaign = false; L.last = null; document.documentElement.classList.remove('lat-hra', 'lat-prilet'); eye.disconnect(); eye.observe($('board')); if (stage.spin) { stage.spin = Math.atan2(Math.sin(stage.spin), Math.cos(stage.spin)); stage.turnBoard(0, reduced ? 0 : 900); } },
     open(to, from = shot) { stage.sizeOnly_(); stage.sizeOnly(); L.lobby.open({ from, to }); L.size = stage.w + ' ' + stage.h; uncover(); document.documentElement.classList.add('lat-stoji'); setTimeout(L.shoot, 900); },
-    keep() { if (L.kept) return; L.kept = true; setTimeout(() => { L.kept = false; }, 2000); try { stage.render(); sessionStorage.setItem(SNAP, JSON.stringify({ w: innerWidth, h: innerHeight, d: cv.toDataURL('image/jpeg', 0.8) })); } catch (e) { /* bez obrazu je chvíli vidět prázdné pozadí */ } },
+    keep() { if (L.kept) return; L.kept = true; setTimeout(() => { L.kept = false; }, 2000); try { stage.render(); sessionStorage.setItem(SNAP, JSON.stringify({ w: innerWidth, h: innerHeight, p: L.playing ? '1' : '', d: cv.toDataURL('image/jpeg', 0.8) })); } catch (e) { /* bez obrazu je chvíli vidět prázdné pozadí */ } },
   };
   // Sklon pohledu: na šířku skoro jako od stolu, na výšku víc shora, aby deska vyplnila celou šířku telefonu
   function lean() { const c = stage.cam; for (let p = 1.2; p > 1.01; p -= 0.03) { c.pitch = p; stage.fit(); if (stage.tight === 'w') return; } c.pitch = 1.01; }

@@ -1,11 +1,11 @@
 // Schizma – místnosti za dveřmi: rozhlížení, předměty v ruce, příchod a odchod. Co v které místnosti je,
 // kreslí js/chapel.js (vpravo, zlatý klíč) a js/crypt.js (vlevo, stříbrný klíč).
-import { sheet } from './puzzle.js?v=80';
-import { sfx, unlock, tap, echo } from './sound.js?v=80';
-import { ribbon } from './ribbon.js?v=80';
-import { F, wait, projector, snuffed } from './space.js?v=80';
+import { sheet } from './puzzle.js?v=81';
+import { sfx, unlock, tap, echo } from './sound.js?v=81';
+import { ribbon } from './ribbon.js?v=81';
+import { F, wait, projector, snuffed } from './space.js?v=81';
 
-const SCENES = { dvere: () => import('./chapel.js?v=80'), leve: () => import('./crypt.js?v=80') };
+const SCENES = { dvere: () => import('./chapel.js?v=81'), leve: () => import('./crypt.js?v=81') };
 const NAMES = { uhlik: 'Žhavý uhlík', srdce: 'Hořící srdce' };
 const RAD = Math.PI / 180, WALK = 1100; // za jak dlouho se dojde k tomu, co stojí za prohlédnutí
 // Odkud a kam se hráč dívá; cur = { x, y: kam míří, z: o kolik popošel dopředu }. Stejný výpočet potřebuje i 3D bazilika (js/lateran/doors.js), aby se obě podoby místnosti kryly.
