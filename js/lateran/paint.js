@@ -1,5 +1,8 @@
 // Malby pro baziliku: podlaha, šachovnice, mozaiky, desky oltáře, svitky a nápisy. Všechno vzniká na plátnech, žádné obrázky se nestahují.
-import { sign, PLACE } from '../signs.js?v=78';
+import { sign, hem, PLACE } from '../signs.js?v=79';
+import { RULES_HTML } from '../rules.js?v=79';
+import { INITIAL } from '../initial.js?v=79';
+import { pieceSVG } from '../pieces.js?v=79';
 
 export const TITLE = 'Cinzel, "Trajan Pro", Georgia, serif', TEXT = '"EB Garamond", Garamond, Georgia, serif';
 export const FONTS = [`700 40px Cinzel`, `900 40px Cinzel`, `400 40px "EB Garamond"`, `italic 400 40px "EB Garamond"`];
@@ -151,14 +154,24 @@ function lines(x, X, Y, W, n, dy, seed, ink = 'rgba(66,38,20,.82)', big = 1) { /
   const r = rng(seed); x.fillStyle = ink; for (let i = 0; i < n; i++) { let u = X; const e = X + W * (i === n - 1 ? 0.55 : 0.94 + r() * 0.06); while (u < e) { const l = dy * (0.5 + r() * 1.7); let v = u; while (v < Math.min(u + l, e)) { const t = dy * (0.1 + r() * 0.05); x.fillRect(v, Y + i * dy, t, dy * 0.42 * big); if (r() < 0.25) x.fillRect(v, Y + i * dy - dy * 0.17, t, dy * 0.3); if (r() < 0.55) x.fillRect(v, Y + i * dy + (r() < 0.5 ? 0 : dy * 0.36), dy * 0.24, dy * 0.07); v += dy * 0.23; } u += l + dy * 0.28; } }
 }
 function initial(x, a, b, s, ch, col = '#a3201a') { x.fillStyle = C.blue; x.fillRect(a, b, s, s); x.strokeStyle = C.gold; x.lineWidth = s * 0.06; x.strokeRect(a + s * 0.03, b + s * 0.03, s * 0.94, s * 0.94); x.strokeStyle = 'rgba(240,215,140,.8)'; x.lineWidth = s * 0.02; for (const [u, v, q] of [[0.25, 0.3, 0.16], [0.76, 0.7, 0.17], [0.76, 0.28, 0.12], [0.24, 0.72, 0.13]]) { x.beginPath(); for (let i = 0; i < 30; i++) { const t = i * 0.42; x.lineTo(a + s * (u + Math.cos(t) * q * i / 30), b + s * (v + Math.sin(t) * q * i / 30)); } x.stroke(); } x.fillStyle = '#f7e6b4'; x.font = `900 ${s * 0.82}px ${TITLE}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(ch, a + s / 2, b + s * 0.54); }
-function exsultet(x, w, h) { // dlouhý svitek přes okraj ambonu
-  vellum(x, w, h, 5); const m = w * 0.13; for (const s of [m * 0.32, w - m * 0.62]) vstrip(x, s, 0, m * 0.3, h, 1);
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#8e1f24'; x.font = `900 ${w * 0.15}px ${TITLE}`; x.fillText('KODEX', w / 2, h * 0.045);
-  let y = h * 0.085; const box = (hh, fn) => { x.save(); x.translate(m, y); x.fillStyle = '#d3a33a'; x.fillRect(0, 0, w - 2 * m, hh); x.strokeStyle = '#74212f'; x.lineWidth = w * 0.014; x.strokeRect(0, 0, w - 2 * m, hh); fn(w - 2 * m, hh); x.restore(); y += hh + h * 0.012; };
-  box(h * 0.17, (W, H) => { x.fillStyle = '#24407f'; x.fillRect(W * 0.03, H * 0.05, W * 0.94, H * 0.9); saint(x, W * 0.27, H * 0.95, H * 0.88, '#efe7d6', '#d9a93c', 'klic'); saint(x, W * 0.73, H * 0.95, H * 0.88, '#2a2024', '#a3201a', 'klic'); });
-  initial(x, m, y, w * 0.2, 'P'); lines(x, m + w * 0.24, y + h * 0.004, w - 2 * m - w * 0.24, 4, h * 0.0125, 3); lines(x, m, y + h * 0.056, w - 2 * m, 9, h * 0.0125, 4); y += h * 0.18;
-  box(h * 0.15, (W, H) => { x.fillStyle = '#6b1f1c'; x.fillRect(W * 0.03, H * 0.05, W * 0.94, H * 0.9); x.save(); x.translate(W / 2, H * 0.52); x.scale(H * 0.42, H * 0.42); DAY[1](x, (c, p) => { x.beginPath(); p(); x.fillStyle = c; x.fill(); }, () => {}); x.restore(); });
-  lines(x, m, y, w - 2 * m, 10, h * 0.0125, 8); y += h * 0.137; initial(x, m, y, w * 0.2, 'Ž'); lines(x, m + w * 0.24, y + h * 0.004, w - 2 * m - w * 0.24, 4, h * 0.0125, 9); lines(x, m, y + h * 0.056, w - 2 * m, Math.floor((h * 0.98 - y - h * 0.056) / (h * 0.0125)), h * 0.0125, 10);
+// Svitek přes okraj ambonu je opravdový začátek Kodexu: tatáž iniciála, úponek na okraji, nadpisy, text pravidel i tabulka figurek (js/rules.js)
+const UNROLLED = 3.66; // kolikrát je rozvinutý svitek delší než široký
+function kodex(x, w, h, K) {
+  vellum(x, w, h, 5, '#efdfb9'); x.save(); x.scale(1, h / (w * UNROLLED)); const H = w * UNROLLED, L = w * 0.125, R = w * 0.945, red = '#a3201a', ink = '#2e1d10', end = H * 0.982; let y = H * 0.193;
+  if (K.vine) { const a = w * 0.075, b = a * K.vine.height / K.vine.width; for (let v = 0; v < H; v += b) x.drawImage(K.vine, w * 0.022, v, a, b); }
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = red; x.font = `700 ${w * 0.078}px ${TITLE}`; const t = 'KODEX SCHIZMATU', k = Math.min(1, (R - L) / x.measureText(t).width); x.save(); x.translate(L, H * 0.152); x.scale(k, 1); x.fillText(t, 0, 0); x.restore(); x.strokeStyle = 'rgba(110,60,20,.6)'; x.lineWidth = w * 0.004; for (const e of [0, w * 0.011]) { x.beginPath(); x.moveTo(w * 0.03, H * 0.164 + e); x.lineTo(w * 0.97, H * 0.164 + e); x.stroke(); }
+  const FACE = { t: (s) => `400 ${s}px ${TEXT}`, b: (s) => `700 ${s}px ${TEXT}`, i: (s) => `italic 400 ${s}px ${TEXT}`, r: (s) => `700 ${s * 0.92}px ${TITLE}`, h: (s) => `700 ${s}px ${TITLE}` };
+  const words = (el, f) => { const o = []; let gap = false; const walk = (n, f) => { if (n.nodeType === 3) { for (const [, a, b, c] of n.data.matchAll(/(\s*)(\S+)(\s*)/g)) { o.push({ s: f === 'r' ? b.toUpperCase() : b, f, gap: gap || !!a }); gap = !!c; } if (/^\s+$/.test(n.data)) gap = true; } else if (n.nodeType === 1 && !/^svg$/i.test(n.tagName) && !n.classList.contains('skryte')) for (const m of n.childNodes) walk(m, n.classList.contains('prvni') ? 'r' : n.tagName === 'B' ? 'b' : f); }; walk(el, f); return o; };
+  // vysází slova do řádků; left(y) = kde na téhle výšce začíná řádek
+  const flow = (W, size, lead, color, left = () => L) => { let u = left(y), first = true; for (const q of W) { x.font = FACE[q.f](size); const a = x.measureText(q.s).width, sp = q.gap && !first ? size * 0.24 : 0; if (u + sp + a > R && !first && q.gap) { y += lead; u = left(y); if (y > end) return; } else u += sp; x.fillStyle = q.f === 'r' || q.f === 'h' ? red : color; x.fillText(q.s, u, y); u += a; first = false; } y += lead; };
+  const S = w * 0.044, lead = S * 1.24;
+  for (const el of new DOMParser().parseFromString(RULES_HTML, 'text/html').body.children) { if (y > end) break;
+    if (el.classList.contains('uvod')) { const a = w * 0.34, from = y; if (K.initial) x.drawImage(K.initial, L - a * 12 / 124, y - a * 22 / 124, a * 200 / 124, a * 200 / 124); y += S * 1.15; flow(words(el, 'i'), S * 1.08, lead * 1.06, '#5e4527', (v) => (v < from + a + S * 1.35 ? L + a + w * 0.045 : L)); y = Math.max(y, from + a + S * 1.7); }
+    else if (el.tagName === 'H3') { y += S * 0.8; flow([{ s: '✠', f: 'h' }, ...words(el, 'h').map((q) => ({ ...q, gap: true, s: q.s.toUpperCase() }))], S * 1.02, lead, red); y += S * 0.3; }
+    else if (el.tagName === 'UL') for (const li of el.children) { if (y > end) break; x.fillStyle = ink; x.beginPath(); x.arc(L + S * 0.35, y - S * 0.28, S * 0.13, 0, TAU); x.fill(); flow(words(li, 't'), S, lead, ink, () => L + S * 0.95); y += S * 0.15; }
+    else if (el.tagName === 'TABLE') { const c = w * 0.082; [...el.rows].slice(1).forEach((r, i) => { if (y > end) return; if (K.men) for (const s of [0, 1]) x.drawImage(K.men, i * 100, s * 100, 100, 100, L + s * c * 0.95, y - c * 0.72, c, c); x.fillStyle = ink; x.font = FACE.b(S); x.fillText(r.cells[1].textContent, L + c * 2.2, y); x.font = FACE.t(S); x.fillText(r.cells[2].textContent, R - w * 0.15, y); x.fillStyle = 'rgba(110,70,25,.3)'; x.fillRect(L, y + c * 0.33, R - L, w * 0.003); y += c * 1.08; }); y += S * 0.3; }
+    else { flow(words(el, 't'), S, lead, ink); y += S * 0.4; } }
+  x.restore();
 }
 function book(x, w, h) { // rozevřená kronika
   for (const s of [0, 1]) { x.save(); x.translate(s * w / 2, 0); x.beginPath(); x.rect(0, 0, w / 2, h); x.clip(); vellum(x, w / 2, h, 21 + s); const g = x.createLinearGradient(s ? 0 : w / 2, 0, s ? w * 0.12 : w * 0.38, 0); g.addColorStop(0, 'rgba(70,40,15,.6)'); g.addColorStop(1, 'rgba(70,40,15,0)'); x.fillStyle = g; x.fillRect(0, 0, w / 2, h);
@@ -191,12 +204,15 @@ const svg = (s) => 'data:image/svg+xml,' + encodeURIComponent(s);
 export async function pictures(throne) {
   const st = getComputedStyle(document.querySelector('.banners') || document.documentElement), flag = (k) => { const m = st.getPropertyValue(k).match(/url\("(.*)"\)/s); return m ? load(m[1].replace(/\\"/g, '"')) : null; };
   const signs = PLACE.map((n) => load(svg(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="256" viewBox="0 0 32 64">${sign(n, 16, 32, 1.45, '#6e1812')}</svg>`)));
-  const [T, W, B, ...S] = await Promise.all([load(svg(throne.replace('<svg ', '<svg width="960" height="1500" '))), flag('--bw'), flag('--bb'), ...signs]); return { throne: T, flagW: W, flagB: B, signs: S };
+  // Barvy figurek má stránka ve stylech, obrázek si je musí nést s sebou
+  const look = '<style>.pc{--pb:#f8f0dd;--pt:#dba93f;--pl:#3a2817;--pd:#7d1f26;overflow:visible}.cerna{--pb:#2f2a31;--pl:#d8c49a;--pd:#a3121f}.pb{fill:var(--pb);stroke:var(--pl);stroke-width:2.4;stroke-linejoin:round}.pt{fill:var(--pt);stroke:var(--pl);stroke-width:1.3;stroke-linejoin:round}.pd{fill:var(--pd)}.ps{fill:none;stroke:var(--pt);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}.pl{fill:none;stroke:var(--pl);stroke-width:2.6;stroke-linecap:round}.pf{fill:#f07a1a;stroke:var(--pl);stroke-width:1.3}.pf2{fill:#ffd34d}</style>', head = (box, a, b) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${a}" height="${b}">${look}`;
+  const men = head('0 0 700 200', 700, 200) + [...'KQRBNCP'].flatMap((p, i) => [0, 1].map((s) => pieceSVG(p).replace('<svg class="pc"', `<svg class="pc${s ? ' cerna' : ''}" x="${i * 100}" y="${s * 100}" width="100" height="100"`))).join('') + '</svg>', vine = hem(), tall = +vine.match(/viewBox="0 0 26 ([\d.]+)"/)[1];
+  const [T, W, B, I, M, V, ...S] = await Promise.all([load(svg(throne.replace('<svg ', '<svg width="960" height="1500" '))), flag('--bw'), flag('--bb'), load(svg(INITIAL.replace(/^<svg[^>]*>/, head('-12 -22 200 200', 480, 480)))), load(svg(men)), load(svg(vine.replace('<svg ', `<svg width="52" height="${2 * tall}" `))), ...signs]); return { throne: T, flagW: W, flagB: B, signs: S, kodex: { initial: I, men: M, vine: V } };
 }
 
 // Seznam políček velkého plátna: { n, w, h, draw }
 export function pictureList(P) {
-  const L = [{ n: 'apsida', w: 1600, h: 800, draw: apse }, { n: 'schizma', w: 1180, h: 330, draw: schizma }, { n: 'svitek', w: 400, h: 1180, draw: exsultet }, { n: 'kronika', w: 720, h: 480, draw: book }, { n: 'dopis', w: 340, h: 470, draw: letter }, { n: 'nahrobek', w: 400, h: 800, draw: tomb }, { n: 'moz0', w: 900, h: 730, draw: (x, w, h) => procession(x, w, h, 0) }, { n: 'moz1', w: 900, h: 730, draw: (x, w, h) => procession(x, w, h, 1) }, { n: 'beranci', w: 1180, h: 90, draw: frieze },
+  const L = [{ n: 'apsida', w: 1600, h: 800, draw: apse }, { n: 'schizma', w: 1180, h: 330, draw: schizma }, { n: 'svitek', w: 424, h: 1250, draw: (x, w, h) => kodex(x, w, h, P.kodex) }, { n: 'kronika', w: 720, h: 480, draw: book }, { n: 'dopis', w: 340, h: 470, draw: letter }, { n: 'nahrobek', w: 400, h: 800, draw: tomb }, { n: 'moz0', w: 900, h: 730, draw: (x, w, h) => procession(x, w, h, 0) }, { n: 'moz1', w: 900, h: 730, draw: (x, w, h) => procession(x, w, h, 1) }, { n: 'beranci', w: 1180, h: 90, draw: frieze },
     { n: 'pas', w: 1024, h: 64, draw: (x, w, h) => strip(x, 0, 0, w, h, 0) }, { n: 'pole', w: 512, h: 256, draw: (x, w, h) => sectile(x, 0, 0, w, h, 32, [C.red, C.gold, C.blue, C.gold, C.green, C.cream], 8) }, { n: 'kridlo0', w: 230, h: 620, draw: (x, w, h) => shutter(x, w, h, 0) }, { n: 'kridlo1', w: 230, h: 620, draw: (x, w, h) => shutter(x, w, h, 1) }];
   L.push({ n: 'stolec', w: 800, h: 1250, draw: (x, w, h) => { if (P.throne) x.drawImage(P.throne, 0, 0, w, h); } });
   for (const k of ['W', 'B']) L.push({ n: 'prapor' + k, w: 213, h: 800, draw: (x, w, h) => { if (P['flag' + k]) x.drawImage(P['flag' + k], 0, 0, w, h); } });

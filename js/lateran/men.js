@@ -1,6 +1,6 @@
 // Trojrozměrné figury. Jednotka = strana pole, figura stojí na výšce 0 a dívá se k +z (k hráči), aby byla poznat po tváři.
-import { DETAIL, Mesh, lathe, roundBox, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, trans, rot, scale, mul } from './shapes.js?v=78';
-import { chain } from './mat.js?v=78';
+import { DETAIL, Mesh, lathe, roundBox, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, trans, rot, scale, mul } from './shapes.js?v=79';
+import { chain } from './mat.js?v=79';
 
 export const M = { BODY: 0, GOLD: 1, DARK: 2, ACCENT: 3, STEEL: 4, FACE: 5 };
 export const HEIGHT = { K: 1.5, Q: 1.3, R: 1.12, B: 1.12, N: 1.3, C: 1.08, P: 0.96 };

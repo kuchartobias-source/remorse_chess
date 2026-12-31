@@ -1,7 +1,7 @@
 // Předměty, kterými se ovládá partie. Každý se vymodeluje, jednou vyfotí stejným světlem jako bazilika a leží pak na kamenné polici vedle desky.
-import { DETAIL, Mesh, lathe, roundBox, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, card, cyl, trans, rot, scale } from './shapes.js?v=78';
-import { chain, mul } from './mat.js?v=78';
-import { R, hourglass } from './nave.js?v=78';
+import { DETAIL, Mesh, lathe, roundBox, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, card, cyl, trans, rot, scale } from './shapes.js?v=79';
+import { chain, mul } from './mat.js?v=79';
+import { R, hourglass } from './nave.js?v=79';
 
 const PI = Math.PI, T = trans, X = (a) => rot(a, 1, 0, 0), Y = (a) => rot(a, 0, 1, 0), Z = (a) => rot(a, 0, 0, 1), FLIP = X(PI / 2), arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 

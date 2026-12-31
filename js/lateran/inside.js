@@ -1,10 +1,10 @@
 // Schizma – co se děje v kryptě a v kapli, když v nich hráč stojí: předměty, hádanka, oheň, blesk a světlo, všechno ve 3D.
 // Rozhlížení, věci v ruce, ukládání a odchod řídí js/room.js stejně jako u kreslených místností; jak místnosti vypadají, staví js/lateran/behind.js.
-import { mix } from './mat.js?v=78';
-import { DRAWN as D, FY } from './nave.js?v=78';
-import { crownView, fits } from '../crown.js?v=78';
-import { FLOOR, MID, fly, snuffed } from '../space.js?v=78';
-import { sfx } from '../sound.js?v=78';
+import { mix } from './mat.js?v=79';
+import { DRAWN as D, FY } from './nave.js?v=79';
+import { crownView, fits } from '../crown.js?v=79';
+import { FLOOR, MID, fly, snuffed } from '../space.js?v=79';
+import { sfx } from '../sound.js?v=79';
 
 const lin = (t) => t, smooth = (t) => t * t * (3 - 2 * t), quad = (t) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t)), late = (t) => 1 - (1 - smooth(t)) ** 1.7;
 // průběh po úsečkách: [[čas, hodnota], …]

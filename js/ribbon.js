@@ -1,5 +1,5 @@
 // Schizma – pergamenový pruh s nápisem. Rozvine se od středu do stran mezi dvěma svitky, a když svou větu řekne, zase se svine.
-import { sfx } from './sound.js?v=78';
+import { sfx } from './sound.js?v=79';
 
 // lines = [nápis, řádek pod ním]; low: visí až dole, jinak u zadní zdi; gone se zavolá, jakmile se začne svinovat.
 // Po `ms` se pruh svine sám. Vrátí { up: svinout hned, low: sjet dolů }.

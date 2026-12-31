@@ -1,13 +1,13 @@
 // Jeviště: vykresluje baziliku i šachovnici. Obraz se překreslí jen tehdy, když se něco pohne; plameny a jiskry se kladou přes hotový obraz.
 // Svět má jednotky šachovnice (kamera, partie). Loď i vedlejší místnosti mají souřadnice vlastní: F[r] převádí místnost r do světa, Fi zpátky, -1 je stůl.
-import { ident, mul, trans, rot, scale, chain, perspective, ortho, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=78';
-import { Mesh, STRIDE } from './shapes.js?v=78';
-import { buildMen, M, HEIGHT } from './men.js?v=78';
-import { program, mesh, draw, drop, texture, depthTarget, colorTarget, sharpest } from './gl.js?v=78';
-import * as SH from './shaders.js?v=78';
-import * as PA from './paint.js?v=78';
-import { build, steps, plan, RMATS, FY, TF } from './nave.js?v=78';
-import { STOLEC } from './stolec.js?v=78';
+import { ident, mul, trans, rot, scale, chain, perspective, ortho, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=79';
+import { Mesh, STRIDE } from './shapes.js?v=79';
+import { buildMen, M, HEIGHT } from './men.js?v=79';
+import { program, mesh, draw, drop, texture, depthTarget, colorTarget, sharpest } from './gl.js?v=79';
+import * as SH from './shaders.js?v=79';
+import * as PA from './paint.js?v=79';
+import { build, steps, plan, RMATS, FY, TF } from './nave.js?v=79';
+import { STOLEC } from './stolec.js?v=79';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -81,7 +81,7 @@ export class Stage {
   // Co se v ní hýbe, jsou samostatné věci: jak zrovna stojí, říká její stav (this.inner), kam to kterou věc posadí, ví stavba (js/lateran/behind.js).
   async behind(i, view) {
     const my = (this.asks ||= [])[i] = { view }, k = 3 + i; if (this.rooms[k].ready) { this.dress(i, view); return; }
-    const B = await import('./behind.js?v=78'), pic = await B.prepare(i, Math.min(this.w, this.h) < 500, !this.tFresco?.[i]); if (this.asks[i] !== my || this.lost) return;
+    const B = await import('./behind.js?v=79'), pic = await B.prepare(i, Math.min(this.w, this.h) < 500, !this.tFresco?.[i]); if (this.asks[i] !== my || this.lost) return;
     this.tFresco ||= []; if (!this.tFresco[i]) { this.tFresco[i] = texture(this.gl, pic.canvas, { aniso: 8 }); pic.canvas.width = pic.canvas.height = 1; }
     const q = B.build(i, pic, this.plan['R' + k]); (this.inner ||= [])[i] ||= {};
     for (const n in q.meshes) this.up('v_' + n, q.meshes[n]); for (const n in q.items) this.things[n] = { T: ident(), move: null, glow: 0, lit: 0, room: k, fr: k, ...q.items[n], mesh: 'v_' + (q.items[n].mesh || n) };

@@ -1,7 +1,7 @@
 // Nový vzhled: postaví baziliku na pozadí stránky a připraví šachovnici, která v ní stojí.
-import { Stage } from './stage.js?v=78';
-import { make3D } from './board3d.js?v=78';
-import { photo, THINGS } from './things.js?v=78';
+import { Stage } from './stage.js?v=79';
+import { make3D } from './board3d.js?v=79';
+import { photo, THINGS } from './things.js?v=79';
 
 const tall = () => innerWidth / innerHeight < 0.9, SNAP = 'sz-obraz', $ = (id) => document.getElementById(id);
 

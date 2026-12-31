@@ -3,13 +3,13 @@
 // Je tu tma, jen jediným okénkem ve klenbě svítí měsíc na velkou stříbrnou kadidelnici. Žhavý uhlík ji rozdýmá, udeří hrom
 // (Zj 8,5), u hrobů se rozhoří svíce a na podlaze je vidět kámen, kolem kterého stojí v kruhu dvanáct lebek (js/skulls.js).
 // Když hledí tak, jak míří trny na koruně v pravé místnosti, kadidelnice vyjede výš a z kamene je točité schodiště.
-import { sfx } from './sound.js?v=78';
-import { ring, skulls, RING } from './skulls.js?v=78';
-import { censer, crown, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=78';
-import { AXLE, chains, pulley, defs as pulleyDefs } from './pulleys.js?v=78';
-import { canvas, moved, painter } from './solid.js?v=78';
-import { halo, ray, shine } from './light.js?v=78';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, snuffed, vault, glow, fly } from './space.js?v=78';
+import { sfx } from './sound.js?v=79';
+import { ring, skulls, RING } from './skulls.js?v=79';
+import { censer, crown, stairs, HOLE, DEEP, DEFS as SILVER, STAIR_DEFS } from './censer.js?v=79';
+import { AXLE, chains, pulley, defs as pulleyDefs } from './pulleys.js?v=79';
+import { canvas, moved, painter } from './solid.js?v=79';
+import { halo, ray, shine } from './light.js?v=79';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, saint, flame, snuffed, vault, glow, fly } from './space.js?v=79';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, nad nimi valená klenba o poloměru R. Podél stěn jsou od zadního rohu čtyři hroby po B.

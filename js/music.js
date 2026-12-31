@@ -479,7 +479,7 @@ function connectPan(g, node, pan) {
 // Stáhne všechny nahrávky (jen data, bez AudioContextu – jde to hned při načtení stránky).
 // Jsou ve FLAC, tedy bezeztrátově v poloviční velikosti; původní WAV zůstává jako záloha pro prohlížeč, který by FLAC neuměl.
 export async function fetchSamples(base) {
-  const meta = await fetch(base + 'samples.json?v=78').then((r) => { if (!r.ok) throw new Error('samples ' + r.status); return r.json(); });
+  const meta = await fetch(base + 'samples.json?v=79').then((r) => { if (!r.ok) throw new Error('samples ' + r.status); return r.json(); });
   const jobs = [];
   for (const [inst, list] of Object.entries(meta)) for (const e of list) jobs.push({ inst, e, base });
   const getOne = async (e, tries = 2) => {
@@ -898,8 +898,12 @@ function sectionBus(g) {
 export class MusicPlayer {
   constructor(getCtx) {
     this.getCtx = getCtx;
-    this.on = true;
-    try { this.on = localStorage.getItem('sz-music') !== 'off'; } catch (e) { /* nic */ }
+    this.on = false; // kdo hru zapne poprvé, má zapnuté zvuky a vypnutou hudbu; komu už hrála, tomu hraje dál
+    try {
+      const kept = localStorage.getItem('sz-music');
+      this.on = kept ? kept !== 'off' : Object.keys(localStorage).some((k) => k.startsWith('sz2-'));
+      if (!kept) localStorage.setItem('sz-music', this.on ? 'on' : 'off');
+    } catch (e) { /* nic */ }
     this.g = null;
     this.kit = null;
     this.kitPromise = null;

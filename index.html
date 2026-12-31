@@ -24,7 +24,7 @@
     if (!/[?&]puvodni\b/.test(location.search) && window.WebGL2RenderingContext) {
       document.documentElement.classList.add('lat');
       // její skripty se začnou stahovat hned a všechny naráz; jinak by se jeden po druhém dozvídaly, který další potřebují
-      for (const n of ['main', 'stage', 'board3d', 'things', 'shapes', 'mat', 'nave', 'men', 'gl', 'shaders', 'paint', 'stolec', 'lobby', 'doors', '../puzzle', '../items', '../space']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/lateran/' + n + '.js?v=78'; document.head.appendChild(l); }
+      for (const n of ['main', 'stage', 'board3d', 'things', 'shapes', 'mat', 'nave', 'men', 'gl', 'shaders', 'paint', 'stolec', 'lobby', 'doors', '../puzzle', '../items', '../space']) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = 'js/lateran/' + n + '.js?v=79'; document.head.appendChild(l); }
     }
     // Cestou z partie do lodi se stránka načítá znovu: poslední obraz ji zakrývá, dokud bazilika nestojí (js/lateran/main.js)
     try {
@@ -37,31 +37,31 @@
   <!-- písma se stahují, aniž by na ně stránka čekala -->
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all';['700 1em Cinzel','900 1em Cinzel','1em EB Garamond','italic 1em EB Garamond'].forEach((f)=>document.fonts.load(f,'Aě'))" onerror="this.media='all'">
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"></noscript>
-  <link rel="stylesheet" href="css/style.css?v=78">
-  <link rel="stylesheet" href="css/fx.css?v=78">
-  <link rel="stylesheet" href="css/medieval.css?v=78">
-  <link rel="stylesheet" href="css/layout.css?v=78">
-  <link rel="stylesheet" href="css/scroll.css?v=78">
-  <link rel="stylesheet" href="css/frames.css?v=78">
-  <link rel="stylesheet" href="css/merits.css?v=78">
-  <link rel="stylesheet" href="css/seek.css?v=78">
-  <link rel="stylesheet" href="css/lateran.css?v=78">
-  <link rel="modulepreload" href="js/app.js?v=78">
-  <link rel="modulepreload" href="js/engine.js?v=78">
-  <link rel="modulepreload" href="js/pieces.js?v=78">
-  <link rel="modulepreload" href="js/fx.js?v=78">
-  <link rel="modulepreload" href="js/net.js?v=78">
-  <link rel="modulepreload" href="js/seek.js?v=78">
-  <link rel="modulepreload" href="js/rules.js?v=78">
-  <link rel="modulepreload" href="js/sound.js?v=78">
-  <link rel="modulepreload" href="js/music.js?v=78">
-  <link rel="modulepreload" href="js/ai.js?v=78">
-  <link rel="modulepreload" href="js/narrate.js?v=78">
-  <link rel="modulepreload" href="js/study.js?v=78">
-  <link rel="modulepreload" href="js/mind.js?v=78">
-  <link rel="modulepreload" href="js/limit.js?v=78">
-  <link rel="modulepreload" href="js/signs.js?v=78">
-  <link rel="modulepreload" href="js/initial.js?v=78">
+  <link rel="stylesheet" href="css/style.css?v=79">
+  <link rel="stylesheet" href="css/fx.css?v=79">
+  <link rel="stylesheet" href="css/medieval.css?v=79">
+  <link rel="stylesheet" href="css/layout.css?v=79">
+  <link rel="stylesheet" href="css/scroll.css?v=79">
+  <link rel="stylesheet" href="css/frames.css?v=79">
+  <link rel="stylesheet" href="css/merits.css?v=79">
+  <link rel="stylesheet" href="css/seek.css?v=79">
+  <link rel="stylesheet" href="css/lateran.css?v=79">
+  <link rel="modulepreload" href="js/app.js?v=79">
+  <link rel="modulepreload" href="js/engine.js?v=79">
+  <link rel="modulepreload" href="js/pieces.js?v=79">
+  <link rel="modulepreload" href="js/fx.js?v=79">
+  <link rel="modulepreload" href="js/net.js?v=79">
+  <link rel="modulepreload" href="js/seek.js?v=79">
+  <link rel="modulepreload" href="js/rules.js?v=79">
+  <link rel="modulepreload" href="js/sound.js?v=79">
+  <link rel="modulepreload" href="js/music.js?v=79">
+  <link rel="modulepreload" href="js/ai.js?v=79">
+  <link rel="modulepreload" href="js/narrate.js?v=79">
+  <link rel="modulepreload" href="js/study.js?v=79">
+  <link rel="modulepreload" href="js/mind.js?v=79">
+  <link rel="modulepreload" href="js/limit.js?v=79">
+  <link rel="modulepreload" href="js/signs.js?v=79">
+  <link rel="modulepreload" href="js/initial.js?v=79">
 </head>
 <body>
   <canvas id="stage" aria-hidden="true"></canvas>
@@ -286,6 +286,6 @@
       document.body.appendChild(t);
     }
   </script>
-  <script type="module" src="js/app.js?v=78" onerror="nenacteno()"></script>
+  <script type="module" src="js/app.js?v=79" onerror="nenacteno()"></script>
 </body>
 </html>

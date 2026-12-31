@@ -1,11 +1,11 @@
 // Schizma – místnosti za dveřmi: rozhlížení, předměty v ruce, příchod a odchod. Co v které místnosti je,
 // kreslí js/chapel.js (vpravo, zlatý klíč) a js/crypt.js (vlevo, stříbrný klíč).
-import { sheet } from './puzzle.js?v=78';
-import { sfx, unlock, tap, echo } from './sound.js?v=78';
-import { ribbon } from './ribbon.js?v=78';
-import { F, wait, projector, snuffed } from './space.js?v=78';
+import { sheet } from './puzzle.js?v=79';
+import { sfx, unlock, tap, echo } from './sound.js?v=79';
+import { ribbon } from './ribbon.js?v=79';
+import { F, wait, projector, snuffed } from './space.js?v=79';
 
-const SCENES = { dvere: () => import('./chapel.js?v=78'), leve: () => import('./crypt.js?v=78') };
+const SCENES = { dvere: () => import('./chapel.js?v=79'), leve: () => import('./crypt.js?v=79') };
 const NAMES = { uhlik: 'Žhavý uhlík', srdce: 'Hořící srdce' };
 const RAD = Math.PI / 180, WALK = 1100; // za jak dlouho se dojde k tomu, co stojí za prohlédnutí
 // Odkud a kam se hráč dívá; cur = { x, y: kam míří, z: o kolik popošel dopředu }. Stejný výpočet potřebuje i 3D bazilika (js/lateran/doors.js), aby se obě podoby místnosti kryly.
@@ -108,7 +108,7 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   draw(performance.now());
 
   // ---------- kde cesta zatím končí ----------
-  // Nápis se rozvine, jakmile se poslední věc v místnosti vyřeší, při každém dalším příchodu a pokaždé, když k ní hráč popojde.
+  // Nápis se rozvine, jakmile se poslední věc v místnosti vyřeší, a pak už jen tehdy, když na ni hráč klepne.
   let roll = null;
   const tell = (on) => {
     if (!on) { if (roll) roll.up(); return; }
@@ -153,8 +153,8 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   tap(hand, (e) => { const b = e.target.closest('button[data-t]'); if (b) use(b.dataset.t); });
   const atGoal = () => { if (busy) return; if (hand.querySelector(`button[data-t="${scene.item}"]`)) use(scene.item); else scene.touch({ dlg, calm, life, lit: quest.has(scene.use) }); };
   // klepnutí na to, co stojí za prohlédnutí, si místnost může vzít sama; jinak hráče dovede k němu nebo zase zpátky
-  const atThing = (e) => { if (busy || !quest.has(scene.use) || life.tap(e, !!to.z)) return; sfx.steps(2, 0.42); near(!to.z); };
-  if (world) tap(dlg, (e) => { if (busy || drift > 14 || e.target.closest('button, .r-ukaz')) return; const what = world.hit(e); if (what === 'cil') atGoal(); else if (what === 'vec') atThing(e); else if (what) world.wick(what); });
+  const atThing = (e) => { if (busy || !quest.has(scene.use) || life.tap(e, !!to.z)) return; if (to.z && !roll && scene.end && quest.has(scene.done)) { tell(true); return; } sfx.steps(2, 0.42); near(!to.z); };
+  if (world) tap(dlg, (e) => { if (busy || drift > 14 || e.target.closest('button, .r-ukaz')) return; const what = world.hit(e); if (what === 'cil') atGoal(); else if (what === 'vec') atThing(e); else if (what) world.wick(what); else if (to.z && scene.done && quest.has(scene.done)) { sfx.steps(2, 0.42); near(false); } });
   else { tap(aimAt, atGoal); for (const el of dlg.querySelectorAll(scene.near.sel)) tap(el, atThing); }
 
   // Svíčka se klepnutím sfoukne a dalším zase zapálí; život místnosti se přitom nemění
@@ -193,7 +193,6 @@ export async function enter({ id, quest, calmMotion, door, swung, secret = () =>
   const veil = dlg.querySelector('.r-opona'), part = async (up, ms) => veil && veil.animate([{ opacity: up ? 0.99 : 0 }, { opacity: up ? 0 : 1 }], { duration: ms, easing: 'ease-in-out', fill: 'both' }).finished.catch(() => {});
   await part(true, 240);
   rest();
-  setTimeout(() => { if (!busy) tell(true); }, 1100);
   await left;
   off();
   if (!world) sfx.steps(2, 0.32); // ze skutečné místnosti hráč odchází pěšky (js/lateran/doors.js)

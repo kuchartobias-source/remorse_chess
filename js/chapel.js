@@ -2,13 +2,13 @@
 // Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
 // nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
 // tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
-import { sfx } from './sound.js?v=78';
-import { coreSVG, wing } from './items.js?v=78';
-import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=78';
-import { crownView, lying, soon } from './crown.js?v=78';
-import { canvas, moved, painter } from './solid.js?v=78';
-import { halo, cone, shine } from './light.js?v=78';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=78';
+import { sfx } from './sound.js?v=79';
+import { coreSVG, wing } from './items.js?v=79';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=79';
+import { crownView, lying, soon } from './crown.js?v=79';
+import { canvas, moved, painter } from './solid.js?v=79';
+import { halo, cone, shine } from './light.js?v=79';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=79';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.
@@ -93,11 +93,11 @@ const strips = (x, w, y0) => rect(x, y0, w, S, '#cbbb98') + rect(x, y0 + ROWS.fr
   + `<g transform="translate(${x} ${y0 + ROWS.band[0]})">${rect(0, 0, w, 24, 'url(#rm-t)')}</g>` + drape(x, y0 + ROWS.drape[0], w, ROWS.drape[1])
   + rect(x, y0 + ROWS.base[0], w, ROWS.base[1], DIM) + rect(x, y0 + ROWS.base[0], w, 6, MAR);
 
-function sideWall(left, L = LONG) {
+function sideWall(left, L = LONG, bare = false) { // bare: bez malovaných sloupů, ve 3D před stěnou stojí skutečné
   const at = (d) => (left ? L - d : d), more = L - LONG, who = left ? ['N', 'B', 'C', 'P', 'Q', 'N', 'K', 'B'] : ['Q', 'N', 'P', 'B', 'C', 'P', 'N', 'K'];
   let out = strips(left ? more : 0, LONG, 0) + (more ? strips(left ? 0 : LONG, more, 0) : ''), i = 0;
   for (let b = 0; b * BAY < L; b++) for (let k = 0; k < 2; k++) { const d = b * BAY + COL / 2 + 7 + k * 189; out += niche(left ? at(d) - 182 : at(d), ROWS.niche[0], 182, ROWS.niche[1], who[i++ % 8]); }
-  for (let d = 0; d < L; d += BAY) out += column(at(d), 0, S);
+  if (!bare) for (let d = 0; d < L; d += BAY) out += column(at(d), 0, S);
   return svg(L, S, out + rect(0, 0, L, S, 'url(#rm-sv)'));
 }
 
@@ -111,7 +111,7 @@ const ROSE = [W / 2, 384, 196]; // rozeta v zadní stěně: střed a poloměr
 const cherub = (x, y, m = 1, k = 1) => `<g transform="translate(${x} ${y}) scale(${m * k} ${k})"><g fill="${RED}" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"><path d="M0 -6C-20 -52 -58 -60 -84 -44C-64 -40 -58 -30 -56 -20C-70 -22 -80 -16 -84 -6C-66 -6 -56 2 -50 10C-60 12 -66 18 -68 26C-46 24 -22 22 0 14Z"/><path d="M0 -6C20 -52 58 -60 84 -44C64 -40 58 -30 56 -20C70 -22 80 -16 84 -6C66 -6 56 2 50 10C60 12 66 18 68 26C46 24 22 22 0 14Z"/><path d="M0 8C-26 26 -26 62 0 92C26 62 26 26 0 8Z"/></g><g stroke="#e8b75c" stroke-width="2" fill="none"><path d="M-14 -4C-34 -28 -52 -36 -70 -38M-14 4C-32 -8 -46 -12 -66 -8M14 -4C34 -28 52 -36 70 -38M14 4C32 -8 46 -12 66 -8M0 24V78M-8 34C-10 50 -6 62 0 72M8 34C10 50 6 62 0 72"/></g><circle cy="-2" r="24" fill="#f0d58e" stroke="#8a5f1c" stroke-width="2.500"/><circle cy="-2" r="14" fill="#f0dcc0" stroke="${INK}" stroke-width="2"/><path d="M-13 -5Q-9 -17 0 -16Q9 -17 13 -5Q6 -11 0 -11Q-6 -11 -13 -5Z" fill="#8a5a24"/><circle cx="-5" cy="-1" r="1.700" fill="${INK}"/><circle cx="5" cy="-1" r="1.700" fill="${INK}"/></g>`;
 
 const PORTA = [32 + 2 * 189, H - S + ROWS.niche[0], 180, ROWS.niche[1]]; // prostřední výklenek zadní stěny
-function farWall() {
+function farWall(bare = false) {
   const y0 = H - S;
   let out = `<path d="${ARCH}" fill="#c9b893"/><clipPath id="rm-far"><path d="${ARCH}"/></clipPath><g clip-path="url(#rm-far)">`;
   out += `<path d="M0 0H${W}V${y0}H0Z" fill="#2a4a8c"/><g transform="translate(20 6)"><path d="M-20 -6H${W}V${y0}H-20Z" fill="url(#rm-s)"/></g>`;
@@ -119,7 +119,7 @@ function farWall() {
   out += strips(0, W, y0);
   ['Q', 'B', 'K', 'N', 'C'].forEach((t, i) => { out += niche(32 + i * 189, y0 + ROWS.niche[0], 180, ROWS.niche[1], t); });
   out += `<text x="${W / 2}" y="${y0 + 46}" text-anchor="middle" textLength="920" class="r-napis">NON EST IN TOTO SANCTIOR ORBE LOCUS</text>`;
-  out += column(3, y0, H) + column(W - 3, y0, H) + '</g>';
+  out += (bare ? '' : column(3, y0, H) + column(W - 3, y0, H)) + '</g>';
   // kamenný prstenec kolem rozety; sklo je samostatný prvek, aby v něm mohlo být světlo
   out += `<circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${INK}" stroke-width="40"/><circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${MAR}" stroke-width="34"/><circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${RED}" stroke-width="16" stroke-dasharray="19.200 14.400"/><circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${GRN}" stroke-width="16" stroke-dasharray="8 25.600" stroke-dashoffset="-22.400"/>`;
   out += `<path d="${ARCH}" fill="none" stroke="${MAR}" stroke-width="26"/><path d="${ARCH}" fill="none" stroke="${GLD}" stroke-width="7"/>`;
