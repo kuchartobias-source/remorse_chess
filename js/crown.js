@@ -1,10 +1,10 @@
 // Schizma – trnová koruna ve schránce pravé místnosti. Dvanáct trnů leží v rovině kruhu, některé míří dovnitř a jiné ven, a stejně
 // musí v levé místnosti hledět lebky (js/skulls.js). Další trny trčí do všech stran, takže se pořadí ukáže, jen když si hráč korunu
 // natočí a podívá se na ni přímo shora nebo zdola. Vzít se nedá, jen prohlédnout zblízka. Její těleso je v js/bramble.js.
-import { sfx } from './sound.js?v=76';
-import { halo, shine } from './light.js?v=76';
-import { cross, dot, unit } from './solid.js?v=76';
-import { spines, mesh, card, byHand, mul, norm, about, between, matrix } from './bramble.js?v=76';
+import { sfx } from './sound.js?v=77';
+import { halo, shine } from './light.js?v=77';
+import { cross, dot, unit } from './solid.js?v=77';
+import { spines, mesh, card, byHand, mul, norm, about, between, matrix } from './bramble.js?v=77';
 
 // Trny po směru hodin při pohledu shora, 1 = dovnitř: jeden a jeden, dva a dva, tři a tři
 export const THORNS = [1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0];

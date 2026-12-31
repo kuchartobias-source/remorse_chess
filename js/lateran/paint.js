@@ -1,5 +1,5 @@
 // Malby pro baziliku: podlaha, šachovnice, mozaiky, desky oltáře, svitky a nápisy. Všechno vzniká na plátnech, žádné obrázky se nestahují.
-import { sign, PLACE } from '../signs.js?v=76';
+import { sign, PLACE } from '../signs.js?v=77';
 
 export const TITLE = 'Cinzel, "Trajan Pro", Georgia, serif', TEXT = '"EB Garamond", Garamond, Georgia, serif';
 export const FONTS = [`700 40px Cinzel`, `900 40px Cinzel`, `400 40px "EB Garamond"`, `italic 400 40px "EB Garamond"`];
@@ -201,7 +201,7 @@ export function pictureList(P) {
   L.push({ n: 'stolec', w: 800, h: 1250, draw: (x, w, h) => { if (P.throne) x.drawImage(P.throne, 0, 0, w, h); } });
   for (const k of ['W', 'B']) L.push({ n: 'prapor' + k, w: 213, h: 800, draw: (x, w, h) => { if (P['flag' + k]) x.drawImage(P['flag' + k], 0, 0, w, h); } });
   ['ANDĚL', 'ARCHANDĚL', 'CHERUBÍN', 'SERAFÍN'].forEach((t, i) => L.push({ n: 'jmeno' + (i + 1), w: 480, h: 110, draw: (x, w, h) => engraved(x, w, h, t) }));
-  ['KŘTITELNICE', 'SKRIPTORIUM'].forEach((t, i) => { L.push({ n: 'nad' + (i + 1), w: 480, h: 96, draw: (x, w, h) => engraved(x, w, h, t) }); });
+  ['NOVICIÁT', 'SKRIPTORIUM'].forEach((t, i) => { L.push({ n: 'nad' + (i + 1), w: 480, h: 96, draw: (x, w, h) => engraved(x, w, h, t) }); });
   for (let i = 0; i < 7; i++) for (const d of [0, 1]) L.push({ n: `den${i}${d}`, w: i === 3 ? 230 : 200, h: i === 3 ? 560 : 440, draw: (x, w, h) => panelDay(x, w, h, i, !!d) });
   P.signs.forEach((s, i) => L.push({ n: 'znak' + i, w: 96, h: 192, draw: (x, w, h) => { if (s) x.drawImage(s, 0, 0, w, h); } }));
   return L;

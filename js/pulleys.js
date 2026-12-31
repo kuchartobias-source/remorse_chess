@@ -1,8 +1,8 @@
 // Schizma – kladky v levé místnosti. Řetězy od kadidelnice vedou ke klenbě, přes dvě kola a dolů ke dvěma kamenným závažím.
 // Závaží jsou dohromady těžší než kadidelnice: jakmile lebky řetězy uvolní, klesnou a vytáhnou ji. Řetěz má pořád stejnou délku.
-import { MID } from './space.js?v=76';
-import { lens, lathe, roundDefs, prismSVG, disc, poly, steps, unit } from './solid.js?v=76';
-import { strand } from './censer.js?v=76';
+import { MID } from './space.js?v=77';
+import { lens, lathe, roundDefs, prismSVG, disc, poly, steps, unit } from './solid.js?v=77';
+import { strand } from './censer.js?v=77';
 
 export const AXLE = [262, -460]; // osa pravé kladky; levá je zrcadlově
 const RUN = 31, SLACK = 55; // poloměr, po kterém řetěz běží; jak hluboko pod osou visí závaží, dokud je kadidelnice dole

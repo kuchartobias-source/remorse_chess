@@ -1,8 +1,8 @@
 // Schizma – zlatý relikviář v pravé místnosti: na mramorovém podstavci stojí monstrance s paprsky a uprostřed má
 // prázdné místo ve tvaru srdce. Patří do něj srdce Serafína a nic jiného. Kreslí se z místa, kde má hráč oko (js/solid.js).
-import { FLOOR, MID } from './space.js?v=76';
-import { HEART } from './items.js?v=76';
-import { lens, lathe, roundDefs, facets, prism, prismSVG, prismsSVG, flat, hoop, poly, unit, steps } from './solid.js?v=76';
+import { FLOOR, MID } from './space.js?v=77';
+import { HEART } from './items.js?v=77';
+import { lens, lathe, roundDefs, facets, prism, prismSVG, prismsSVG, flat, hoop, poly, unit, steps } from './solid.js?v=77';
 
 const LAMP = unit([-0.42, -0.72, 0.55]);
 const GOLD = { line: '#2a1606', dim: '#6d4312', base: '#d39f35', lit: '#fff6cf' }, STONE = { line: '#33241a', dim: '#83745d', base: '#d9ccb2', lit: '#ffffff' };

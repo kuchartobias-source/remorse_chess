@@ -1,16 +1,16 @@
 // Úvod v bazilice: na předměty se kliká, kamera k nim doletí. Samotné akce (založit partii, hledat soupeře…) dělá stejný kód jako
 // v původním vzhledu: tenhle soubor jen mačká jeho schovaná tlačítka a ukazuje, co se děje.
-import { FY, ROPE_AT, flag } from './nave.js?v=76';
-import { ease, SIDES } from './stage.js?v=76';
-import { makeDoors } from './doors.js?v=76';
-import { prepareEcho } from '../sound.js?v=76';
-import { chain, trans, rot, scale, mul, split, between, perspective, lookAt, project, norm } from './mat.js?v=76';
+import { FY, ROPE_AT, flag } from './nave.js?v=77';
+import { ease, SIDES } from './stage.js?v=77';
+import { makeDoors } from './doors.js?v=77';
+import { prepareEcho } from '../sound.js?v=77';
+import { chain, trans, rot, scale, mul, split, between, perspective, lookAt, project, norm } from './mat.js?v=77';
 
 const T = trans, PI = Math.PI, BACK = 'RNBQKBNR', LV = ['', 'Anděl', 'Archanděl', 'Cherubín', 'Serafín'], AKU = ['', 'Anděla', 'Archanděla', 'Cherubína', 'Serafína'], DNES = ['první', 'druhý', 'třetí', 'čtvrtý', 'pátý', 'šestý', 'sedmý'];
 // Jak se předmět jmenuje a co dělá: cedulka při najetí myší a tlačítka pro klávesnici a čtečku
-const NAMES = { stolec: ['Svatý stolec', 'partie proti andělům'], mistni: ['Šachovnice', 'dva hráči u jedné desky'], pokracovat: ['Přesýpací hodiny', 'pokračovat v rozehrané partii'], oltar: ['Křtitelnice', 'naučit se hrát'], skriptorium: ['Skriptorium', 'pozvat přítele, Kronika a Kodex'], pritel: ['Psací stůl', 'pozvat přítele na dálku'], kronika: ['Kronika', 'partie a zásluhy'], kodex: ['Ambon', 'Kodex s pravidly'], zvon: ['Zvon', 'náhodný soupeř'], varhany: ['Varhany', 'hudba'], kolo: ['Kolo se zvonky', 'zvuky'], nahrobek: ['Náhrobek', 'kdo hru stvořil'], dvere0: ['Levé dveře', ''], dvere1: ['Pravé dveře', ''] };
+const NAMES = { stolec: ['Svatý stolec', 'partie proti andělům'], mistni: ['Šachovnice', 'dva hráči u jedné desky'], pokracovat: ['Přesýpací hodiny', 'pokračovat v rozehrané partii'], oltar: ['Noviciát', 'naučit se hrát'], skriptorium: ['Skriptorium', 'pozvat přítele, Kronika a Kodex'], pritel: ['Psací stůl', 'pozvat přítele na dálku'], kronika: ['Kronika', 'partie a zásluhy'], kodex: ['Ambon', 'Kodex s pravidly'], zvon: ['Zvon', 'náhodný soupeř'], varhany: ['Varhany', 'hudba'], kolo: ['Kolo se zvonky', 'zvuky'], nahrobek: ['Náhrobek', 'kdo hru stvořil'], dvere0: ['Levé dveře', ''], dvere1: ['Pravé dveře', ''] };
 // Ve které místnosti které místo leží (0 = loď, -1 = stůl se šachovnicí) a kam se z něj jde zpátky
-const ROOM = { oltar: 1, skriptorium: 2, pritel: 2, kronika: 2, kodex: 2 }, UP = { pritel: 'skriptorium', kronika: 'skriptorium', kodex: 'skriptorium' };
+const ROOM = { oltar: 1, nahrobek: 1, skriptorium: 2, pritel: 2, kronika: 2, kodex: 2 }, UP = { nahrobek: 'oltar', pritel: 'skriptorium', kronika: 'skriptorium', kodex: 'skriptorium' };
 const HAND = '<svg viewBox="0 0 64 30" aria-hidden="true"><path d="M62 5H43C36 3 29 4 24 8L5 10.500C2 11 2 15 5 15H22C20 17 21 19 23 19.500C21.500 21.500 23 23.500 25 23.500C24.500 25.500 26 27 28 27H40C44 27 47 26 50 25H62Z" fill="#f0dfc0" stroke="#3a2210" stroke-width="1.600" stroke-linejoin="round"/><path d="M23 19.500H33M25 23.500H34" stroke="#3a2210" stroke-width="1.200" fill="none"/><path d="M50 3V27H63V3Z" fill="#8c1a22" stroke="#3a2210" stroke-width="1.600"/><path d="M53 3V27" stroke="#e3bb5c" stroke-width="1.500"/></svg>'; // ruka, která ukazuje zpátky
 const CAPTIONS = false; // má se u kurzoru myši ukazovat cedulka s názvem věci? Při ovládání klávesnicí se ukazuje vždycky
 
@@ -69,10 +69,10 @@ export function makeLobby(L, api) {
     pritel: () => frame(box(P().desk, [-3.1, 4.4, -1.6], [3.1, 5.2, 1.7]), front(P().desk, 1.15), { fov: 0.5 }),
     zvon: () => { const M = P().bell, y = P().rope; return frame(box(M, [-2.4, -y - 0.2, 1.6], [2.8, 1.1, 1.6]), [0.16, -0.3, 1], { fov: 0.8, t: 12, b: 96 }); }, // zdola od provazu vzhůru
     skriptorium: () => { const p = P(); return frame([...box(p.desk, [-3.3, 0, -1.9], [3.3, 6, 1.9]), ...box(p.lectern, [-2.1, 0, -1], [2.1, 6.2, 1]), ...box(p.ambo, [-2.2, 0, -2.2], [2.2, 8.6, 2.2])], [0, p.N ? 0.24 : 0.3, 1], { fov: wide(), l: 12, r: 12, t: 16 }); },
-    oltar: () => { const p = P(); return frame([...box(p.altar, [p.N ? -5 : -7.4, 0.4, -0.4], [p.N ? 5 : 7.4, 9.9, -0.4]), ...box(p.R1.font, [-3, 0, -3], [3, 2, 3])], [0, p.N ? 0.3 : 0.24, 1], { fov: wide(), l: 12, r: 12, t: 16 }); },
+    oltar: () => { const p = P(), A = [...box(p.altar, [p.N ? -5 : -7.4, 0.4, -0.4], [p.N ? 5 : 7.4, 9.9, -0.4]), ...box(p.tomb, [-2.3, 0, -4.4], [2.3, 0, 4.4])]; let v, f = p.N ? wide() : 0.8; do v = frame(A, [0, p.N ? 0.3 : 0.27, 1], { fov: f, l: 12, r: 12, t: 16, b: p.N ? 130 : Math.min(100, stage.h * 0.2) }); while (v.eye[2] > p.R1.e - 1.5 && (f += 0.05) < 1.5); return v; }, // oko nesmí stát za prahem, cesta obloukem by pak couvala
     kodex: () => frame(box(P().ambo, [-2, 2, 2], [2, 8.2, 2]), front(P().ambo, 0.12), { fov: 0.6, b: 30 }),
     kronika: () => frame(box(P().lectern, [-1.9, 3.6, 0.6], [1.9, 5.8, -0.6]), front(P().lectern, 0.6), { fov: 0.55, b: 30 }),
-    nahrobek: () => frame(box(P().tomb, [-2.1, 0, -4.2], [2.1, 0, 4.2]), front(P().tomb, 1.5), { fov: 0.55 }),
+    nahrobek: () => frame(box(P().tomb, [-2.1, 0, -4.2], [2.1, 0, 4.2]), front(P().tomb, 1.5), { fov: 0.55, b: Math.min(130, stage.h * 0.27) }),
     dvere0: () => before(0), dvere1: () => before(1),
   };
   const before = (i) => { const p = P(), d = p.doors[i], F = p.gates[3 + i], w = d.r + 0.8; return frame(box(T(d.x, d.y, p.zw), [-w, 0, 0], [w, F.y1 - F.y0 + 1.6, 0]), [0, 0.06, 1], { fov: wide(), l: 12, r: 12, t: 36, b: 56 }); }; // čelem k otvoru
@@ -115,7 +115,7 @@ export function makeLobby(L, api) {
     pritel: { hits: /^(voskW|voskB|kostka2|pecetidlo)$/, enter: letter, leave() { for (const k of ['voskW', 'voskB', 'kostka2']) stage.carry(k, null, 300, 0.3); }, keys: () => [['voskW', 'Hrát za bílé'], ['voskB', 'Hrát za černé'], ['kostka2', 'Barvu určí kostka'], ['pecetidlo', 'Zapečetit list a založit partii']],
       act(h) { if (h !== 'pecetidlo') { wax = h === 'voskW' ? 'w' : h === 'voskB' ? 'b' : 'r'; sfx.select(); letter(); return; } segs('color-seg', wax); busy = true; sfx.seal(0.42); const S = chain(P().desk, T(0.45, 4.56, 1.15)); stage.carry('pecetidlo', S, 460, 1.1).then(() => new Promise((r) => setTimeout(r, reduced ? 0 : 420))).then(() => { busy = false; press('btn-create'); }); } },
     zvon: { hits: /^zvon$/, enter: seekText, leave() { if ($('random-card').classList.contains('on') && !$('random-card').classList.contains('met')) press('btn-random'); clearInterval(ringing); }, keys: () => [['zvon', 'Zatáhnout za provaz: hledat soupeře nebo hledání zrušit']], act() { swing(); sfx.notify(); press('btn-random'); clearInterval(ringing); if (has($('seek'))) ringing = setInterval(() => { if (place === 'zvon' && !document.hidden) swing(0.45); }, 6000); seekText(); } },
-    oltar: { hits: /^(den\d|oltar)$/, enter() { const n = ((store.get(KEY + 'kampan') || {}).done || []).length; say(n ? 'Dny, které máš za sebou, jsou vymalované. <span>Vyber den, nebo klepni na oltář a pokračuj tam, kde to minule skončilo.</span>' : 'Sedm dní, ve kterých se naučíš hrát. <span>Splněný den se na desce vymaluje. Začni prvním dnem.</span>'); }, keys: () => [['oltar', 'Pokračovat ve výuce'], ...DNES.map((d, i) => ['den' + i, `Den ${d}${DAYS ? ': ' + DAYS[i].name : ''}`])], act(h) { sfx.light(0); if (h === 'oltar' || !LEVELS) { location.hash = 'kampan'; return; } const done = new Set((store.get(KEY + 'kampan') || {}).done || []), of = LEVELS.filter((l) => l.day === +h[3] + 1); location.hash = 'kampan=' + (of.find((l) => !done.has(l.id)) || of[0]).id; } },
+    oltar: { hits: /^(den\d|oltar|nahrobek)$/, enter() { const n = ((store.get(KEY + 'kampan') || {}).done || []).length; say(n ? 'Dny, které máš za sebou, jsou vymalované. <span>Vyber den, nebo klepni na oltář a pokračuj tam, kde to minule skončilo.</span>' : 'Sedm dní, ve kterých se naučíš hrát. <span>Splněný den se na desce vymaluje. Začni prvním dnem.</span>'); }, keys: () => [['oltar', 'Pokračovat ve výuce'], ...DNES.map((d, i) => ['den' + i, `Den ${d}${DAYS ? ': ' + DAYS[i].name : ''}`]), ...sub('nahrobek')], act(h) { if (h === 'nahrobek') return go(h); sfx.light(0); if (h === 'oltar' || !LEVELS) { location.hash = 'kampan'; return; } const done = new Set((store.get(KEY + 'kampan') || {}).done || []), of = LEVELS.filter((l) => l.day === +h[3] + 1); location.hash = 'kampan=' + (of.find((l) => !done.has(l.id)) || of[0]).id; } },
     skriptorium: { hits: /^(pritel|kronika|kodex)$/, enter() { say('Od psacího stolu pozveš přítele, v Kronice jsou partie a zásluhy, na ambonu visí Kodex s pravidly.'); }, keys: () => sub('pritel', 'kronika', 'kodex'), act: (h) => go(h) },
     dvere0: { hits: /^dvere0$/, arrive() { doors?.act(0); }, keys: () => sub('dvere0'), act() { doors?.act(0); } }, dvere1: { hits: /^dvere1$/, arrive() { doors?.act(1); }, keys: () => sub('dvere1'), act() { doors?.act(1); } },
     kodex: { hits: /^$/, late() { book('rules', () => press('btn-rules2')); }, keys: () => [] },
@@ -132,7 +132,7 @@ export function makeLobby(L, api) {
     if (!quiet) { if ((history.state && history.state.misto || null) !== to) history.pushState(to ? { misto: to } : null, '', location.pathname + location.search); }
     if (ms) sfx.steps?.(); S?.enter?.(); if (to !== 'stolec') halo(); if (S?.late) setTimeout(() => { if (my === flight) S.late(); }, ms * 0.72); await fly(to, ms); if (my !== flight) return; if (!document.querySelector('dialog[open]')) point(); if (!to) hint(); S?.arrive?.();
   }
-  const hint = () => { if (place || archive.length || ((store.get(KEY + 'kampan') || {}).done || []).length || hint.done) return say(''); say('Vítej v bazilice. <span>Partie začíná klepnutím na svatý stolec, hrát se naučíš v křtitelnici.</span>'); };
+  const hint = () => { if (place || archive.length || ((store.get(KEY + 'kampan') || {}).done || []).length || hint.done) return say(''); say('Vítej v bazilice. <span>Partie začíná klepnutím na svatý stolec, hrát se naučíš v noviciátu.</span>'); };
   function act(h) {
     if (busy || off || doors?.walking) return; hint.done = true; unlock();
     if (!/^svice/.test(h) && place && (PLACES[place].hits.test(h) || PLACES[place].keys().some(([k]) => k === h))) { PLACES[place].act?.(h); return; }
@@ -180,7 +180,7 @@ export function makeLobby(L, api) {
   // ---------- začátek a konec ----------
   function set() { extra(); pieces(); if (first() === 'r') stage.things.kostka.W = dieSeat(); halo(); heart(); doors?.paint(); stage.show('hodiny', going()); stage.show('hodinySklo', going()); stage.show('rouska', isMuted()); stage.doors = music.isOn() ? 1 : 0; for (const q of stage.rooms) for (const f of q.flames) if (stage.things[f.k]) stage.things[f.k].lit = f.on; for (const i of [0, 1]) if (stage.things['prapor' + i].torn) stage.things['prapor' + i].torn = false; panels(); if (place === 'stolec') court(); if (place === 'pritel') letter(); }
   quest().then((q) => { if (!q) return; Q = q; doors = makeDoors(stage, { quest: q, calmMotion, sfx, secret: awardMerit, home: () => view(place), hand: HAND, back: () => { point(); if (!place) hint(); } }); doors.paint(); heart(); q.onChange(heart); }).catch(() => {});
-  import('../tutorial-levels.js?v=76').then((m) => { LEVELS = m.LEVELS; DAYS = m.DAYS; panels(); }).catch(() => {});
+  import('../tutorial-levels.js?v=77').then((m) => { LEVELS = m.LEVELS; DAYS = m.DAYS; panels(); }).catch(() => {});
   const lobby = {
     get place() { return place; }, at: (x, y) => stage.hit(x, y, allow), go, act, reshape() { set(); fly(place, 0); snug(); if (over) tagAt(over, at); }, refit() { fly(place, 0); snug(); },
     async open({ from = null, to = null } = {}) { setTimeout(() => (self.requestIdleCallback || setTimeout)(prepareEcho), 3500); set(); root.dataset.misto = 'lod'; buttons(); if (from) { await fly(null, reduced ? 0 : 900); } else await fly(null, 0); if (to) go(to, { quiet: true }); else { if (history.state && (history.state.misto || history.state.mistnost)) history.replaceState(null, ''); hint(); } },

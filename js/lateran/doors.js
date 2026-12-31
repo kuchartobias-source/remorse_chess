@@ -1,10 +1,10 @@
 // Dvoje dveře v čele bočních lodí. Bez klíče se jen zmáčkne klika a dveře zalomcují, s klíčem se odemknou a zůstanou pootevřené s klíčem v zámku.
 // Škvírou je vidět místnost za nimi (js/lateran/behind.js). Klepnutím do ní hráč vejde: projde dveřmi a 3D obraz se mu před očima prolne do kreslené místnosti (js/room.js).
-import { chain, mul, rot, trans } from './mat.js?v=76';
-import { DOOR, DRAWN, FY } from './nave.js?v=76';
-import { flyingKey } from '../items.js?v=76';
-import { prepareEcho } from '../sound.js?v=76';
-import { F, FLOOR, snuffed } from '../space.js?v=76';
+import { chain, mul, rot, trans } from './mat.js?v=77';
+import { DOOR, DRAWN, FY } from './nave.js?v=77';
+import { flyingKey } from '../items.js?v=77';
+import { prepareEcho } from '../sound.js?v=77';
+import { F, FLOOR, snuffed } from '../space.js?v=77';
 
 const RAD = Math.PI / 180, AJAR = 40, WIDER = 50, WIDE_OPEN = 82, REST = -25, PUSH = 1; // REST: jak pootočený klíč v odemčeném zámku zůstane
 const SIDES = [{ open: 'leve', use: 'dym', axis: '27.4% 68.4%', turn: 45 }, { open: 'dvere', use: 'ohen', axis: '72.6% 68.4%', turn: -45 }];
@@ -33,7 +33,7 @@ export function makeDoors(stage, { quest, calmMotion, secret, sfx, home, hand, b
     const play = (tracks) => { const end = Math.max(...Object.values(tracks).map((p) => p[p.length - 1][0])); return stage.tween(end, (k) => { for (const [n, p] of Object.entries(tracks)) now[n] = along(p, k * end); paint(); }, (t) => t); };
     const look = (still = false, ms) => { goal = has() ? (over ? WIDER : AJAR) : 0; now.turn = has() ? REST : null; now.lever = now.push = 0; if (still || !goal || now.open < 1) { glides++; now.open = goal; } else if (now.open !== goal) glide(ms); paint(); if (has()) ready(); };
     // místnost se stáhne, jakmile do ní hráč může, a s ní se v klidu připraví i její ozvěna: po klepnutí už na nic čekat nemá
-    const fetchRoom = () => import('../room.js?v=76').then((m) => m.load(side.open).then(() => m)); let asked = false;
+    const fetchRoom = () => import('../room.js?v=77').then((m) => m.load(side.open).then(() => m)); let asked = false;
     const ready = () => { fresh().catch(() => {}); if (asked) return; asked = true; fetchRoom().then(() => wait(1200)).then(() => (self.requestIdleCallback || setTimeout)(prepareEcho)).catch(() => { asked = false; }); };
     // Jak to za dveřmi právě vypadá. Místnost se postaví jednou a znovu, jen když se v ní něco změnilo.
     const view = () => (i ? (quest.has('ohen') ? 'ohen' : 'tma') : quest.has('schody') ? 'schody' : quest.has('dym') ? 'dym' : 'noc'); let built = null, job = null;

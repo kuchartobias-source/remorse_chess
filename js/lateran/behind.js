@@ -1,9 +1,9 @@
 // Schizma – krypta a kaple za dveřmi na klíč, postavené doopravdy: jsou vidět škvírou pootevřených dveří a hráč do nich vejde pěšky.
 // Rozměry i malby na stěnách jsou z kreslených místností (js/crypt.js, js/chapel.js). Když se na konci cesty kresba přes obraz prolne, všechno proto sedí.
-import { DETAIL, Mesh, lathe, cyl, ball, rod, tube, plate, torus, skin, card, roundBox } from './shapes.js?v=76';
-import { chain, cross, norm, sub, mul, trans as T, rot, scale } from './mat.js?v=76';
-import { R, DRAWN as D, FY, at, flat, column, candlestick, wax, archivolt, wall, recess, wing } from './nave.js?v=76';
-import { svg, rect, FLOOR, MID, FAR, snuffed } from '../space.js?v=76';
+import { DETAIL, Mesh, lathe, cyl, ball, rod, tube, plate, torus, skin, card, roundBox } from './shapes.js?v=77';
+import { chain, cross, norm, sub, mul, trans as T, rot, scale } from './mat.js?v=77';
+import { R, DRAWN as D, FY, at, flat, column, candlestick, wax, archivolt, wall, recess, wing } from './nave.js?v=77';
+import { svg, rect, FLOOR, MID, FAR, snuffed } from '../space.js?v=77';
 
 const PI = Math.PI, TAU = PI * 2, FLIP = rot(PI / 2, 1, 0, 0);
 const LONG = 2070; // jak dlouhé boční stěny a podlaha se malují: od zadní stěny až za šikmý práh (v jednotkách kresby)
@@ -36,7 +36,7 @@ const stack = (strips) => { let y = 0, out = ''; for (const [s, h] of strips) { 
 const cache = {}; // namalováno jednou, stavět se může víckrát (telefon na šířku, ztracená grafika)
 export function paintings(i, small) { return (cache[i + (small ? 'm' : '')] ||= paint(i, small)); }
 async function paint(i, small) {
-  const A = (await (i ? import('../chapel.js?v=76') : import('../crypt.js?v=76'))).paint, q = small ? 0.5 : i ? 0.9 : 1, G = 6, { S, H } = A, N = i ? A.VAULT.N : A.N, at = i ? A.VAULT.at : A.at, strips = [];
+  const A = (await (i ? import('../chapel.js?v=77') : import('../crypt.js?v=77'))).paint, q = small ? 0.5 : i ? 0.9 : 1, G = 6, { S, H } = A, N = i ? A.VAULT.N : A.N, at = i ? A.VAULT.at : A.at, strips = [];
   for (let k = N - 1; k >= 0; k--) { const [a, b] = at(k), [c, d] = at(k + 1), h = Math.hypot(a - c, b - d); strips.push([A.sky(LONG, h, true, k), h]); } const up = Math.ceil(strips.reduce((a, s) => a + s[1], 0)), X2 = LONG + G;
   const list = { left: { src: A.sideWall(true, LONG), x: 0, y: 0, w: LONG, h: S }, right: { src: A.sideWall(false, LONG), x: 0, y: S + G, w: LONG, h: S }, floor: { src: A.floor(LONG), x: 0, y: 2 * (S + G), w: 1000, h: LONG, turn: true }, far: { src: A.farWall(), x: X2, y: 0, w: 1000, h: H }, vault: { src: stack(strips), x: X2, y: H + G, w: LONG, h: up } };
   if (i) { const glass = getComputedStyle(document.documentElement).getPropertyValue('--glass-rose').match(/url\("(.*)"\)/s), X3 = X2 + 1000 + G;
@@ -191,6 +191,6 @@ export function build(i, pic, P, view) {
 // Co se z kreslených místností ještě hodí: tvary kadidelnice, kladek, lebek a relikviáře
 export async function prepare(i, small, again) {
   if (again) delete cache[i + (small ? 'm' : '')]; // plátno se po nahrání do grafické karty zahazuje
-  const pic = await paintings(i, small); if (!pic.more) pic.more = i ? await Promise.all([import('../reliquary.js?v=76'), import('../items.js?v=76')]).then(([r, w]) => ({ relic: r.SHAPE, wing: w.wing })) : await Promise.all([import('../censer.js?v=76'), import('../pulleys.js?v=76'), import('../skulls.js?v=76'), import('../crown.js?v=76')]).then(([c, p, s, t]) => ({ censer: c.SHAPE, HOLE: c.HOLE, AXLE: p.AXLE, way: p.way, pulled: p.pulled, wheel: p.SHAPE, RING: s.RING, THORNS: t.THORNS }));
+  const pic = await paintings(i, small); if (!pic.more) pic.more = i ? await Promise.all([import('../reliquary.js?v=77'), import('../items.js?v=77')]).then(([r, w]) => ({ relic: r.SHAPE, wing: w.wing })) : await Promise.all([import('../censer.js?v=77'), import('../pulleys.js?v=77'), import('../skulls.js?v=77'), import('../crown.js?v=77')]).then(([c, p, s, t]) => ({ censer: c.SHAPE, HOLE: c.HOLE, AXLE: p.AXLE, way: p.way, pulled: p.pulled, wheel: p.SHAPE, RING: s.RING, THORNS: t.THORNS }));
   return pic;
 }
