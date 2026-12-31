@@ -2,13 +2,13 @@
 // Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
 // nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
 // tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
-import { sfx } from './sound.js?v=79';
-import { coreSVG, wing } from './items.js?v=79';
-import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=79';
-import { crownView, lying, soon } from './crown.js?v=79';
-import { canvas, moved, painter } from './solid.js?v=79';
-import { halo, cone, shine } from './light.js?v=79';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=79';
+import { sfx } from './sound.js?v=80';
+import { coreSVG, wing } from './items.js?v=80';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=80';
+import { crownView, lying, soon } from './crown.js?v=80';
+import { canvas, moved, painter } from './solid.js?v=80';
+import { halo, cone, shine } from './light.js?v=80';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=80';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.
@@ -118,7 +118,7 @@ function farWall(bare = false) {
   out += cherub(170, 470, 1) + cherub(830, 470, 1);
   out += strips(0, W, y0);
   ['Q', 'B', 'K', 'N', 'C'].forEach((t, i) => { out += niche(32 + i * 189, y0 + ROWS.niche[0], 180, ROWS.niche[1], t); });
-  out += `<text x="${W / 2}" y="${y0 + 46}" text-anchor="middle" textLength="920" class="r-napis">NON EST IN TOTO SANCTIOR ORBE LOCUS</text>`;
+  out += `<text transform="translate(${W / 2} ${y0 + (bare ? 44.5 : 46)}) scale(${bare ? 0.88 : 1})" text-anchor="middle" textLength="920" class="r-napis">NON EST IN TOTO SANCTIOR ORBE LOCUS</text>`; // ve 3D ho z obou stran zakrývají vystupující římsy, a tak je o něco menší
   out += (bare ? '' : column(3, y0, H) + column(W - 3, y0, H)) + '</g>';
   // kamenný prstenec kolem rozety; sklo je samostatný prvek, aby v něm mohlo být světlo
   out += `<circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${INK}" stroke-width="40"/><circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${MAR}" stroke-width="34"/><circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${RED}" stroke-width="16" stroke-dasharray="19.200 14.400"/><circle cx="${ROSE[0]}" cy="${ROSE[1]}" r="${ROSE[2] + 18}" fill="none" stroke="${GRN}" stroke-width="16" stroke-dasharray="8 25.600" stroke-dashoffset="-22.400"/>`;

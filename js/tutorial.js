@@ -1,9 +1,9 @@
 // Schizma – obrazovka kampaně „Sedm dní“: Bůh, kužel světla, provází hráče úlohami na skutečné šachovnici.
 // Logika úloh je v tutorial-core.js, texty a pozice v tutorial-levels.js; tady je jen to, co je vidět.
-import * as E from './engine.js?v=79';
-import { Lesson } from './tutorial-core.js?v=79';
-import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=79';
-import { narrate, NAME, cap1 } from './narrate.js?v=79';
+import * as E from './engine.js?v=80';
+import { Lesson } from './tutorial-core.js?v=80';
+import { DAYS, LEVELS, MOVES, habitOf, PRAISE, whyText, deadText } from './tutorial-levels.js?v=80';
+import { narrate, NAME, cap1 } from './narrate.js?v=80';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const ACCENT = /^[ČĎĚŇŘŠŤŽÁÉÍÓÚŮÝ]/; // iniciála s háčkem potřebuje nad písmenem víc místa
@@ -15,7 +15,7 @@ const put = (el, html) => { if (el._html !== html) { el._html = html; el.innerHT
 // ---------- světlo ----------
 // Až tři paprsky z jednoho místa nad horním okrajem okna; každý má na šachovnici svůj kruh světla, zbytek se zešeří.
 class Light {
-  constructor(view, calm) {
+  constructor(view, calm, signal) {
     this.view = view;
     this.calm = calm;
     const sky = document.createElement('div');
@@ -33,8 +33,8 @@ class Light {
     this.pools = [...on.querySelectorAll('i')];
     this.cur = { b: [0, 1, 2].map(() => ({ x: 4, y: -5, r: 0.4, a: 0 })), s: 0 };
     const redraw = () => { this.at = null; this.draw(); };
-    addEventListener('resize', redraw);
-    addEventListener('scroll', redraw, { passive: true });
+    addEventListener('resize', redraw, { signal });
+    addEventListener('scroll', redraw, { passive: true, signal });
     if (window.ResizeObserver) new ResizeObserver(redraw).observe(view.el);
   }
 
@@ -192,7 +192,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at, 
   await new Promise((res) => {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = new URL('../css/tutorial.css?v=79', import.meta.url).href;
+    l.href = new URL('../css/tutorial.css?v=80', import.meta.url).href;
     l.onload = l.onerror = res;
     document.head.appendChild(l);
   });
@@ -218,11 +218,11 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at, 
       this.tick = 0;       // každá akce hráče zneplatní rozběhnuté časovače
       this.told = [];      // vyprávění o posledním tahu
       this.settled = true; // animace posledního tahu doběhla, výsledek se smí ohlásit
-      this.light = new Light(this.view, calmMotion);
+      this.light = new Light(this.view, calmMotion, this.life.signal);
       word.addEventListener('click', (e) => this.onWord(e));
       days.addEventListener('click', (e) => this.onDays(e));
       $('pl-top').addEventListener('click', (e) => { if (e.target.closest('[data-do]')) this.run('skip'); else this.openDays(); });
-      addEventListener('resize', () => { if (this.L) { this.measure(); this.renderStory(); } });
+      addEventListener('resize', () => { if (this.L) { this.measure(); this.renderStory(); } }, { signal: this.life.signal });
     }
 
     // ---------- napojení na hru ----------
@@ -244,7 +244,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at, 
           e.preventDefault();
           if (this.L.status === 'won') { if (this.settled) this.run('next'); else this.settle(); } else this.turnPage();
         } else if (k === 'Backspace' || k === 'ArrowLeft' || (e.ctrlKey && k === 'z')) { e.preventDefault(); this.run('undo'); }
-      });
+      }, { signal: this.life.signal });
     }
 
     bindControls() {
@@ -272,8 +272,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at, 
         else location.hash = 'stroj=w&uroven=1'; // po posledním dni první celá partie
       } else if (what === 'home') {
         if (done.size < LEVELS.length) { save.skipped = true; persist(); }
-        location.hash = '';
-        if (!location.hash) location.reload();
+        if (location.hash) location.hash = ''; else location.reload();
       }
     }
 
@@ -437,6 +436,7 @@ export async function startCampaign({ Game, $, store, KEY, sfx, calmMotion, at, 
       this.load(0, true);
       cancelAnimationFrame(this.light.raf);
       await pause(1900);
+      if (this.gone) return;
       dark.classList.add('lift');
       sfx.light();
       this.light.aim(null, { ms: 1500 });

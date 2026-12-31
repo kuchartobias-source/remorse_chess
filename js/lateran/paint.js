@@ -1,8 +1,8 @@
 // Malby pro baziliku: podlaha, šachovnice, mozaiky, desky oltáře, svitky a nápisy. Všechno vzniká na plátnech, žádné obrázky se nestahují.
-import { sign, hem, PLACE } from '../signs.js?v=79';
-import { RULES_HTML } from '../rules.js?v=79';
-import { INITIAL } from '../initial.js?v=79';
-import { pieceSVG } from '../pieces.js?v=79';
+import { sign, hem, PLACE } from '../signs.js?v=80';
+import { RULES_HTML } from '../rules.js?v=80';
+import { INITIAL } from '../initial.js?v=80';
+import { pieceSVG } from '../pieces.js?v=80';
 
 export const TITLE = 'Cinzel, "Trajan Pro", Georgia, serif', TEXT = '"EB Garamond", Garamond, Georgia, serif';
 export const FONTS = [`700 40px Cinzel`, `900 40px Cinzel`, `400 40px "EB Garamond"`, `italic 400 40px "EB Garamond"`];

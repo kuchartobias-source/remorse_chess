@@ -1,10 +1,10 @@
 // Schizma – dvoje dveře místo oken vedle desky v partii na jednom zařízení: pravé na zlatý klíč, levé na stříbrný.
 // Bez klíčů se jen pohne klika a dveře drnčí o závoru; nikde nic nestojí. S klíči se odemknou a zůstanou pootevřené
 // navždy, klíč trčí v zámku. Klepnutí na pootevřené dveře vede do místnosti za nimi (js/room.js).
-import { METAL, flyingKey, lockTassel } from './items.js?v=79';
-import { sheet } from './puzzle.js?v=79';
-import { sfx, unlock, tap, prepareEcho } from './sound.js?v=79';
-import { steps, mix, pts, line, facing, minus, dot, lens, flat, ring, prismSVG } from './solid.js?v=79';
+import { METAL, flyingKey, lockTassel } from './items.js?v=80';
+import { sheet } from './puzzle.js?v=80';
+import { sfx, unlock, tap, prepareEcho } from './sound.js?v=80';
+import { steps, mix, pts, line, facing, minus, dot, lens, flat, ring, prismSVG } from './solid.js?v=80';
 
 // ---------- dveře v prostoru ----------
 // Počítají se jako těleso: x doprava, y dolů, z od zdi k hráči. Kreslí se pravé, levé jsou jejich zrcadlový obraz.
@@ -198,8 +198,9 @@ const SIDES = [
   { id: 'door', cls: 'prave', open: 'dvere', use: 'ohen', metal: METAL.gold, views: ['tma', 'ohen'], axis: '72.6% 68.4%', turn: -45 },
 ];
 
-export async function setupDoors({ quest, calmMotion, secret }) {
+export async function setupDoors({ quest, calmMotion, secret, here = () => true }) {
   await sheet('puzzle');
+  if (!here()) return; // hráč mezitím od desky odešel
   if (history.state && history.state.mistnost) history.replaceState(null, ''); // stránka se načetla znovu, když byla místnost otevřená
   const box = document.createElement('div');
   box.className = 'doors';
@@ -270,7 +271,7 @@ function oneDoor(side, { quest, calmMotion, secret }) {
     if (has()) ready();
   };
   // místnost se stáhne, jakmile do ní hráč může, a s ní se v klidu připraví i její ozvěna: po klepnutí už na nic čekat nemá
-  const fetchRoom = () => import('./room.js?v=79').then((m) => m.load(side.open).then(() => m));
+  const fetchRoom = () => import('./room.js?v=80').then((m) => m.load(side.open).then(() => m));
   const ready = () => fetchRoom().then(() => wait(1200)).then(() => (self.requestIdleCallback || setTimeout)(prepareEcho)).catch(() => {});
 
   // Zamčeno: klika se zmáčkne a dveře třikrát narazí na závoru (stejné časy má sfx.rattle)

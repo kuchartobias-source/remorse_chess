@@ -271,6 +271,12 @@ void main() {
   } else if (uKind < 4.5) { a = (1. - smoothstep(.2, 1., abs(vU.x) / max(1. + uTap * vU.y, .01))) * smoothstep(-1., -.72, vU.y) * smoothstep(1., .55, vU.y); a *= .6 + .4 * n(vec2(vU.x * 3., uT * .12 + uSeed)) ; add = 1.; }  // světelný sloup
   else if (uKind < 5.5) { float s = max(abs(vU.x) * 9., abs(vU.y)) , q = max(abs(vU.y) * 9., abs(vU.x)); a = max(pow(max(0., 1. - s), 1.5), pow(max(0., 1. - q), 1.5)) + pow(max(0., 1. - r), 4.); add = 1.; }  // hvězdička
   else if (uKind < 6.5) { float k = n(vec2(vU.x * 3.4 + uSeed, vU.y * 1.7 - uT * 2.6)) * .6 + n(vec2(vU.x * 7. - uSeed, vU.y * 3.1 - uT * 4.4)) * .4, y = vU.y * .5 + .5; a = smoothstep(.0, .45, k * 1.25 - y * .95 - abs(vU.x) * abs(vU.x) * .75 + .18) * smoothstep(0., .10, y); c = mix(vec3(.95, .16, .02), vec3(1., .86, .38), smoothstep(.25, .85, k * 1.3 - y * .8)); oC = vec4(c * a * uCol.a * 1.2, a * uCol.a * .5); return; } // oheň
+  else if (uKind > 7.5) { // oheň srdce: jazyky vyrůstají každý odjinud a každý jinak vysoko, dole se ztrácejí do srdce, takže nemají společnou patu
+    vec2 p = vec2(vU.x, vU.y * .5 + .5); float hot = 0.;
+    for (int i = 0; i < 9; i++) { float k = float(i), s = k * 7.31 + uSeed, u = (k - 4.) / 4., live = n(vec2(s, uT * 1.7)), x0 = u * .40 + .05 * sin(s * 3.), y0 = .06 + .10 * sin(min(abs(u) * 2.6, 3.14)) + .04 * sin(s * 5.), H = (.80 - .50 * abs(u)) * (.62 + .55 * live), y = (p.y - y0) / H;
+      if (y <= 0. || y >= 1.) continue; float sway = (n(vec2(s + y * 1.9 - uT * 1.9, s)) - .5) * .42 * y + u * .10 * y * (1. - y) * 2., w = (.15 - .04 * abs(u)) * 2.1 * sqrt(y) * pow(1. - y, .8), d = abs(p.x - x0 - sway) / max(w, .001); float f = (1. - smoothstep(.25, 1., d)) * smoothstep(0., .30, y) * (1. - .45 * y); hot = hot + f - hot * f * .75; }
+    a = smoothstep(.04, .42, hot); c = mix(vec3(.93, .17, .02), vec3(1., .55, .07), smoothstep(.12, .55, hot)); c = mix(c, vec3(1., .93, .62), smoothstep(.55, 1.05, hot)); oC = vec4(c * a * uCol.a, a * uCol.a * .86); return;
+  }
   else { a = step(max(abs(vU.x), abs(vU.y)), 1.) * smoothstep(1., .7, r); }                                                                                    // kapka, popel
   oC = vec4(c * uCol.a * a, add > .5 ? 0. : uCol.a * a);
 }`;

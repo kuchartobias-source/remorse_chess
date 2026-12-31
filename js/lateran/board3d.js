@@ -1,6 +1,6 @@
 // Šachovnice v prostoru. Pravidla, pořadí událostí i ohlášení má dál BoardView v app.js; tady se mění jen to, čím se kreslí.
-import { sqX, sqZ, ease } from './stage.js?v=79';
-import { HEIGHT } from './men.js?v=79';
+import { sqX, sqZ, ease } from './stage.js?v=80';
+import { HEIGHT } from './men.js?v=80';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 const PENANCE = lin('#7a2fa8'), CROSS = lin('#c79a3c'), rnd = (a, b) => a + Math.random() * (b - a), PI = Math.PI;
@@ -95,8 +95,10 @@ export function make3D(BoardView, FX, stage) {
     constructor() {
       super(); this.stage = stage; this.fx = new FX3D(this.fx.layer, this.fx.posOf, this.fx.under); this.fx.view = this; this.burnt = new Set(); this.map = {}; this.hintList = []; this.arrows = [];
       for (const k of [...stage.pieces.keys()]) stage.pieces.delete(k); stage.fires.clear(); stage.fx.length = 0; stage.spin = 0; stage.shadowDirty = true; this.paint();
-      stage.onfit = () => this.redraw(); addEventListener('scroll', () => this.redraw(), { passive: true });
+      stage.onfit = () => this.redraw(); this.life = new AbortController(); addEventListener('scroll', () => this.redraw(), { passive: true, signal: this.life.signal });
     }
+    // Partie skončila a deska se vrací lodi: co se ještě hýbalo, doběhne naráz a figury, ohně i značky zmizí
+    close() { this.life.abort(); this.flush(); stage.hurry(); stage.onfit = null; stage.pieces.clear(); stage.fires.clear(); stage.fx.length = 0; Object.assign(stage, { dim: 1, dusk: 0, pulse: 0 }); stage.spots.fill(0); stage.cam.shake = 0; stage.marks(new Uint8Array(256)); }
     buildSquares() {}
     // místo na stránce (vůči #board), kde leží bod desky u, v (osminy desky z pohledu hráče) ve výšce y
     spot(u, v, y = 0) { const p = stage.screen([u - 4, y, v - 4]), r = this.box(); return [p.x - r.left, p.y - r.top]; }

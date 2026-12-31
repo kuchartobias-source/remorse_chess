@@ -1,7 +1,7 @@
 // Lateránská bazilika: stěny, apsida, stolec a věci, na které se dá kliknout. Jednotka je asi čtvrt metru; stůl se šachovnicí má vlastní (1 = pole)
 // a do lodi ho zmenší plan().k. Každá věc se staví ve vlastních souřadnicích (střed dole, čelem k +z) a na místo ji posadí plan().
-import { DETAIL, Mesh, lathe, roundBox, box as cube, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, card, panel, trans, rot, scale, mul } from './shapes.js?v=79';
-import { chain, cross, norm, sub } from './mat.js?v=79';
+import { DETAIL, Mesh, lathe, roundBox, box as cube, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, card, panel, trans, rot, scale, mul } from './shapes.js?v=80';
+import { chain, cross, norm, sub } from './mat.js?v=80';
 
 export const R = { MARBLE: 10, GREY: 11, VERDE: 12, PORPHYRY: 13, GIALLO: 14, FLOOR: 15, MOSAIC: 17, GOLD: 18, BRONZE: 19, WOOD: 20, WOOD2: 21, VELVET: 22, PURPLE: 23, VELLUM: 24, LEATHER: 25, IRON: 26, WAX: 27, PAINT: 28, TESSERA: 29, CLOTH: 30, GILT: 31, SAND: 32, STONE: 33, SILVER: 34, ROPE: 35, COFFER: 37, WINDOW: 39, STATUE: 40, LIGHT: 41, CREAM: 42, GLASS: 43, BLACK: 44, INK: 45, REDWAX: 46, BLUEG: 47, ROSSOG: 48, LEAF: 49, WHITEWAX: 50, BLACKWAX: 51, WALL: 52, HEART: 54, FRESCO: 56, MOON: 57, EMBER: 58, POLISHED: 59, STAINED: 60, BONE: 61, FIRE: 62 };
 export const RMATS = { // barva, drsnost, kov, lak, průsvit
@@ -131,20 +131,30 @@ function desk() { // písařský stůl
   return g;
 }
 function quill() { const g = new Mesh(); g.add(tube([[0, 0, 0], [0.1, 0.9, 0], [0.34, 1.9, 0]], (t) => 0.028 - t * 0.014, { mat: R.VELLUM, sides: 6 })); g.add(plate(smooth([[0.06, 0.55, 1], [0.24, 0.9], [0.46, 1.5], [0.42, 2.1, 1], [0.14, 1.6], [0.0, 1.0]], 5), 0.02, 0.006, R.CREAM)); return g; }
-function stamp(m) { const g = new Mesh(); g.add(lathe([[0, 0], [0.285, 0.008], [0.3, 0.05], [0.29, 0.1], [0.14, 0.16], [0.09, 0.3], [0.15, 0.42], [0.17, 0.56], [0.1, 0.68], [0, 0.7]], { seg: 22, mat: R.GOLD })); g.add(torus(0.13, 0.03, { mat: m, seg: 20, sides: 6 }), T(0, 0.36, 0)); return g; }
+function stamp(m) { const g = new Mesh(); g.add(lathe([[0, 0], [0.22, 0.008], [0.235, 0.05], [0.227, 0.1], [0.12, 0.16], [0.09, 0.3], [0.15, 0.42], [0.17, 0.56], [0.1, 0.68], [0, 0.7]], { seg: 22, mat: R.GOLD })); g.add(torus(0.13, 0.03, { mat: m, seg: 20, sides: 6 }), T(0, 0.36, 0)); return g; }
 // Kapka vosku: jednobarevná, nebo napůl ze dvou barev. Uprostřed je ploška, na kterou dopadne pečetidlo.
+const WAXS = 0.72; // jak velké jsou vosky na stole
 const DROP = [[0, 0.36], [0.05, 0.39], [0.1, 0.365], [0.12, 0.3], [0.085, 0.27]], DIP = 0.085;
 function sealwax(a, b = a) {
   const g = new Mesh(), n = 20, half = (m, from) => { const rows = DROP.map(([y, r], i) => Array.from({ length: n + 1 }, (_, j) => { const t = from + j / n * PI, q = r * (1 + (0.07 * Math.sin(5 * t + 1) + 0.04 * Math.sin(3 * t)) * (i < 3 ? 1 : 0.45)); return [Math.cos(t) * q, y, Math.sin(t) * q]; })); g.add(skin(rows, m, { close: false })); const top = rows[rows.length - 1], o = g.vert([0, DIP, 0], [0, 1, 0], [0, 0], m), v = top.map((p) => g.vert(p, [0, 1, 0], [0, 0], m)); for (let j = 0; j < n; j++) g.tri(o, v[j + 1], v[j]); };
   half(a, -1.1); half(b, PI - 1.1); return g;
 }
-// Otisk pečetidla: papežský kříž a pod ním zkřížené klíče, kolem perlovec
-function imprint() {
-  const g = new Mesh(), bar = (x, y, w, h, a = 0) => g.add(roundBox(w, h, 0.024, 0.008, { mat: R.GOLD, n: 1 }), chain(T(x, y, 0.006), rot(a, 0, 0, 1))), ring = (x, y, r, q) => g.add(torus(r, q, { mat: R.GOLD, seg: 22, sides: 6 }), chain(T(x, y, 0.006), FLIP));
-  ring(0, 0, 0.235, 0.009); for (let i = 0; i < 26; i++) { const a = i / 26 * PI * 2; g.add(ball(0.0105, { mat: R.GOLD, seg: 8 }), T(Math.cos(a) * 0.211, Math.sin(a) * 0.211, 0.004)); }
-  bar(0, 0.085, 0.024, 0.2); for (const [y, w] of [[0.15, 0.058], [0.113, 0.09], [0.07, 0.124]]) bar(0, y, w, 0.02);
-  for (const s of [-1, 1]) { const a = -s * 0.86, c = Math.sin(0.86) * s, d = Math.cos(0.86), P = (t, e = 0) => [t * c + e * d, -0.075 + t * d - e * c]; bar(...P(0), 0.02, 0.25, a); ring(...P(-0.15), 0.028, 0.0085); bar(...P(0.095, s * 0.026), 0.046, 0.05, a); bar(...P(-0.112), 0.044, 0.014, a); } /* zuby klíčů míří ven a vzhůru */
-  return new Mesh().add(g, rot(-PI / 2, 1, 0, 0));
+// Otisk pečetidla: papežský kříž a pod ním zkřížené klíče, kolem perlovec. Je to jen tvar vtlačený do vosku: má jeho barvu
+// (u dvojbarevného na každé půlce jinou) a vidět je díky tomu, že prohlubně kolem vystouplého obrazu jsou ve stínu.
+function imprint(a, b = a) {
+  const g = new Mesh(), W = R.WHITEWAX, bar = (x, y, w, h, t = 0) => g.add(roundBox(w, h, 0.05, 0.009, { mat: W, n: 2 }), chain(T(x, y, 0.004), rot(t, 0, 0, 1))), ring = (x, y, r, q) => g.add(torus(r, q, { mat: W, seg: 30, sides: 8 }), chain(T(x, y, 0.006), FLIP, scale(1, 1.9, 1)));
+  ring(0, 0, 0.226, 0.011); for (let i = 0; i < 26; i++) { const t = i / 26 * PI * 2; g.add(ball(0.0115, { mat: W, seg: 8 }), chain(T(Math.cos(t) * 0.2, Math.sin(t) * 0.2, 0.008), scale(1, 1, 1.5))); }
+  bar(0, 0.085, 0.026, 0.2); for (const [y, w] of [[0.15, 0.062], [0.113, 0.094], [0.07, 0.128]]) bar(0, y, w, 0.021);
+  for (const s of [-1, 1]) { const t = -s * 0.86, c = Math.sin(0.86) * s, d = Math.cos(0.86), P = (k, e = 0) => [k * c + e * d, -0.075 + k * d - e * c]; bar(...P(0), 0.022, 0.24, t); ring(...P(-0.145), 0.027, 0.0095); bar(...P(0.09, s * 0.026), 0.046, 0.05, t); bar(...P(-0.108), 0.044, 0.016, t); } /* zuby klíčů míří ven a vzhůru */
+  for (let k = 0; k < g.v.length; k += 10) g.v[k + 9] = 0.42 + 0.58 * Math.min(1, Math.max(0, (g.v[k + 2] - 0.002) / 0.02)); // paty vystouplých míst jsou ve stínu
+  { const n = 40, o = g.vert([0, 0, 0.003], [0, 0, 1], [0, 0], W, 1), v = Array.from({ length: n + 1 }, (_, i) => { const t = i / n * PI * 2; return g.vert([Math.cos(t) * 0.226, Math.sin(t) * 0.226, 0.003], [0, 0, 1], [0, 0], W, 0.9); }); for (let i = 0; i < n; i++) g.tri(o, v[i], v[i + 1]); }
+  return halves(new Mesh().add(g, rot(-PI / 2, 1, 0, 0)), a, b);
+}
+// Rozdělí těleso stejnou čarou, jakou má dvojbarevný vosk (sealwax), a každé půlce dá její barvu
+function halves(g, a, b) {
+  const o = new Mesh(), t = PI / 2 - 1.1, nx = Math.cos(t), nz = Math.sin(t), far = (p) => p[0] * nx + p[2] * nz, get = (i) => g.v.slice(i * 10, i * 10 + 10), mid = (p, q) => { const k = far(p) / (far(p) - far(q)); return p.map((v, i) => v + (q[i] - v) * k); };
+  for (let i = 0; i < g.i.length; i += 3) { const L = [0, 1, 2].map((j) => get(g.i[i + j])); for (const [s, m] of [[1, a], [-1, b]]) { const P = []; L.forEach((p, j) => { const q = L[(j + 1) % 3], u = s * far(p), v = s * far(q); if (u >= 0) P.push(p); if (u * v < 0) P.push(mid(p, q)); }); if (P.length < 3) continue; const n = o.count; for (const p of P) o.v.push(...p.slice(0, 8), m, p[9]); for (let j = 1; j < P.length - 1; j++) o.tri(n, n + j, n + j + 1); } }
+  return o;
 }
 function die() { // kostěná kostka: oka jsou jen naznačená tmavými důlky
   const g = new Mesh(), s = 0.62, h = s / 2, S = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [-1, 0], [-1, 1], [1, -1], [1, 0], [1, 1]] };
@@ -330,7 +340,7 @@ function* build1(uv, asp, P) {
     P.desk = Q0.desk; P.lectern = Q0.lectern; P.ambo = Q0.ambo; const q = P.desk[5], qa = P.ambo[5], ql = P.lectern[5];
     S.add(ambo(uv), P.ambo); add('svitek', scroll(uv.svitek), P.ambo, 'kodex'); hitT('kodex', P.ambo, [-2.2, 0.4, -2.2], [2.2, 8.4, 2.9]); occ([P.ambo[12], FY + 0.2, P.ambo[14]], [2.1 * qa, 0.2, 2.1 * qa], 0.45);
     add('pult', lectern(uv.kronika, asp.kronika), P.lectern, 'kronika'); hitT('kronika', P.lectern, [-2.1, 0, -1.4], [2.1, 5.9, 1.5]); occ([P.lectern[12], FY + 0.2, P.lectern[14]], [0.9 * ql, 0.2, 0.8 * ql], 0.5);
-    add('stul', desk(), P.desk, 'pritel'); const top = 4.4, L = chain(P.desk, T(-0.25, top + 0.012, 0.25), rot(0.1, 0, 1, 0), rot(-PI / 2, 1, 0, 0)); add('dopis', card(2.15, 2.15 * asp.dopis, uv.dopis, R.PAINT), L, 'pritel'); add('brk', quill(), chain(P.desk, T(1.75, top + 0.34, -0.55), rot(-0.25, 0, 0, 1)), 'pritel'); add('voskW', sealwax(R.WHITEWAX), chain(P.desk, T(1.45, top, 0.85), rot(0.2, 0, 1, 0)), 'pritel'); add('voskB', sealwax(R.BLACKWAX), chain(P.desk, T(2.4, top, 0.7), rot(-0.3, 0, 1, 0)), 'pritel'); add('voskR', sealwax(R.WHITEWAX, R.BLACKWAX), chain(P.desk, T(2.62, top, -0.32), rot(0.35, 0, 1, 0)), 'pritel'); add('otisk', imprint(), P.desk, 'pritel', { hide: true }); add('pecetidlo', stamp(R.REDWAX), chain(P.desk, T(-1.95, top, 0.9)), 'pritel'); hitT('pritel', P.desk, [-3.4, 0, -1.9], [3.4, 4.7, 1.9]); hitT('pritel', P.desk, [0.9, 4.7, -1.5], [2.6, 6.6, -0.4]); occ([P.desk[12], FY + 0.4, P.desk[14]], [3 * q, 0.4, 1.7 * q], 0.3);
+    add('stul', desk(), P.desk, 'pritel'); const top = 4.4, L = chain(P.desk, T(-0.25, top + 0.012, 0.25), rot(0.1, 0, 1, 0), rot(-PI / 2, 1, 0, 0)); add('dopis', card(2.15, 2.15 * asp.dopis, uv.dopis, R.PAINT), L, 'pritel'); add('brk', quill(), chain(P.desk, T(1.75, top + 0.34, -0.55), rot(-0.25, 0, 0, 1)), 'pritel'); add('voskW', sealwax(R.WHITEWAX), chain(P.desk, T(1.5, top, 0.95), rot(0.2, 0, 1, 0), scale(WAXS)), 'pritel'); add('voskB', sealwax(R.BLACKWAX), chain(P.desk, T(2.35, top, 0.75), rot(-0.3, 0, 1, 0), scale(WAXS)), 'pritel'); add('voskR', sealwax(R.WHITEWAX, R.BLACKWAX), chain(P.desk, T(2.6, top, -0.1), rot(0.35, 0, 1, 0), scale(WAXS)), 'pritel'); for (const [k, ...m] of [['W', R.WHITEWAX], ['B', R.BLACKWAX], ['R', R.WHITEWAX, R.BLACKWAX]]) add('otisk' + k, imprint(...m), P.desk, 'pritel', { hide: true }); add('pecetidlo', stamp(R.REDWAX), chain(P.desk, T(-1.95, top, 0.9)), 'pritel'); hitT('pritel', P.desk, [-3.4, 0, -1.9], [3.4, 4.7, 1.9]); hitT('pritel', P.desk, [0.9, 4.7, -1.5], [2.6, 6.6, -0.4]); occ([P.desk[12], FY + 0.4, P.desk[14]], [3 * q, 0.4, 1.7 * q], 0.3);
     { const p = [-0.72, top, -1.36], w = [0, 1, 2].map((r) => P.desk[r] * p[0] + P.desk[4 + r] * p[1] + P.desk[8 + r] * p[2] + P.desk[12 + r]); candle(...w, 2.9 * q, 0.58 * q); } for (const [x, zz] of N ? [[-6.5, -5.2], [0.4, -5.4]] : [[-12.6, -4.6], [3.6, -4.8], [12.4, -2.4]]) candle(x, FY, zz, 6.6, 0.95);
     end({ gild: 0.25, box: [[-Q0.hw, FY, z], [Q0.hw, Math.min(Q0.y1, 13.5), Q0.z1]], /* výš už by se v prknech zrcadlila okna lodi */ conch: [0, 6, z + 1, 5], light: [[P.desk[12], 0.6, P.desk[14] + 0.4], [5, 1.6, N ? 2 : -2.4]] }); }
 

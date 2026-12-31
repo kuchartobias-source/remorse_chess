@@ -1,13 +1,13 @@
 // Jeviště: vykresluje baziliku i šachovnici. Obraz se překreslí jen tehdy, když se něco pohne; plameny a jiskry se kladou přes hotový obraz.
 // Svět má jednotky šachovnice (kamera, partie). Loď i vedlejší místnosti mají souřadnice vlastní: F[r] převádí místnost r do světa, Fi zpátky, -1 je stůl.
-import { ident, mul, trans, rot, scale, chain, perspective, ortho, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=79';
-import { Mesh, STRIDE } from './shapes.js?v=79';
-import { buildMen, M, HEIGHT } from './men.js?v=79';
-import { program, mesh, draw, drop, texture, depthTarget, colorTarget, sharpest } from './gl.js?v=79';
-import * as SH from './shaders.js?v=79';
-import * as PA from './paint.js?v=79';
-import { build, steps, plan, RMATS, FY, TF } from './nave.js?v=79';
-import { STOLEC } from './stolec.js?v=79';
+import { ident, mul, trans, rot, scale, chain, perspective, ortho, lookAt, invert, project, mix, clamp, norm, sub, cross, split, between } from './mat.js?v=80';
+import { Mesh, STRIDE } from './shapes.js?v=80';
+import { buildMen, M, HEIGHT } from './men.js?v=80';
+import { program, mesh, draw, drop, texture, depthTarget, colorTarget, sharpest } from './gl.js?v=80';
+import * as SH from './shaders.js?v=80';
+import * as PA from './paint.js?v=80';
+import { build, steps, plan, RMATS, FY, TF } from './nave.js?v=80';
+import { STOLEC } from './stolec.js?v=80';
 
 const lin = (hex) => [1, 3, 5].map((i) => Math.pow(parseInt(hex.slice(i, i + 2), 16) / 255, 2.2));
 export const ease = { io: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out: (t) => 1 - Math.pow(1 - t, 3), in: (t) => t * t * t, sine: (t) => 0.5 - Math.cos(t * Math.PI) / 2, lin: (t) => t, back: (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) };
@@ -81,7 +81,7 @@ export class Stage {
   // Co se v ní hýbe, jsou samostatné věci: jak zrovna stojí, říká její stav (this.inner), kam to kterou věc posadí, ví stavba (js/lateran/behind.js).
   async behind(i, view) {
     const my = (this.asks ||= [])[i] = { view }, k = 3 + i; if (this.rooms[k].ready) { this.dress(i, view); return; }
-    const B = await import('./behind.js?v=79'), pic = await B.prepare(i, Math.min(this.w, this.h) < 500, !this.tFresco?.[i]); if (this.asks[i] !== my || this.lost) return;
+    const B = await import('./behind.js?v=80'), pic = await B.prepare(i, Math.min(this.w, this.h) < 500, !this.tFresco?.[i]); if (this.asks[i] !== my || this.lost) return;
     this.tFresco ||= []; if (!this.tFresco[i]) { this.tFresco[i] = texture(this.gl, pic.canvas, { aniso: 8 }); pic.canvas.width = pic.canvas.height = 1; }
     const q = B.build(i, pic, this.plan['R' + k]); (this.inner ||= [])[i] ||= {};
     for (const n in q.meshes) this.up('v_' + n, q.meshes[n]); for (const n in q.items) this.things[n] = { T: ident(), move: null, glow: 0, lit: 0, room: k, fr: k, ...q.items[n], mesh: 'v_' + (q.items[n].mesh || n) };
@@ -133,11 +133,11 @@ export class Stage {
   glow(group, v = 0.2) { if (this.glowing === group) return; this.glowing = group; for (const k in this.things) { const i = this.things[k]; i.glow = Math.max(i.keep || 0, group && (i.group === group || k === group) ? v : 0); } for (const p of this.pieces.values()) if (p.name) p.glow = p.name === group ? v * 1.4 : 0; this.need(); }
   hit(px, py, only = null) { // věc pod kurzorem
     const [o, d] = this.ray(px, py), R = {}; let best = null, bt = 1e9;
-    for (const h of this.hits) { if ((h.room || 0) !== this.room || (only && !only(h.to))) continue; const f = h.fr ?? 0, [O, D] = R[f] ||= [into(this.Fi[f], o), into(this.Fi[f], d, 0)]; let a = 0, b = 1e9; for (let i = 0; i < 3; i++) { const t1 = (h.lo[i] - O[i]) / D[i], t2 = (h.hi[i] - O[i]) / D[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt && !(h.r && Math.hypot(O[0] + D[0] * a - (h.lo[0] + h.hi[0]) / 2, O[2] + D[2] * a - (h.lo[2] + h.hi[2]) / 2) > h.r)) { bt = a; best = h.to; } } // h.r: na podlaze leží kruh, ne čtverec
+    for (const h of this.hits) { if ((h.room || 0) !== this.room || (only && !only(h.to))) continue; const f = h.fr ?? 0; let [O, D] = R[f] ||= [into(this.Fi[f], o), into(this.Fi[f], d, 0)], a = 0, b = 1e9; if (h.on) { const M = invert(this.where(h.on)); O = into(M, O); D = into(M, D, 0); if (h.disc) { const t = (h.hi[1] / 2 - O[1]) / D[1]; if (t > 0 && t < bt && Math.hypot(O[0] + D[0] * t, O[2] + D[2] * t) < h.disc) { bt = t; best = h.to; } continue; } } /* h.on: místo ke klepnutí jde s věcí, ať zrovna leží kdekoli; h.disc: je kulaté */ for (let i = 0; i < 3; i++) { const t1 = (h.lo[i] - O[i]) / D[i], t2 = (h.hi[i] - O[i]) / D[i]; a = Math.max(a, Math.min(t1, t2)); b = Math.min(b, Math.max(t1, t2)); } if (a < b && a < bt && !(h.r && Math.hypot(O[0] + D[0] * a - (h.lo[0] + h.hi[0]) / 2, O[2] + D[2] * a - (h.lo[2] + h.hi[2]) / 2) > h.r)) { bt = a; best = h.to; } } // h.r: na podlaze leží kruh, ne čtverec
     return best;
   }
   box(to) { // obdélník na obrazovce, který věc zabírá
-    const VP = this.VP || this.viewProj(), r = [1e9, 1e9, -1e9, -1e9]; for (const h of this.hits) if (h.to === to && (h.room || 0) === this.room) { const V = mul(VP, this.F[h.fr ?? 0]); for (let c = 0; c < 8; c++) { const p = project(V, [c & 1 ? h.hi[0] : h.lo[0], c & 2 ? h.hi[1] : h.lo[1], c & 4 ? h.hi[2] : h.lo[2]]), x = (p[0] + 1) / 2 * this.w, y = (1 - p[1]) / 2 * this.h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } }
+    const VP = this.VP || this.viewProj(), r = [1e9, 1e9, -1e9, -1e9]; for (const h of this.hits) if (h.to === to && (h.room || 0) === this.room) { const V = h.on ? chain(VP, this.F[h.fr ?? 0], this.where(h.on)) : mul(VP, this.F[h.fr ?? 0]); for (let c = 0; c < 8; c++) { const p = project(V, [c & 1 ? h.hi[0] : h.lo[0], c & 2 ? h.hi[1] : h.lo[1], c & 4 ? h.hi[2] : h.lo[2]]), x = (p[0] + 1) / 2 * this.w, y = (1 - p[1]) / 2 * this.h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } }
     return { l: r[0], t: r[1], r: r[2], b: r[3] };
   }
   carry(k, to, dur = 800, arc = 0, e = ease.io, delay = 0) { // přenese věc na jiné místo (matice v souřadnicích věci), null = zpátky
@@ -212,6 +212,7 @@ export class Stage {
 
   // ---------- pohyb v čase ----------
   tween(dur, fn, e = ease.io, delay = 0) { if (this.reduced) { fn(1, 1); this.shadowDirty = true; this.need(); return Promise.resolve(); } return new Promise((done) => { this.tweens.add({ t0: null, dur: Math.max(1, dur), fn, e, delay, done }); this.need(); }); }
+  hurry() { for (let n = 0; n < 4 && this.tweens.size; n++) for (const w of [...this.tweens]) { this.tweens.delete(w); w.fn(w.e(1), 1); w.done(); } this.need(); } // všechny rozběhnuté pohyby rovnou na konec
   marks(d) { const gl = this.gl; this.marksData.set(d); gl.bindTexture(gl.TEXTURE_2D, this.tMarks); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, this.marksData); this.need(); }
   // obláček: p na desce; fr = místo toho v souřadnicích té místnosti a v jejím měřítku
   puff(p, { fr = null, kind = 0, life = 1.1, s0 = 0.12, s1 = 0.5, sy = 1, col = [0.62, 0.6, 0.55], a = 0.55, rise = 0.5, drift: dr0 = [0, 0, 0], g = 0, delay = 0, fade = 1, spin = 1.2, up = false, flat = false } = {}) {
@@ -394,7 +395,7 @@ export class Stage {
     for (const q of Q.rays) { const f = Math.min(0.5, 0.9 * q.w0 / Math.max(0.01, q.w1 - q.w0)), a = q.a.map((v, i) => v + (v - q.b[i]) * f), w0 = q.w0 + (q.w0 - q.w1) * f, Y = a.map((v, i) => (v - q.b[i]) / 2), mid = a.map((v, i) => (v + q.b[i]) / 2), w = (w0 + q.w1) / 2, X = norm(cross(Y, sub(E, mid))); gl.uniform1f(u.uTap, (w0 - q.w1) / (w0 + q.w1)); const k = q.k ?? Q.ray + 0.6 * (Q.bolt || 0); if (k > 0.004) this.one(u, mid, X.map((v) => v * w), Y, 0, [...q.col, k * this.dim * (Q.fade ?? 1)], 4, r * 3); }
     gl.uniform1f(u.uTap, 0); gl.depthMask(true); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE);
   }
-  blaze(u, q, f, s, X, Y, U) { const m = (v, k) => v.map((x) => x * k), h = f.h || 1; this.one(u, [q[0], q[1] + 0.42 * s, q[2]], m(X, 0.9 * s), m(Y, 0.9 * s), 0, [1, 0.42, 0.1, 0.5 * f.a], 1, 0); this.one(u, [q[0], q[1] + 0.5 * s * h, q[2]], m(X, 0.44 * s), m(U, 0.56 * s * h), 0, [1, 1, 1, f.a], 6, f.seed); }
+  blaze(u, q, f, s, X, Y, U) { const m = (v, k) => v.map((x) => x * k), h = f.h || 1; this.one(u, [q[0], q[1] + 0.42 * s, q[2]], m(X, 0.9 * s), m(Y, 0.9 * s), 0, [1, 0.42, 0.1, 0.5 * f.a], 1, 0); if (f.heart !== undefined) { this.one(u, [q[0], q[1] + (f.heart + 0.62 * h) * s, q[2]], m(X, 0.8 * s), m(U, 0.8 * s * h), 0, [1, 1, 1, f.a], 8, f.seed); return; } this.one(u, [q[0], q[1] + 0.5 * s * h, q[2]], m(X, 0.44 * s), m(U, 0.56 * s * h), 0, [1, 1, 1, f.a], 6, f.seed); }
   drawFx(VP, R) {
     const see = this.free ? [this.room, ...this.seen.map((q) => q[0])].filter((r) => this.lights(r)) : []; if (!this.fx.length && !see.length && !this.fires.size) return; const gl = this.gl, V = this.V, X = [V[0], V[4], V[8]], Y = [V[1], V[5], V[9]], U = [0, 1, 0], m = (v, s) => v.map((x) => x * s), now = this.time, big = this.plan.k;
     let u = this.fxOn(VP, 1, R); for (const r of see) { this.within(r, R.W, R.H); /* f.o: jak je plamen krycí, ve světlé místnosti by jinak zanikl */ this.rooms[r].flames.forEach((f, i) => { const k = f.on, s = big * (f.s ?? 1); if (k < 0.02) return; const h = 0.44 * k * (this.reduced ? 1 : 0.95 + 0.07 * Math.sin(now * 9 + i * 2.1)) * s, p = this.out(r, f.p), o = [p[0], p[1] + h * 0.92, p[2]], c = f.c || [1, 0.56, 0.2]; this.one(u, o, m(X, 3.1 * s), m(Y, 3.1 * s), 0, [...c, 0.30 * k], 1, i); this.one(u, o, m(X, 0.85 * s), m(Y, 0.85 * s), 0, [1, 0.7, 0.36, 0.5 * k], 1, i); this.one(u, o, m(X, h * 0.46), m(U, h), 0, [1, f.o ?? 0.55, 1, this.reduced ? 0 : 0.5], 3, i * 3.7); });

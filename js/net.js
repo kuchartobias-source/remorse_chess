@@ -134,12 +134,19 @@ export class Channel {
     this.seq = 0;
     const will = id ? () => ({ sub: id + '/gone', body: JSON.stringify({ app: APP, k: 'gone', id, mid: id + '-g' + newRoomId().slice(0, 6) }) }) : null;
     this.links = links ? links(this) : BROKERS.map((u) => new Link(u, this.topic, (t, stored) => this.incoming(t, stored), (sub, was) => this.linkState(sub, was), will));
+    this.life = new AbortController(); const till = { signal: this.life.signal };
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !this.closed) this.catchUp();
-    });
-    window.addEventListener('online', () => this.catchUp());
+    }, till);
+    window.addEventListener('online', () => this.catchUp(), till);
     // odchod ze stránky: spojení se zavře hned, aby server poslední vůli rozeslal bez čekání (při návratu se otevře znovu)
-    window.addEventListener('pagehide', () => { for (const l of this.links) if (l.ws) l.ws.close(); });
+    window.addEventListener('pagehide', () => { for (const l of this.links) if (l.ws) l.ws.close(); }, till);
+  }
+
+  // Hráč odešel od desky, ale stránka zůstala: spojení se zavře stejně jako při odchodu ze stránky (bez rozloučení, takže server rozešle poslední vůli)
+  leave() {
+    this.closed = true; this.life.abort(); this.onMessage = this.onStatus = () => {};
+    for (const l of this.links) { l.closed = true; clearInterval(l.ping); if (l.ws) l.ws.close(); }
   }
 
   setStatus(s) { this.status = s; this.onStatus(s, this.unsent); }
