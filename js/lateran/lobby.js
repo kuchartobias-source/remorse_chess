@@ -1,10 +1,10 @@
 // Úvod v bazilice: na předměty se kliká, kamera k nim doletí. Samotné akce (založit partii, hledat soupeře…) dělá stejný kód jako
 // v původním vzhledu: tenhle soubor jen mačká jeho schovaná tlačítka a ukazuje, co se děje.
-import { FY, ROPE_AT, flag } from './nave.js?v=77';
-import { ease, SIDES } from './stage.js?v=77';
-import { makeDoors } from './doors.js?v=77';
-import { prepareEcho } from '../sound.js?v=77';
-import { chain, trans, rot, scale, mul, split, between, perspective, lookAt, project, norm } from './mat.js?v=77';
+import { FY, ROPE_AT, flag } from './nave.js?v=78';
+import { ease, SIDES } from './stage.js?v=78';
+import { makeDoors } from './doors.js?v=78';
+import { prepareEcho } from '../sound.js?v=78';
+import { chain, trans, rot, scale, mul, split, between, perspective, lookAt, project, norm } from './mat.js?v=78';
 
 const T = trans, PI = Math.PI, BACK = 'RNBQKBNR', LV = ['', 'Anděl', 'Archanděl', 'Cherubín', 'Serafín'], AKU = ['', 'Anděla', 'Archanděla', 'Cherubína', 'Serafína'], DNES = ['první', 'druhý', 'třetí', 'čtvrtý', 'pátý', 'šestý', 'sedmý'];
 // Jak se předmět jmenuje a co dělá: cedulka při najetí myší a tlačítka pro klávesnici a čtečku
@@ -179,10 +179,11 @@ export function makeLobby(L, api) {
 
   // ---------- začátek a konec ----------
   function set() { extra(); pieces(); if (first() === 'r') stage.things.kostka.W = dieSeat(); halo(); heart(); doors?.paint(); stage.show('hodiny', going()); stage.show('hodinySklo', going()); stage.show('rouska', isMuted()); stage.doors = music.isOn() ? 1 : 0; for (const q of stage.rooms) for (const f of q.flames) if (stage.things[f.k]) stage.things[f.k].lit = f.on; for (const i of [0, 1]) if (stage.things['prapor' + i].torn) stage.things['prapor' + i].torn = false; panels(); if (place === 'stolec') court(); if (place === 'pritel') letter(); }
-  quest().then((q) => { if (!q) return; Q = q; doors = makeDoors(stage, { quest: q, calmMotion, sfx, secret: awardMerit, home: () => view(place), hand: HAND, back: () => { point(); if (!place) hint(); } }); doors.paint(); heart(); q.onChange(heart); }).catch(() => {});
-  import('../tutorial-levels.js?v=77').then((m) => { LEVELS = m.LEVELS; DAYS = m.DAYS; panels(); }).catch(() => {});
+  let late = false; // okno se změnilo, když byl hráč za dveřmi
+  quest().then((q) => { if (!q) return; Q = q; doors = makeDoors(stage, { quest: q, calmMotion, sfx, secret: awardMerit, home: () => view(place), hand: HAND, back: () => { if (late) { late = false; fly(place, 0); snug(); } point(); if (!place) hint(); } }); doors.paint(); heart(); q.onChange(heart); }).catch(() => {});
+  import('../tutorial-levels.js?v=78').then((m) => { LEVELS = m.LEVELS; DAYS = m.DAYS; panels(); }).catch(() => {});
   const lobby = {
-    get place() { return place; }, at: (x, y) => stage.hit(x, y, allow), go, act, reshape() { set(); fly(place, 0); snug(); if (over) tagAt(over, at); }, refit() { fly(place, 0); snug(); },
+    get place() { return place; }, at: (x, y) => stage.hit(x, y, allow), go, act, reshape() { set(); this.refit(); if (over) tagAt(over, at); }, refit() { if (doors?.walking) { late = true; doors.refit(); return; } fly(place, 0); snug(); },
     async open({ from = null, to = null } = {}) { setTimeout(() => (self.requestIdleCallback || setTimeout)(prepareEcho), 3500); set(); root.dataset.misto = 'lod'; buttons(); if (from) { await fly(null, reduced ? 0 : 900); } else await fly(null, 0); if (to) go(to, { quiet: true }); else { if (history.state && (history.state.misto || history.state.mistnost)) history.replaceState(null, ''); hint(); } },
     // Do partie: úvod uklidí svoje věci a kamera doletí ke stolu; desku mezitím převezme hra
     leave() { if (off) return; off = true; ++flight; PLACES[place]?.leave?.(); clearInterval(ringing); ON.abort(); stage.glow(null); cv.style.cursor = ''; root.remove(); stage.night = [0, 0, 0, 0]; for (const k of [...stage.pieces.keys()]) if (/^(u|papez)/.test(k)) stage.pieces.delete(k); stage.fires.clear(); for (const k of ['hodiny', 'hodinySklo', 'kostka']) stage.show(k, false); },

@@ -1,6 +1,6 @@
 // Stavebnice těles pro stůl: vše se počítá, žádné soubory s modely.
 // Vrchol = poloha (3) + normála (3) + souřadnice obrázku (2) + materiál (1) + zastínění (1)
-import { mul, norm, cross, sub, rot, trans, scale } from './mat.js?v=77';
+import { mul, norm, cross, sub, rot, trans, scale } from './mat.js?v=78';
 
 export const STRIDE = 10;
 
@@ -12,32 +12,36 @@ export class Mesh {
   quad(a, b, c, d) { this.i.push(a, b, c, a, c, d); }
   // Přidá jiné těleso posunuté a otočené maticí m
   add(g, m = null) {
-    const base = this.count;
-    for (let k = 0; k < g.v.length; k += STRIDE) {
-      let x = g.v[k], y = g.v[k + 1], z = g.v[k + 2], nx = g.v[k + 3], ny = g.v[k + 4], nz = g.v[k + 5];
-      if (m) {
-        const X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Z = m[2] * x + m[6] * y + m[10] * z + m[14];
-        // normály: inverze transponované části 3×3 (měřítko nemusí být stejné ve všech osách)
-        const c0 = [m[0], m[1], m[2]], c1 = [m[4], m[5], m[6]], c2 = [m[8], m[9], m[10]];
-        const a = cross(c1, c2), b = cross(c2, c0), c = cross(c0, c1), s = Math.sign(c0[0] * a[0] + c0[1] * a[1] + c0[2] * a[2]) || 1;
-        const n = norm([(a[0] * nx + b[0] * ny + c[0] * nz) * s, (a[1] * nx + b[1] * ny + c[1] * nz) * s, (a[2] * nx + b[2] * ny + c[2] * nz) * s]);
-        x = X; y = Y; z = Z; [nx, ny, nz] = n;
+    const base = this.count, G = g.v, V = this.v, I = this.i;
+    if (!m) for (let k = 0; k < G.length; k++) V.push(G[k]);
+    else {
+      // normály: inverze transponované části 3×3 (měřítko nemusí být stejné ve všech osách)
+      const c0 = [m[0], m[1], m[2]], c1 = [m[4], m[5], m[6]], c2 = [m[8], m[9], m[10]], a = cross(c1, c2), b = cross(c2, c0), c = cross(c0, c1), s = Math.sign(c0[0] * a[0] + c0[1] * a[1] + c0[2] * a[2]) || 1;
+      for (let k = 0; k < G.length; k += STRIDE) {
+        const x = G[k], y = G[k + 1], z = G[k + 2], p = G[k + 3], q = G[k + 4], r = G[k + 5], nx = (a[0] * p + b[0] * q + c[0] * r) * s, ny = (a[1] * p + b[1] * q + c[1] * r) * s, nz = (a[2] * p + b[2] * q + c[2] * r) * s, l = Math.hypot(nx, ny, nz) || 1;
+        V.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], nx / l, ny / l, nz / l, G[k + 6], G[k + 7], G[k + 8], G[k + 9]);
       }
-      this.v.push(x, y, z, nx, ny, nz, g.v[k + 6], g.v[k + 7], g.v[k + 8], g.v[k + 9]);
     }
-    for (const i of g.i) this.i.push(base + i);
+    for (let k = 0; k < g.i.length; k++) I.push(base + g.i[k]);
     return this;
   }
 }
 
 // Soustružené těleso: profil = [[poloměr, výška, (materiál), (ostrá hrana?)], …] zdola nahoru
 // Jemnost modelů: menší číslo = méně plošek. Malé počty (osmihran) zůstávají, jak jsou.
-export const DETAIL = { k: 1 };
+export const DETAIL = { k: 1, tol: 0 };
 const fine = (n, low, k = DETAIL.k) => Math.max(Math.min(n, low), Math.round(n * k));
+// Podoba pro pohled zdálky: DETAIL.tol = o kolik se smí lišit od té pravé. Řady a sloupce bodů, bez kterých se plocha pohne o míň, vypadnou; protože vypadne vždy celá řada, nevznikne nikde škvíra.
+const round = (R) => Math.max(4, Math.ceil(Math.PI / Math.acos(Math.max(-1, 1 - DETAIL.tol / Math.max(R, 1e-6))))); // kolik stran stačí kruhu
+const off = (p, a, b) => { let d = 0, l = 0, s = 0; for (let i = 0; i < p.length; i++) { const u = b[i] - a[i], v = p[i] - a[i]; d += u * v; l += u * u; } const t = l ? Math.max(0, Math.min(1, d / l)) : 0; for (let i = 0; i < p.length; i++) { const e = a[i] + (b[i] - a[i]) * t - p[i]; s += e * e; } return Math.sqrt(s); }; // vzdálenost bodu od úsečky
+function sift(n, away, stay = () => false) { // čísla bodů 0 … n−1, které zůstanou; away(j, a, b) = o kolik se bod j liší od spojnice a–b
+  const out = [0]; let a = 0; for (let i = 1; i < n - 1; i++) { let go = !stay(i); for (let j = a + 1; go && j <= i; j++) go = away(j, a, i + 1) <= DETAIL.tol; if (!go) { out.push(i); a = i; } } out.push(n - 1); return out;
+}
 
 export function lathe(profile, { seg: seg0 = 40, mat = 0, ao = null, from = 0, arc = Math.PI * 2, raw = false } = {}) {
-  const seg = raw ? seg0 : fine(seg0, 8);
-  const g = new Mesh(), P = profile, n = P.length;
+  let seg = raw ? seg0 : fine(seg0, 8), P = profile, J = null; const g = new Mesh(), n0 = P.length;
+  if (DETAIL.tol) { seg = Math.min(seg, Math.max(2, Math.ceil(round(Math.max(...P.map((p) => Math.abs(p[0])))) * Math.abs(arc) / 6.2832))); const of = (j) => P[j][2] ?? mat, xy = P.map((p) => [p[0], p[1]]); J = sift(n0, (j, a, b) => off(xy[j], xy[a], xy[b]), (j) => P[j][3] || of(j) !== of(j - 1)); P = J.map((j) => profile[j]); }
+  const n = P.length;
   const dir = []; // normála každého úseku v rovině (poloměr, výška)
   for (let k = 0; k < n - 1; k++) { const dr = P[k + 1][0] - P[k][0], dy = P[k + 1][1] - P[k][1], l = Math.hypot(dr, dy) || 1; dir.push([dy / l, -dr / l]); }
   for (let k = 0; k < n - 1; k++) {
@@ -55,7 +59,7 @@ export function lathe(profile, { seg: seg0 = 40, mat = 0, ao = null, from = 0, a
       const t = from + (s / seg) * arc, c = Math.cos(t), z = Math.sin(t);
       for (const [j, nn] of [[k, na], [k + 1, nb]]) {
         const [r, y] = P[j];
-        g.vert([c * r, y, z * r], [c * nn[0], nn[1], z * nn[0]], [s / seg, j / (n - 1)], m, ao ? ao(y, r) : 1);
+        g.vert([c * r, y, z * r], [c * nn[0], nn[1], z * nn[0]], [s / seg, (J ? J[j] : j) / (n0 - 1)], m, ao ? ao(y, r) : 1);
       }
     }
     for (let s = 0; s < seg; s++) { const a = base + s * 2; g.quad(a, a + 1, a + 3, a + 2); }
@@ -65,7 +69,7 @@ export function lathe(profile, { seg: seg0 = 40, mat = 0, ao = null, from = 0, a
 
 // Kvádr se zaoblenými hranami; stěny mají souřadnice 0–1, materiál stěny určí face(i): 0 nahoře, 1 dole, 2 vpředu (−z), 3 vzadu (+z), 4 vpravo (+x), 5 vlevo (−x)
 export function roundBox(w, h, d, r, { mat = 0, face = null, n: n0 = 3 } = {}) {
-  const n = n0 > 1 && DETAIL.k < 0.75 ? n0 - 1 : n0;
+  if (r < DETAIL.tol * 1.5) return box(w, h, d, { mat, face }); const n = DETAIL.tol ? 1 : n0 > 1 && DETAIL.k < 0.75 ? n0 - 1 : n0;
   const g = new Mesh(), H = [w / 2, h / 2, d / 2], I = H.map((x) => x - r);
   const F = [ // osa u, osa v, normála
     [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]],
@@ -125,11 +129,17 @@ export function panel(g, o, u, v, n, m, uv = [0, 0, 1, 1], ao = 1) {
 
 // Plocha z řad bodů [řada][sloupec]; normály z okolních bodů. close = řady jsou uzavřené prstence, m = materiál nebo funkce (řada, sloupec)
 export function skin(rows, m, { close = true, caps = false, flip = false, uv = null } = {}) {
-  const g = new Mesh(), n = rows.length, k = rows[0].length, M = typeof m === 'function' ? m : () => m, last = close ? k : k - 1;
+  let I = null, J = null; const M0 = typeof m === 'function' ? m : () => m, n0 = rows.length, k0 = rows[0].length;
+  if (DETAIL.tol && close && n0 > 1 && k0 > 3) { // jen uzavřené tvary: s řadami těch otevřených se dál počítá podle čísel
+    const far = (f) => { let d = 0; for (let q = 0; q < f.n && d <= DETAIL.tol; q++) d = Math.max(d, f(q)); return d; }, by = (n, f) => Object.assign(f, { n }); I = sift(n0, (j, a, b) => far(by(k0, (c) => off(rows[j][c], rows[a][c], rows[b][c]))), (j) => { for (let c = 0; c < k0; c++) if (M0(j, c) !== M0(j - 1, c)) return true; return false; });
+    J = I.some((i) => { for (let c = 1; c < k0; c++) if (M0(i, c) !== M0(i, 0)) return true; return false; }) ? Array.from({ length: k0 }, (_, c) => c) : sift(k0 + 1, (j, a, b) => far(by(I.length, (i) => off(rows[I[i]][j % k0], rows[I[i]][a], rows[I[i]][b % k0])))).slice(0, -1); if (J.length < 3) J = [0, Math.floor(k0 / 3), Math.floor(k0 * 2 / 3)];
+    rows = I.map((i) => J.map((c) => rows[i][c]));
+  }
+  const g = new Mesh(), n = rows.length, k = rows[0].length, M = I ? (i, j) => M0(I[i], J[j % J.length]) : M0, last = close ? k : k - 1;
   const P = (i, j) => rows[Math.max(0, Math.min(n - 1, i))][close ? (j + k) % k : Math.max(0, Math.min(k - 1, j))], S = flip ? -1 : 1;
   const nor = (i, j) => { const a = sub(P(i + 1, j), P(i - 1, j)), b = sub(P(i, j + 1), P(i, j - 1)), c = cross(a, b), l = Math.hypot(...c); return l < 1e-9 ? [0, rows[n - 1][0][1] > rows[0][0][1] ? (i > n / 2 ? 1 : -1) : (i > n / 2 ? -1 : 1), 0] : c.map((v) => v / l * S); };
   const V = [], cols = close ? k + 1 : k;
-  for (let i = 0; i < n; i++) { const r = []; for (let j = 0; j < cols; j++) { const t = [j / (cols - 1), i / (n - 1)]; r.push(g.vert(P(i, j), nor(i, j), uv ? [uv[0] + (uv[2] - uv[0]) * t[0], uv[1] + (uv[3] - uv[1]) * t[1]] : t, M(i, j))); } V.push(r); }
+  for (let i = 0; i < n; i++) { const r = []; for (let j = 0; j < cols; j++) { const t = I ? [j < k ? J[j] / k0 : 1, I[i] / (n0 - 1)] : [j / (cols - 1), i / (n - 1)]; r.push(g.vert(P(i, j), nor(i, j), uv ? [uv[0] + (uv[2] - uv[0]) * t[0], uv[1] + (uv[3] - uv[1]) * t[1]] : t, M(i, j))); } V.push(r); }
   for (let i = 0; i + 1 < n; i++) for (let j = 0; j < last; j++) { const a = V[i][j], b = V[i + 1][j], c = V[i + 1][j + 1], d = V[i][j + 1]; flip ? g.quad(a, d, c, b) : g.quad(a, b, c, d); }
   if (caps && close) for (const [i, e] of [[0, -1], [n - 1, 1]]) {
     const c = [0, 1, 2].map((a) => rows[i].reduce((x, p) => x + p[a], 0) / k), N = norm(cross(sub(rows[i][1], c), sub(rows[i][0], c))).map((v) => v * e * S), o = g.vert(c, N, [0.5, 0.5], M(i, 0)), W = rows[i].map((p) => g.vert(p, N, [0.5, 0.5], M(i, 0)));
@@ -146,7 +156,7 @@ export const storeys = (S, k = 4) => curve(S.map((s) => [s[0], s[1], s[2], s[3] 
 
 // Prstenec (svatozář, obruč): R = poloměr, r = tloušťka
 export function torus(R, r, { mat = 0, seg: seg0 = 40, sides: sides0 = 10, from = 0, arc = Math.PI * 2 } = {}) {
-  const seg = fine(seg0, 8), sides = fine(sides0, 5);
+  const some = (n, r, q = 1) => DETAIL.tol ? Math.min(n, Math.max(3, Math.ceil(round(r) * q))) : n, seg = some(fine(seg0, 8), R + r, Math.abs(arc) / 6.2832), sides = some(fine(sides0, 5), r);
   const g = new Mesh();
   for (let i = 0; i <= seg; i++) { const a = from + arc * i / seg, c = Math.cos(a), s = Math.sin(a); for (let j = 0; j <= sides; j++) { const b = Math.PI * 2 * j / sides, n = [c * Math.cos(b), Math.sin(b), s * Math.cos(b)]; g.vert([c * R + n[0] * r, n[1] * r, s * R + n[2] * r], n, [i / seg, j / sides], mat); } }
   for (let i = 0; i < seg; i++) for (let j = 0; j < sides; j++) { const a = i * (sides + 1) + j, b = a + sides + 1; g.quad(a, a + 1, b + 1, b); }
@@ -194,7 +204,9 @@ export function smooth(P, k = 5) {
 }
 // Deska daného obrysu v rovině xy (body proti směru hodin), tloušťka d, sražené hrany; uv = výřez atlasu pro přední stranu, edge = materiál boku
 export function plate(P, d, bevel, m, { edge = m, back = m, uv = null } = {}) {
-  const g = new Mesh(), n = P.length, T = triangulate(P); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of P) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  if (DETAIL.tol) { const Q = P.map((p) => [p[0], p[1]]), J = sift(P.length + 1, (j, a, b) => off(Q[j % P.length], Q[a], Q[b % P.length])).slice(0, -1); if (J.length > 2) P = J.map((j) => P[j]); if (bevel < DETAIL.tol * 1.5) bevel = 0; }
+  const g = new Mesh(), n = P.length, T = triangulate(P);
   const W = uv || [0, 0, 1, 1], tex = (p) => [W[0] + (p[0] - x0) / (x1 - x0) * (W[2] - W[0]), W[1] + (p[1] - y0) / (y1 - y0) * (W[3] - W[1])];
   const nor = P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n]; return norm([b[1] - a[1], -(b[0] - a[0]), 0]); }), I = P.map((p, i) => [p[0] - nor[i][0] * bevel, p[1] - nor[i][1] * bevel]);
   for (const s of back === false ? [1] : [1, -1]) { // back: false = zadní strana není vidět, vynechá se

@@ -1,5 +1,5 @@
 // Malby pro baziliku: podlaha, šachovnice, mozaiky, desky oltáře, svitky a nápisy. Všechno vzniká na plátnech, žádné obrázky se nestahují.
-import { sign, PLACE } from '../signs.js?v=77';
+import { sign, PLACE } from '../signs.js?v=78';
 
 export const TITLE = 'Cinzel, "Trajan Pro", Georgia, serif', TEXT = '"EB Garamond", Garamond, Georgia, serif';
 export const FONTS = [`700 40px Cinzel`, `900 40px Cinzel`, `400 40px "EB Garamond"`, `italic 400 40px "EB Garamond"`];
@@ -217,7 +217,8 @@ export function atlas(list, W = 4096, H = 3072) {
 }
 // Dlaždicový šum pro shader: R jemný, G skvrny, B flíčky, A výška
 export function grain(size = 512) {
-  const o = new Uint8Array(size * size * 4), r = rng(7), lay = (n) => { const g = Float32Array.from({ length: n * n }, r); return (x, y) => { const X = x / size * n, Y = y / size * n, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), q = (p, k) => g[(k % n) * n + p % n]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; };
+  const o = new Uint8Array(size * size * 4), r = rng(7), at = (n) => { const i = new Uint16Array(size), k = new Uint16Array(size), a = new Float64Array(size); for (let x = 0; x < size; x++) { const X = x / size * n, u = X - Math.floor(X); i[x] = Math.floor(X) % n; k[x] = (Math.floor(X) + 1) % n; a[x] = u * u * (3 - 2 * u); } return { i, k, a }; },
+    lay = (n) => { const g = Float32Array.from({ length: n * n }, r), { i, k, a } = at(n); return (x, y) => { const J = i[y] * n, K = k[y] * n, A = a[x], B = a[y], p = i[x], q = k[x]; return (g[J + p] * (1 - A) + g[J + q] * A) * (1 - B) + (g[K + p] * (1 - A) + g[K + q] * A) * B; }; };
   const a = lay(8), b = lay(17), c = lay(41), d = lay(97), e = lay(256), h1 = lay(6), h2 = lay(29), h3 = lay(75);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { const i = (y * size + x) * 4, C = c(x, y), D = d(x, y), E = e(x, y); o[i] = 255 * (D * 0.45 + E * 0.55); o[i + 1] = 255 * (a(x, y) * 0.5 + b(x, y) * 0.3 + C * 0.2); o[i + 2] = 255 * (h1(x, y) * 0.35 + h2(x, y) * 0.4 + h3(x, y) * 0.25); o[i + 3] = 255 * (C * 0.35 + D * 0.4 + E * 0.25); }
   return { data: o, size };

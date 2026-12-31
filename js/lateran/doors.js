@@ -1,10 +1,10 @@
 // Dvoje dveře v čele bočních lodí. Bez klíče se jen zmáčkne klika a dveře zalomcují, s klíčem se odemknou a zůstanou pootevřené s klíčem v zámku.
-// Škvírou je vidět místnost za nimi (js/lateran/behind.js). Klepnutím do ní hráč vejde: projde dveřmi a 3D obraz se mu před očima prolne do kreslené místnosti (js/room.js).
-import { chain, mul, rot, trans } from './mat.js?v=77';
-import { DOOR, DRAWN, FY } from './nave.js?v=77';
-import { flyingKey } from '../items.js?v=77';
-import { prepareEcho } from '../sound.js?v=77';
-import { F, FLOOR, snuffed } from '../space.js?v=77';
+// Škvírou je vidět místnost za nimi (js/lateran/behind.js). Klepnutím do ní hráč vejde: projde dveřmi a zůstane v ní, dokud se nevrátí (js/lateran/inside.js, řízení js/room.js).
+import { chain, mul, rot, trans } from './mat.js?v=78';
+import { DOOR, DRAWN, FY } from './nave.js?v=78';
+import { flyingKey } from '../items.js?v=78';
+import { prepareEcho } from '../sound.js?v=78';
+import { F, FLOOR } from '../space.js?v=78';
 
 const RAD = Math.PI / 180, AJAR = 40, WIDER = 50, WIDE_OPEN = 82, REST = -25, PUSH = 1; // REST: jak pootočený klíč v odemčeném zámku zůstane
 const SIDES = [{ open: 'leve', use: 'dym', axis: '27.4% 68.4%', turn: 45 }, { open: 'dvere', use: 'ohen', axis: '72.6% 68.4%', turn: -45 }];
@@ -16,10 +16,10 @@ const along = (pts, t) => { for (let i = 1; i < pts.length; i++) if (t <= pts[i]
 export function makeDoors(stage, { quest, calmMotion, secret, sfx, home, hand, back }) {
   const list = SIDES.map((s, i) => oneDoor(s, i));
   quest.onChange(() => list.forEach((d) => d.changed()));
-  return { act: (i) => list[i].act(), opened: (i) => quest.has(SIDES[i].open), get walking() { return list.some((d) => d.walking); }, hover: (i) => list.forEach((d, j) => d.lean(i === j)), paint: () => list.forEach((d) => d.look(true)) };
+  return { act: (i) => list[i].act(), opened: (i) => quest.has(SIDES[i].open), get walking() { return list.some((d) => d.walking); }, hover: (i) => list.forEach((d, j) => d.lean(i === j)), paint: () => list.forEach((d) => d.look(true)), refit: () => list.forEach((d) => d.refit()) };
 
   function oneDoor(side, i) {
-    const has = () => quest.has(side.open), now = { open: 0, lever: 0, turn: null, push: 0 }; let busy = false, walking = false, goal = 0, over = false, glides = 0;
+    const has = () => quest.has(side.open), now = { open: 0, lever: 0, turn: null, push: 0 }; let busy = false, walking = false, goal = 0, over = false, glides = 0, scene = null, inside = null, world = null; // world: místnost, ve které hráč právě stojí
     const lockAt = (z) => { const { M, d } = stage.plan.doors[i], [x, y] = DOOR.lock; return chain(M, rot(-d * now.open * RAD, 0, 1, 0), trans(d * x, y, z)); };
     function paint() {
       const { M, d } = stage.plan.doors[i], [x, y] = DOOR.lock, L = mul(M, rot(-d * now.open * RAD, 0, 1, 0)), set = (k, W) => { stage.things[k + i].W = W; };
@@ -33,7 +33,7 @@ export function makeDoors(stage, { quest, calmMotion, secret, sfx, home, hand, b
     const play = (tracks) => { const end = Math.max(...Object.values(tracks).map((p) => p[p.length - 1][0])); return stage.tween(end, (k) => { for (const [n, p] of Object.entries(tracks)) now[n] = along(p, k * end); paint(); }, (t) => t); };
     const look = (still = false, ms) => { goal = has() ? (over ? WIDER : AJAR) : 0; now.turn = has() ? REST : null; now.lever = now.push = 0; if (still || !goal || now.open < 1) { glides++; now.open = goal; } else if (now.open !== goal) glide(ms); paint(); if (has()) ready(); };
     // místnost se stáhne, jakmile do ní hráč může, a s ní se v klidu připraví i její ozvěna: po klepnutí už na nic čekat nemá
-    const fetchRoom = () => import('../room.js?v=77').then((m) => m.load(side.open).then(() => m)); let asked = false;
+    const fetchRoom = () => Promise.all([import('../room.js?v=78'), import('./inside.js?v=78')]).then(([m, n]) => m.load(side.open).then((q) => { scene = q; inside = n.inside; return m; })); let asked = false;
     const ready = () => { fresh().catch(() => {}); if (asked) return; asked = true; fetchRoom().then(() => wait(1200)).then(() => (self.requestIdleCallback || setTimeout)(prepareEcho)).catch(() => { asked = false; }); };
     // Jak to za dveřmi právě vypadá. Místnost se postaví jednou a znovu, jen když se v ní něco změnilo.
     const view = () => (i ? (quest.has('ohen') ? 'ohen' : 'tma') : quest.has('schody') ? 'schody' : quest.has('dym') ? 'dym' : 'noc'); let built = null, job = null;
@@ -74,14 +74,11 @@ export function makeDoors(stage, { quest, calmMotion, secret, sfx, home, hand, b
       history.pushState({ mistnost: 1 }, ''); listen(addEventListener);
       try { m = await fetchRoom(); await fresh(); } catch (e) { console.warn('Místnost se nestáhla:', e); stay(); return; }
       if (!out) { sfx.steps(4, 0.4); await stage.pass(3 + i, asDrawn(m.pose({ x: 0, y: 0, z: 0 }, m.lens())), calm ? 0 : 1700); } if (out || stage.room !== 3 + i) { stay(); return; } listen(removeEventListener);
-      const soft = { hand,
-        shown() { stage.asleep = true; }, // pod místností se bazilika nekreslí
-        async back(p) { await fresh(); for (const f of stage.rooms[3 + i].flames) f.on = f.lit && !snuffed.has(f.w) ? 1 : 0; stage.asleep = false; // svíčky, které hráč uvnitř sfoukl, nesvítí ani škvírou dveří
-          stage.flight++; stage.enterRoom(3 + i); Object.assign(stage, { free: asDrawn(p), far: 1, res: 1, VP: null }); stage.need(); for (let n = 0; n < 3; n++) await new Promise(requestAnimationFrame); },
-        moves() { sfx.steps(4, 0.36); out = stage.pass(0, home(), calm ? 0 : 1500); } };
-      try { await m.enter({ id: side.open, quest, calmMotion, secret, soft }); } catch (e) { console.warn('Místnost se neotevřela:', e); stage.asleep = false; }
-      await (out || stage.pass(0, home(), 0)); done();
+      const html = document.documentElement; world = inside(stage, i, { scene, hand, shot: asDrawn, view }); html.classList.add('lat-uvnitr');
+      try { await m.enter({ id: side.open, quest, calmMotion, secret, world }); } catch (e) { console.warn('Místnost se neotevřela:', e); stage.asleep = false; }
+      world = null; html.classList.remove('lat-uvnitr'); sfx.steps(4, 0.36); if (now.open < WIDE_OPEN) play({ open: [[0, now.open], [300, WIDE_OPEN]] }); // po otočení telefonu stojí křídlo zase přivřené
+      await stage.pass(0, home(), calm ? 0 : 1500); done();
     }
-    return { lean, look, get walking() { return walking; }, changed() { if (busy) paint(); else look(); }, act() { if (busy) return; if (has()) enter(); else if (quest.has('klice')) unlockIt(); else locked(); } };
+    return { lean, look, refit() { if (world) world.again(); }, get walking() { return walking; }, changed() { if (busy) paint(); else look(); }, act() { if (busy) return; if (has()) enter(); else if (quest.has('klice')) unlockIt(); else locked(); } };
   }
 }

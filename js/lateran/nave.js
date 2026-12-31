@@ -1,9 +1,9 @@
 // Lateránská bazilika: stěny, apsida, stolec a věci, na které se dá kliknout. Jednotka je asi čtvrt metru; stůl se šachovnicí má vlastní (1 = pole)
 // a do lodi ho zmenší plan().k. Každá věc se staví ve vlastních souřadnicích (střed dole, čelem k +z) a na místo ji posadí plan().
-import { DETAIL, Mesh, lathe, roundBox, box as cube, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, card, panel, trans, rot, scale, mul } from './shapes.js?v=77';
-import { chain, cross, norm, sub } from './mat.js?v=77';
+import { DETAIL, Mesh, lathe, roundBox, box as cube, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, card, panel, trans, rot, scale, mul } from './shapes.js?v=78';
+import { chain, cross, norm, sub } from './mat.js?v=78';
 
-export const R = { MARBLE: 10, GREY: 11, VERDE: 12, PORPHYRY: 13, GIALLO: 14, FLOOR: 15, MOSAIC: 17, GOLD: 18, BRONZE: 19, WOOD: 20, WOOD2: 21, VELVET: 22, PURPLE: 23, VELLUM: 24, LEATHER: 25, IRON: 26, WAX: 27, PAINT: 28, TESSERA: 29, CLOTH: 30, GILT: 31, SAND: 32, STONE: 33, SILVER: 34, ROPE: 35, COFFER: 37, WINDOW: 39, STATUE: 40, LIGHT: 41, CREAM: 42, GLASS: 43, BLACK: 44, INK: 45, REDWAX: 46, BLUEG: 47, ROSSOG: 48, LEAF: 49, WHITEWAX: 50, BLACKWAX: 51, WALL: 52, HEART: 54, FRESCO: 56, MOON: 57, EMBER: 58, POLISHED: 59, STAINED: 60, BONE: 61, FIRE: 62, GLINT: 63 };
+export const R = { MARBLE: 10, GREY: 11, VERDE: 12, PORPHYRY: 13, GIALLO: 14, FLOOR: 15, MOSAIC: 17, GOLD: 18, BRONZE: 19, WOOD: 20, WOOD2: 21, VELVET: 22, PURPLE: 23, VELLUM: 24, LEATHER: 25, IRON: 26, WAX: 27, PAINT: 28, TESSERA: 29, CLOTH: 30, GILT: 31, SAND: 32, STONE: 33, SILVER: 34, ROPE: 35, COFFER: 37, WINDOW: 39, STATUE: 40, LIGHT: 41, CREAM: 42, GLASS: 43, BLACK: 44, INK: 45, REDWAX: 46, BLUEG: 47, ROSSOG: 48, LEAF: 49, WHITEWAX: 50, BLACKWAX: 51, WALL: 52, HEART: 54, FRESCO: 56, MOON: 57, EMBER: 58, POLISHED: 59, STAINED: 60, BONE: 61, FIRE: 62 };
 export const RMATS = { // barva, drsnost, kov, lak, průsvit
   10: ['#e6dcc8', 0.34, 0, 0.25], 11: ['#b9ad9a', 0.45, 0, 0.1], 12: ['#2f5d49', 0.24, 0, 0.5], 13: ['#6b2230', 0.24, 0, 0.5], 14: ['#b08a58', 0.3, 0, 0.35], 15: ['#ffffff', 0.2, 0, 0], 17: ['#e0a63a', 0.34, 0.6, 0.2], 18: ['#e2b04e', 0.27, 0.92, 0], 19: ['#a8763a', 0.34, 0.85, 0],
   20: ['#6e4425', 0.48, 0, 0.25], 21: ['#46291a', 0.45, 0, 0.3], 22: ['#8c1a22', 0.85, 0, 0], 23: ['#4d2468', 0.85, 0, 0], 24: ['#eadab2', 0.8, 0, 0], 25: ['#6a2a1c', 0.5, 0, 0.25], 26: ['#33302e', 0.5, 0.6, 0], 27: ['#f1e3bd', 0.4, 0, 0.3, 0.5], 28: ['#ffffff', 0.7, 0, 0], 29: ['#ffffff', 0.4, 0, 0.2], 30: ['#ffffff', 0.9, 0, 0, 0.35],
@@ -229,8 +229,10 @@ export function plan(N) {
   return P;
 }
 
-export function build(uv, asp, P) { DETAIL.k = 0.68; try { return build1(uv, asp, P); } finally { DETAIL.k = 1; } }
-function build1(uv, asp, P) {
+// Stavba se dá rozdělit: steps() vrací po každém kousku (yield), aby mezi nimi stránka mohla žít; build() ji udělá naráz.
+export function* steps(uv, asp, P, tol = 0) { const g = build1(uv, asp, P); for (;;) { let r; DETAIL.k = 0.68; DETAIL.tol = tol; try { r = g.next(); } finally { DETAIL.k = 1; DETAIL.tol = 0; } if (r.done) return r.value; yield; } }
+export function build(uv, asp, P, tol = 0) { const g = steps(uv, asp, P, tol); for (;;) { const r = g.next(); if (r.done) return r.value; } }
+function* build1(uv, asp, P) {
   const items = {}, rooms = [], hits = [], N = P.N; let S, O, boxes, flames, id = 0, nc = 0;
   const occ = (c, h, k = 0.5) => boxes.push([...c, k], [...h, 0]);
   const hitT = (to, M, a, b, fr = id) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) { const p = [0, 1, 2].map((r) => M[r] * x + M[4 + r] * y + M[8 + r] * z + M[12 + r]); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); } } hits.push({ to, lo, hi, room: id, fr }); };
@@ -265,16 +267,17 @@ function build1(uv, asp, P) {
   if (P.mosaics) for (const s of [-1, 1]) { const [x, y, w] = P.mosaics, h = w * 0.81, X = s * x; S.add(card(w, h, uv[s < 0 ? 'moz0' : 'moz1'], R.TESSERA), T(X, y, z0 + 0.06)); for (const e of [-1, 1]) { flat(S, w + 0.5, 0.25, 0.2, R.GOLD, T(X, y + e * (h / 2 + 0.12), z0 + 0.08)); flat(S, 0.25, h + 0.4, 0.2, R.GOLD, T(X + e * (w / 2 + 0.12), y, z0 + 0.08)); } } // zástupy na zdi nad anděly
   // oblouky do noviciátu a skriptoria, nad nimi jméno vytesané do kamene
   G.forEach((h, i) => { jamb(h, z0, 1.1, R.MARBLE, 0.42, 0.3, R.GOLD); const q = N ? 0.86 : 1.06, y = h.ys + h.r + (N ? 0.98 : 1.22); bx(S, 4.5 * q, 1.02 * q, 0.3, R.MARBLE, T(h.x, y, z0 + 0.12), 0.06); S.add(card(4.3 * q, 4.3 * q * asp['nad' + (i + 1)], uv['nad' + (i + 1)], R.PAINT), T(h.x, y, z0 + 0.28)); hitT(h.to, T(h.x, h.y0, z0), [-h.r - 0.5, 0, -1.2], [h.r + 0.5, h.ys + h.r - h.y0 + 1.7, 0.4]); });
-  // stupně ke stolci s kobercem
+  yield; // stupně ke stolci s kobercem
   { const n = 8, up = (-2 - y0) / n, run = 0.62, zf = z0 + 2.1, w0 = 2.9; for (let i = 0; i < n; i++) { const w = P.step * 2 - i * 0.24, f = zf + (n - 1 - i) * run, y = y0 + i * up, D = f - z0 + P.dep - 0.6; bx(S, w, up, D, i % 2 ? R.GREY : R.MARBLE, T(0, y + up / 2, f - D / 2), 0.03); flat(S, w - 0.2, 0.1, 0.03, R.GOLD, T(0, y + up - 0.12, f + 0.01)); const e = i === n - 1 ? 2.2 : run; flat(S, w0, 0.02, e, R.VELVET, T(0, y + up + 0.011, f - e / 2)); flat(S, w0, up, 0.02, R.VELVET, T(0, y + up / 2, f + 0.02)); for (const s of [-1, 1]) { flat(S, 0.1, 0.024, e, R.GOLD, T(s * (w0 / 2 - 0.14), y + up + 0.013, f - e / 2)); flat(S, 0.1, up, 0.024, R.GOLD, T(s * (w0 / 2 - 0.14), y + up / 2, f + 0.022)); } } occ([0, y0 + 1, z0 + 1], [P.step, 1, 4], 0.35); }
   // na stole: přesýpací hodiny a kostka
   occ([0, y0 - (TF + 0.6) / P.k, P.zt], [7 / P.k, 0.3, 5.5 / P.k], 0.42); hitT('mistni', T(0, 0, 0), [-4.8, -0.4, -4.8], [4.8, 1.2, 4.8], -1);
   P.hourglass = at(5.95, -0.02, 2.3, 0.3, 1); P.popes = [[-5.95, 0, -1.3], [5.95, 0, -1.3]]; const die0 = [-6.05, 0.31, 1.15];
   add('hodiny', hourglass(), P.hourglass, 'pokracovat', { hide: true, fr: -1 }); add('hodinySklo', bulbs(), P.hourglass, 'pokracovat', { hide: true, alpha: 0.2, fr: -1 }); hitT('pokracovat', P.hourglass, [-0.85, 0, -0.85], [0.85, 2.5, 0.85], -1);
   add('kostka', die(), chain(T(...die0), rot(0.4, 0, 1, 0)), 'kostka', { fr: -1 }); hitT('kostka', T(...die0), [-0.75, -0.4, -0.75], [0.75, 0.8, 0.75], -1);
-  // stolec, andělé, svíčky; svatozář se vznáší nad hlavou toho, kdo je zvolen
+  yield; // stolec, andělé, svíčky; svatozář se vznáší nad hlavou toho, kdo je zvolen
   add('stolec', throne(uv.stolec), P.throne, 'stolec'); hitT('stolec', P.throne, [-3.8, 0, -2], [3.8, 11.9, 3]); { const q = P.throne; occ([q[12], q[13] + 2.4, q[14]], [2.6, 2.4, 1.3], 0.4); }
-  P.angels.forEach((M, i) => { const k = i + 1, s = M[5]; S.add(pedestal(uv['jmeno' + k], asp['jmeno' + k]), M); add('andel' + k, angel(k), mul(M, T(0, 1.7, 0)), 'andel' + k); add('zar' + k, halo(k), chain(M, T(0, 1.7 + 7.1, 0.1), rot(-1.12, 1, 0, 0)), 'andel' + k, { hide: true, lit: 1 }); hitT('andel' + k, M, [-2.3, 0, -1.2], [2.3, 8.9, 1.5]); occ([M[12], M[13] + s, M[14]], [1.5 * s, s, 1.2 * s], 0.35); });
+  for (const [i, M] of P.angels.entries()) { yield; const k = i + 1, s = M[5]; S.add(pedestal(uv['jmeno' + k], asp['jmeno' + k]), M); add('andel' + k, angel(k), mul(M, T(0, 1.7, 0)), 'andel' + k); add('zar' + k, halo(k), chain(M, T(0, 1.7 + 7.1, 0.1), rot(-1.12, 1, 0, 0)), 'andel' + k, { hide: true, lit: 1 }); hitT('andel' + k, M, [-2.3, 0, -1.2], [2.3, 8.9, 1.5]); occ([M[12], M[13] + s, M[14]], [1.5 * s, s, 1.2 * s], 0.35); }
+  yield;
   { const M = P.angels[3]; add('srdce', burningHeart(), chain(M, T(0, 1.7 + 4.98, 1.06)), 'andel4', { hide: true }); P.heart = [0, 1, 2].map((r) => M[4 + r] * 6.85 + M[8 + r] * 1.06 + M[12 + r]); }
   for (let i = 0; i < 6; i++) { const o = i < 3 ? 2 - i : i - 3; candle((i < 3 ? -1 : 1) * P.candles[o], -2, P.candleZ, [6.6, 5.7, 4.9][o], P.candleS, uv['znak' + i]); }
   // prapor Schizma a prapory Papežů
@@ -283,7 +286,7 @@ function build1(uv, asp, P) {
   // zvon: na hřídeli je páka a na jejím konci drží provaz, takže se hýbou spolu
   S.add(belfry(), P.bell); { const B = mul(P.bell, T(0, 0.3, 1.3)); add('zvon', bell(), mul(B, T(0, -2.12, 0)), 'zvon'); add('provaz', rope(P.rope), mul(B, T(...ROPE_AT)), 'zvon'); hitT('zvon', B, [-1.4, -2.6, -1.1], [1.4, 0.4, 1.1]); hitT('zvon', mul(B, T(...ROPE_AT)), [-0.5, -P.rope - 0.2, -0.5], [0.5, 0, 0.5]); }
   { const M = P.chimes; S.add(rod([0, 0, -1], [0, 0, 0.1], 0.09, { mat: R.IRON, seg: 8 }), M); add('kolo', chimes(), M, 'kolo'); hitT('kolo', M, [-1.5, -1.75, -0.5], [1.5, 1.5, 0.5]); add('rouska', veil(1.5, 3.3), mul(M, T(0, 0, 0.3)), 'kolo', { hide: true }); }
-  // varhany visí na zdi jako vlaštovčí hnízdo
+  yield; // varhany visí na zdi jako vlaštovčí hnízdo
   { const M = P.organ, q = M[5]; if (!N) { S.add(lathe([[0.12, -4.4], [0.34, -4.15], [0.3, -3.9, R.GOLD], [0.7, -3.3, R.WOOD2], [1.9, -1.7], [3.3, -0.75, R.GOLD, 1], [3.5, -0.55], [3.5, -0.1, R.WOOD, 1], [3.7, 0], [0, 0.01]], { seg: 8, mat: R.WOOD2, raw: true, from: PI / 8 }), chain(T(M[12], M[13], z0), scale(1, 0.72, 0.92))); S.add(ball(0.26, { mat: R.GOLD, seg: 14 }), T(M[12], M[13] - 3.34, z0 + 0.12)); }
     add('varhany', organ(), mul(M, T(0, 0.02, 0)), 'varhany'); for (const s of [-1, 1]) add(s < 0 ? 'kridloL' : 'kridloR', shutterDoor(uv[s < 0 ? 'kridlo0' : 'kridlo1'], -s), mul(M, T(s * 2.62, 0.55, 0.85)), 'varhany', { hinge: s }); hitT('varhany', M, [-3.2, -0.2, -0.8], [3.2, 8.4, 1.8]); }
   // dvoje dveře na klíč
@@ -292,6 +295,7 @@ function build1(uv, asp, P) {
   end({ win: P.win, conch: [A.x, A.ys, z0 + 1, A.r], light: [[-P.candles[1], 3, P.candleZ + 0.9], [P.candles[1], 3, P.candleZ + 0.9]] }); }
 
   // ================= noviciát: tady se učí ti, kdo teprve přicházejí =================
+  yield;
   begin(1); { const Q0 = P.R1, z = Q0.z0, C = { x: 0, r: Q0.r, y0: FY, ys: Q0.ys }; shell(Q0, [C], R.WALL, R.FLOOR, R.COFFER); recess(S, C, z, 4.4, R.VERDE, R.MOSAIC); archivolt(S, C, z, 0.9, 0.3, R.MARBLE, Q0.ys - FY); archivolt(S, { ...C, r: C.r + 0.9 }, z, 0.25, 0.4, R.GOLD, Q0.ys - FY); cornice(S, Q0.hw * 2, T(0, Q0.ys + Q0.r + 1.6, z), 1.1);
     const M = P.altar = Q0.altar, az = M[14]; bx(S, Q0.cand * 2 + 2.2, 0.45, 6.6, R.MARBLE, T(0, FY + 0.22, az + 0.4), 0.05); bx(S, Q0.cand * 2 + 1.2, 0.45, 5.2, R.GREY, T(0, FY + 0.67, az), 0.05);
     S.add(altar(uv, asp), M); const Q = mul(M, T(0, 4.2, -0.55)); S.add(frames7(), Q); PANELS.forEach(({ x, w, h }, i) => { for (const d of [0, 1]) add(`den${i}${d}`, card(w, h, uv[`den${i}${d}`], d ? R.GILT : R.PAINT), mul(Q, T(x, h / 2 + 0.06, 0.02)), 'den' + i, { hide: !!d }); hitT('den' + i, Q, [x - w / 2 - 0.1, -0.8, -0.2], [x + w / 2 + 0.1, h + 1, 0.3]); }); hitT('oltar', M, [-5.4, 0, -1.4], [5.4, 4, 1.7]); occ([0, FY + 2, az], [5.2, 2, 2], 0.4);
@@ -302,6 +306,7 @@ function build1(uv, asp, P) {
     end({ box: [[-Q0.hw, FY, z], [Q0.hw, Q0.y1, Q0.z1]], conch: [0, C.ys, z + 1, C.r], light: [[-Q0.cand, FY + 7.4, az + 2.1], [Q0.cand, FY + 7.4, az + 2.1]] }); }
 
   // ================= skriptorium: knihy, listy a pravidla =================
+  yield;
   begin(2); { const Q0 = P.R2, z = Q0.z0; shell(Q0, [], R.WALL, R.WOOD, R.WOOD2); Q0.bays.forEach(([x, w], i) => S.add(shelves(w, Q0.bh, 11 + i * 7), T(x, FY, z + 0.62))); for (const zz of [-5, 1, 7]) bx(S, Q0.hw * 2, 0.7, 0.6, R.WOOD, T(0, Q0.y1 - 0.4, zz), 0.05); for (const x of [-0.55, 0.55]) bx(S, 0.6, 0.55, 28, R.WOOD2, T(x * Q0.hw, Q0.y1 - 0.95, 6), 0.05);
     flat(S, N ? 11 : 20, 0.05, N ? 12 : 8.4, R.VELVET, T(0, FY + 0.03, N ? 1 : -1.4)); for (const s of [-1, 1]) { flat(S, 0.2, 0.06, N ? 11.4 : 7.8, R.GOLD, T(s * (N ? 5.2 : 9.6), FY + 0.035, N ? 1 : -1.4)); flat(S, N ? 10.6 : 19.4, 0.06, 0.2, R.GOLD, T(0, FY + 0.035, (N ? 1 : -1.4) + s * (N ? 5.7 : 3.9))); }
     P.desk = Q0.desk; P.lectern = Q0.lectern; P.ambo = Q0.ambo; const q = P.desk[5], qa = P.ambo[5], ql = P.lectern[5];
@@ -311,7 +316,7 @@ function build1(uv, asp, P) {
     { const p = [-0.72, top, -1.36], w = [0, 1, 2].map((r) => P.desk[r] * p[0] + P.desk[4 + r] * p[1] + P.desk[8 + r] * p[2] + P.desk[12 + r]); candle(...w, 2.9 * q, 0.58 * q); } for (const [x, zz] of N ? [[-6.5, -5.2], [0.4, -5.4]] : [[-12.6, -4.6], [3.6, -4.8], [12.4, -2.4]]) candle(x, FY, zz, 6.6, 0.95);
     end({ gild: 0.25, box: [[-Q0.hw, FY, z], [Q0.hw, Math.min(Q0.y1, 13.5), Q0.z1]], /* výš už by se v prknech zrcadlila okna lodi */ conch: [0, 6, z + 1, 5], light: [[P.desk[12], 0.6, P.desk[14] + 0.4], [5, 1.6, N ? 2 : -2.4]] }); }
 
-  // ================= krypta a kaple za dveřmi na klíč (js/lateran/behind.js) =================
+  yield; // krypta a kaple za dveřmi na klíč mají svou vlastní stavbu (js/lateran/behind.js)
   for (const i of [3, 4]) { begin(i); end({ sun: 0, light: [[0, 0, 0], [0, 0, 0]] }); }
   return { rooms, items, hits, table: table() };
 }

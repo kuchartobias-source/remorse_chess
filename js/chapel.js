@@ -2,13 +2,13 @@
 // Je v ní úplná tma. Shora padá jediný kužel světla na zlatý relikviář s prázdným místem pro srdce (js/reliquary.js) a dál
 // nic neosvětlí. Teprve srdce Serafína v něm vzplane, od něj se rozsvítí celá místnost a obraz Papeže se otevře jako dvířka
 // tajné schránky. Leží v ní trnová koruna (js/crown.js), nápověda k lebkám v levé místnosti. Srdce pak hoří natrvalo.
-import { sfx } from './sound.js?v=77';
-import { coreSVG, wing } from './items.js?v=77';
-import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=77';
-import { crownView, lying, soon } from './crown.js?v=77';
-import { canvas, moved, painter } from './solid.js?v=77';
-import { halo, cone, shine } from './light.js?v=77';
-import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=77';
+import { sfx } from './sound.js?v=78';
+import { coreSVG, wing } from './items.js?v=78';
+import { reliquary, DEFS as RELIC, HEART_AT } from './reliquary.js?v=78';
+import { crownView, lying, soon } from './crown.js?v=78';
+import { canvas, moved, painter } from './solid.js?v=78';
+import { halo, cone, shine } from './light.js?v=78';
+import { W, FAR, NEAR, L, FLOOR, MID, X, Y, IN, OUT, svg, rect, plane, stand, saint, flame, snuffed, vault, glow, fly } from './space.js?v=78';
 
 // ---------- rozměry ----------
 // Stěny jsou vysoké S, hrotitá klenba má vrchol H nad podlahou.
@@ -127,11 +127,12 @@ function farWall() {
 }
 
 // Půlka dvířek: na líci půlka obrazu Papeže, na rubu cherub. Rub je zrcadlově, protože se na něj hledí zezadu.
-function halfDoor(left) {
+function leaf(left, back) {
   const n = arched(...PORTA), { cx, a, top, foot, arch } = n, h = foot - top, s = left ? 'l' : 'p', x0 = left ? cx - a : cx, x1 = left ? cx : cx - a;
   const pic = (x, id, inner) => `<svg viewBox="${x} ${top} ${a} ${h}" width="${a}" height="${h}" aria-hidden="true"><clipPath id="${id}"><path d="${arch}"/></clipPath><g clip-path="url(#${id})">${inner}<path d="${arch}M${cx} ${top}V${foot}" fill="none" stroke="${INK}" stroke-width="4"/></g></svg>`;
-  return `<div class="r-dvirka ${s}"><div class="lic">${pic(x0, 'rm-l' + s, figure(n, PORTA[3], 'K'))}</div><div class="rub">${pic(x1, 'rm-r' + s, rect(cx - a, top, 2 * a, h, '#22407f') + `<path d="${arch}M${cx} ${top}V${foot}" fill="none" stroke="${GLD}" stroke-width="14"/>` + cherub(x1 + a / 2, top + 128, 1, 0.38))}</div></div>`;
+  return { src: back ? pic(x1, 'rm-r' + s, rect(cx - a, top, 2 * a, h, '#22407f') + `<path d="${arch}M${cx} ${top}V${foot}" fill="none" stroke="${GLD}" stroke-width="14"/>` + cherub(x1 + a / 2, top + 128, 1, 0.38)) : pic(x0, 'rm-l' + s, figure(n, PORTA[3], 'K')), box: [back ? x1 : x0, top], w: a, h };
 }
+const halfDoor = (left) => `<div class="r-dvirka ${left ? 'l' : 'p'}"><div class="lic">${leaf(left, false).src}</div><div class="rub">${leaf(left, true).src}</div></div>`;
 
 // Podlaha po vzoru Cosmatů: uprostřed řetěz kruhů, po stranách pole s drobnými vzory
 function floor(L = LONG) {
@@ -187,7 +188,7 @@ const holder = () => `${seraph()}<div class="r-telo"></div><div class="r-srdce" 
 const later = (s) => `--d:${s.toFixed(2)}s`;
 const SPOT = 420; // osvětlený kruh podlahy pod relikviářem
 const CROWN = [132, 84], SMALL = CROWN.map((v) => Math.round(v * Math.max(1, Math.min(2, devicePixelRatio || 1)))); // koruna na podušce a body jejího plátna; víc by se při zmenšení jen rozsypalo
-soon(...SMALL); // nakreslí se, dokud hráč stojí venku u dveří
+if (!document.documentElement.classList.contains('lat')) soon(...SMALL); // nakreslí se, dokud hráč stojí venku u dveří; ve 3D kapli leží koruna doopravdy
 // prach ve světle
 const DUST = [[196, 520, 1.6], [262, 610, 1.2], [230, 730, 1.4], [170, 815, 1.1], [292, 850, 1.7], [214, 930, 1.2], [318, 985, 1.4], [150, 1010, 1.2]];
 const dust = (cls, dx, dy) => `<i class="r-prach ${cls}" style="left:${140 + dx}px;top:${510 + dy}px"><svg viewBox="140 510 190 510" fill="#f4f7ff" aria-hidden="true">${DUST.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</svg></i>`;
@@ -267,5 +268,5 @@ const touch = ({ dlg, calm, lit }) => {
 };
 
 // malby pro 3D podobu místnosti, která je vidět pootevřenými dveřmi (js/lateran/behind.js)
-export const paint = { DEFS, S, H, BAY, ROSE, VAULT, sideWall, farWall, floor: (len) => svg(W, len, floor(len)), sky, altar };
+export const paint = { DEFS, S, H, BAY, ROSE, VAULT, sideWall, farWall, floor: (len) => svg(W, len, floor(len)), sky, altar, leaf, door: arched(...PORTA) };
 export const scene = { cls: 'kaple', use: 'ohen', item: 'srdce', target: '.r-relik', near: { sel: '.r-schranka', z: () => 620 }, defs: DEFS, build, live, play, touch };

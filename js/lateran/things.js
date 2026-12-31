@@ -1,7 +1,7 @@
 // Předměty, kterými se ovládá partie. Každý se vymodeluje, jednou vyfotí stejným světlem jako bazilika a leží pak na kamenné polici vedle desky.
-import { DETAIL, Mesh, lathe, roundBox, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, card, cyl, trans, rot, scale } from './shapes.js?v=77';
-import { chain, mul } from './mat.js?v=77';
-import { R, hourglass } from './nave.js?v=77';
+import { DETAIL, Mesh, lathe, roundBox, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, card, cyl, trans, rot, scale } from './shapes.js?v=78';
+import { chain, mul } from './mat.js?v=78';
+import { R, hourglass } from './nave.js?v=78';
 
 const PI = Math.PI, T = trans, X = (a) => rot(a, 1, 0, 0), Y = (a) => rot(a, 0, 1, 0), Z = (a) => rot(a, 0, 0, 1), FLIP = X(PI / 2), arc = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 
@@ -57,8 +57,8 @@ const MADE = {
 };
 const LOOK = { vzdat: [0.25, 0.42], varhany: [-0.35, 0.22], rozbor: [0.3, 0.2], hranice: [0.2, 0.1], dalsi: [0.3, 0.2], odveta: [0.15, 0.1], rada: [0.35, 0.12] };
 
-// Vyfotí předměty na průhledné pozadí; vrátí { jméno: <canvas> }
+// Vyfotí předmět na průhledné pozadí; slíbí <canvas>
 export const THINGS = Object.keys(MADE);
-export function photos(stage, names = THINGS, size = 192) {
-  DETAIL.k = 0.8; const at = stage.at.uv, out = {}; try { for (const n of names) { const [yaw, pitch] = LOOK[n] || [-0.3, 0.16]; out[n] = stage.photo(MADE[n](at.dopis, at.svitek), { size, yaw, pitch }); } } finally { DETAIL.k = 1; } return out;
+export function photo(stage, n, size = 192) {
+  const at = stage.at.uv, [yaw, pitch] = LOOK[n] || [-0.3, 0.16]; let g; DETAIL.k = 0.8; try { g = MADE[n](at.dopis, at.svitek); } finally { DETAIL.k = 1; } return stage.photo(g, { size, yaw, pitch });
 }

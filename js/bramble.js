@@ -1,7 +1,7 @@
 // Schizma – těleso trnové koruny: spletené proutky a trny do všech stran. Kreslí ho grafická karta, takže je z každého úhlu celé
 // a správně se zakrývá. Kde to nejde, nakreslí ho skoro stejně procesor; ten kreslí i malou korunu na podušce.
 // Osy jako v solid.js: x doprava, y dolů, z k hráči. Koruna leží, její osa je svislá; a je úhel po směru hodin při pohledu shora.
-import { minus, dot, unit, cross } from './solid.js?v=77';
+import { minus, dot, unit, cross } from './solid.js?v=78';
 
 const TAU = 2 * Math.PI, R = 100, EYE = 900; // poloměr koruny; z jaké dálky se na ni hledí
 const at = (r, a, h) => [-r * Math.sin(a), -h, r * Math.cos(a)], plus = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];

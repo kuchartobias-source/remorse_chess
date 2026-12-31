@@ -6,15 +6,15 @@ export function program(gl, vs, fs, name = '') {
     gl.compileShader(s);
     return s;
   };
-  const p = gl.createProgram(), a = make(gl.VERTEX_SHADER, vs), b = make(gl.FRAGMENT_SHADER, fs);
+  const p = gl.createProgram(), a = make(gl.VERTEX_SHADER, vs), b = make(gl.FRAGMENT_SHADER, fs); let u = null;
   gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
-    throw new Error(`shader ${name}: ${gl.getShaderInfoLog(a) || ''} ${gl.getShaderInfoLog(b) || ''} ${gl.getProgramInfoLog(p) || ''}`);
-  }
-  const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
-  for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i), key = inf.name.replace(/\[0\]$/, ''); u[key] = gl.getUniformLocation(p, inf.name); }
-  gl.deleteShader(a); gl.deleteShader(b);
-  return { p, u };
+  return { p, get u() { // na výsledek překladu se stránka zeptá, až když má program poprvé kreslit: do té doby se překládá vedle
+    if (u) return u;
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`shader ${name}: ${gl.getShaderInfoLog(a) || ''} ${gl.getShaderInfoLog(b) || ''} ${gl.getProgramInfoLog(p) || ''}`);
+    u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const inf = gl.getActiveUniform(p, i), key = inf.name.replace(/\[0\]$/, ''); u[key] = gl.getUniformLocation(p, inf.name); }
+    gl.deleteShader(a); gl.deleteShader(b); return u;
+  } };
 }
 
 // Síť s vrcholy podle shapes.js: poloha 3, normála 3, obrázek 2, materiál 1, zastínění 1
@@ -28,9 +28,11 @@ export function mesh(gl, g) {
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, big ? new Uint32Array(g.i) : new Uint16Array(g.i), gl.STATIC_DRAW);
   gl.bindVertexArray(null);
-  return { vao, n: g.i.length, type: big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < g.v.length; i += 10) for (let k = 0; k < 3; k++) { const x = g.v[i + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
+  return { vao, vb, ib, n: g.i.length, type: big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, c: lo.map((v, k) => (v + hi[k]) / 2), e: lo.map((v, k) => (hi[k] - v) / 2), r: Math.hypot(...lo.map((v, k) => hi[k] - v)) / 2 }; // střed; e: půlky stran kvádru a r: poloměr koule, do kterých se síť vejde
 }
-export function draw(gl, m) { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0); }
+export function drop(gl, m) { for (const q of m.far || []) drop(gl, q); gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); }
+export function draw(gl, m, from = 0, to = m.n) { if (to <= from) return; gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, to - from, m.type, from * (m.type === gl.UNSIGNED_INT ? 4 : 2)); }
 
 export function texture(gl, src, { mip = true, wrap = gl.CLAMP_TO_EDGE, srgb = false, aniso = 8, pre = false } = {}) {
   const t = gl.createTexture(); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre);
@@ -46,9 +48,11 @@ export function tune(gl, target, mip, wrap, aniso = 8) {
   gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
   gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(target, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(target, gl.TEXTURE_WRAP_T, wrap);
-  const e = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (e && mip) gl.texParameterf(target, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(aniso, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  const e = sharpest(gl); if (e.most && mip) gl.texParameterf(target, e.name, Math.min(aniso, e.most));
 }
+// Kolik vzorků zvládne karta u šikmých ploch. Každý dotaz na kartu čeká, až dodělá všechno před ním, proto se ptáme jednou a hned na začátku (again: po výpadku karty se rozšíření musí zapnout znovu).
+const limits = new WeakMap();
+export function sharpest(gl, again = false) { let e = again ? null : limits.get(gl); if (!e) { const x = gl.getExtension('EXT_texture_filter_anisotropic'); limits.set(gl, e = x ? { name: x.TEXTURE_MAX_ANISOTROPY_EXT, most: gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT) } : { most: 0 }); } return e; }
 
 // Vrstvy stejně velkých pláten v jedné textuře (strany kostek, nápisy)
 export function layers(gl, list, size) {

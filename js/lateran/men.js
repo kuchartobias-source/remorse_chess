@@ -1,6 +1,6 @@
 // Trojrozměrné figury. Jednotka = strana pole, figura stojí na výšce 0 a dívá se k +z (k hráči), aby byla poznat po tváři.
-import { DETAIL, Mesh, lathe, roundBox, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, trans, rot, scale, mul } from './shapes.js?v=77';
-import { chain } from './mat.js?v=77';
+import { DETAIL, Mesh, lathe, roundBox, cyl, ball, rod, tube, curve, plate, smooth, loft, storeys, torus, skin, trans, rot, scale, mul } from './shapes.js?v=78';
+import { chain } from './mat.js?v=78';
 
 export const M = { BODY: 0, GOLD: 1, DARK: 2, ACCENT: 3, STEEL: 4, FACE: 5 };
 export const HEIGHT = { K: 1.5, Q: 1.3, R: 1.12, B: 1.12, N: 1.3, C: 1.08, P: 0.96 };
@@ -121,4 +121,4 @@ function die() { // kostka z kosti
   const F = [[1, rot(0, 0, 1, 0)], [6, rot(Math.PI, 1, 0, 0)], [2, rot(Math.PI / 2, 1, 0, 0)], [5, rot(-Math.PI / 2, 1, 0, 0)], [3, rot(-Math.PI / 2, 0, 0, 1)], [4, rot(Math.PI / 2, 0, 0, 1)]]; for (const [n, R] of F) for (const [a, b] of P[n]) g.add(cyl(0.052, 0.012, { mat: M.DARK, seg: 14 }), chain(R, T(a * 0.155, 0.302, b * 0.155))); return g;
 }
 
-export function buildMen(k = 0.6) { DETAIL.k = k; try { return { K: pope(), Q: inquisitor(), R: pyre(), B: cardinal(), N: monk(), C: crusader(), P: pilgrim(), chip: chip(), seal: seal(), link: link(), die: die() }; } finally { DETAIL.k = 1; } }
+export function buildMen(k = 0.6, tol = 0) { DETAIL.k = k; DETAIL.tol = tol; try { return { K: pope(), Q: inquisitor(), R: pyre(), B: cardinal(), N: monk(), C: crusader(), P: pilgrim(), chip: chip(), seal: seal(), link: link(), die: die() }; } finally { DETAIL.k = 1; DETAIL.tol = 0; } }
